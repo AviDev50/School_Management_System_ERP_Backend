@@ -1159,6 +1159,124 @@ export async function createStudentAttendanceService(school_id, data, user_id) {
   });
 }
 
+export async function createBulkAttendanceService(school_id, data, user_id) {
+  const { class_id, section_id, attendance_date, students } = data;
+
+  if (!class_id || !section_id || !attendance_date || !students || !Array.isArray(students)) {
+    throw new Error("Invalid request data");
+  }
+
+  if (students.length === 0) {
+    throw new Error("No students data provided");
+  }
+
+  if (!isValidDate(attendance_date)) {
+    throw new Error("Invalid date format. Use YYYY-MM-DD");
+  }
+
+  //here we Validating each student's data
+  const validationErrors = [];
+  students.forEach((student, index) => {
+    if (!student.student_id) {
+      validationErrors.push(`Row ${index + 1}: student_id is required`);
+    }
+    if (!student.status || !VALID_STATUS.includes(student.status)) {
+      validationErrors.push(`Row ${index + 1}: Invalid status for student ${student.student_id}`);
+    }
+  });
+
+  if (validationErrors.length > 0) {
+    throw new Error(`Validation errors: ${validationErrors.join(', ')}`);
+  }
+
+  //here we Call model to insert bulk data
+  const result = await schoolAdminModel.bulkCreateAttendance({
+    school_id,
+    class_id,
+    section_id,
+    attendance_date,
+    students,
+    marked_by: user_id
+  });
+
+  return result;
+}
+
+export async function updateBulkAttendanceService(school_id, data, user_id) {
+  const { attendance_date, students } = data;
+
+  if (!attendance_date || !Array.isArray(students)) {
+    throw new Error("attendance_date and students array are required");
+  }
+
+  if (students.length === 0) {
+    throw new Error("No students data provided");
+  }
+
+  if (!isValidDate(attendance_date)) {
+    throw new Error("Invalid date format. Use YYYY-MM-DD");
+  }
+
+  const errors = [];
+
+  students.forEach((s, index) => {
+    if (!s.student_id) {
+      errors.push(`Row ${index + 1}: student_id is required`);
+    }
+
+    // status optional, but if present must be valid
+    if (s.status !== undefined && !VALID_STATUS.includes(s.status)) {
+      errors.push(`Row ${index + 1}: Invalid status for student ${s.student_id}`);
+    }
+  });
+
+  if (errors.length > 0) {
+    throw new Error(errors.join(", "));
+  }
+
+  return await schoolAdminModel.bulkUpdateAttendance({
+    school_id,
+    attendance_date,
+    students,
+    marked_by: user_id
+  });
+}
+
+// here we define Helper function
+function isValidDate(dateString) {
+  const regex = /^\d{4}-\d{2}-\d{2}$/;
+  if (!regex.test(dateString)) return false;
+  
+  const date = new Date(dateString);
+  return date instanceof Date && !isNaN(date);
+}
+
+export async function getStudentsListService(school_id, class_id, section_id) {
+  
+  const classInfo = await schoolAdminModel.getClassSectionInfo(class_id, section_id);
+  
+  if (!classInfo) {
+    throw new Error("Class or section not found");
+  }
+
+  const students = await schoolAdminModel.getStudentsByClassSection(
+    school_id,
+    class_id,
+    section_id
+  );
+
+  return {
+    class_info: {
+      class_id: parseInt(class_id),
+      class_name: classInfo.class_name,
+      section_id: parseInt(section_id),
+      section_name: classInfo.section_name
+    },
+    students,
+    total_students: students.length
+  };
+}
+
 export async function getStudentAttendanceService(school_id, filters) {
   return await schoolAdminModel.getAttendance(school_id, filters);
 }

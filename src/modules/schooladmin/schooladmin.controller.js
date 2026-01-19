@@ -391,6 +391,7 @@ export async function getAllSubjects(req, res) {
       success: true,
       data: subjects,
     });
+
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -1151,6 +1152,90 @@ export async function createStudentAttendance(req, res) {
   }
 }
 
+export async function createAllStudentAttendance(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const user_id = req.user.user_id;
+    
+    const result = await schoolAdminService.createBulkAttendanceService(
+      school_id,
+      req.body,
+      user_id
+    );
+
+    res.json({
+      success: true,
+      message: result.message,
+      data: {
+        total: result.total,
+        successful: result.successful,
+        failed: result.failed,
+        errors: result.errors
+      }
+    });
+    
+  } catch (error) {
+    res.status(400).json({ 
+      success: false, 
+      message: error.message 
+    });
+  }
+}
+
+export async function updateAllStudentAttendance(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const user_id = req.user.user_id;
+
+    const result = await schoolAdminService.updateBulkAttendanceService(
+      school_id,
+      req.body,
+      user_id
+    );
+
+    return res.json({
+      success: true,
+      message: result.message,
+      data: {
+        total: result.total,
+        updated: result.updated,
+        skipped: result.skipped,
+        errors: result.errors
+      }
+    });
+
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function getAttendanceMarkingSheet(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const { class_id, section_id } = req.query;
+
+    const result = await schoolAdminService.getStudentsListService(
+      school_id,
+      class_id,
+      section_id
+    );
+
+    res.json({
+      success: true,
+      data: result
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
 export async function getStudentAttendance(req, res) {
   try {
     const school_id = req.user.school_id;
@@ -1165,7 +1250,7 @@ export async function getStudentAttendance(req, res) {
   }
 }
 
-export async function updateStudentAttendance(req, res) {
+export async function updateStudentAttendanceByAttendanceId(req, res) {
   try {
     const school_id = req.user.school_id;
     const { attendance_id } = req.body;
