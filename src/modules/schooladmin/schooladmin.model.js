@@ -476,7 +476,7 @@ export async function getAllSubjects(school_id) {
          subject_name,
          status
        FROM subjects
-       WHERE school_id = ?
+       WHERE school_id = ? AND status = 1
        ORDER BY subject_name ASC`,
       [school_id]
     );
@@ -1107,6 +1107,246 @@ export async function createAttendance(data) {
   );
 
   return { attendance_id: result.insertId };
+}
+
+export async function bulkCreateAttendance(data) {
+  const {
+    school_id,
+    class_id,
+    section_id,
+    attendance_date,
+    students,
+    marked_by
+  } = data;
+
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const studentIds = students.map(s => s.student_id);
+
+    // 1here we  Get already marked attendance in ONE query
+    const [existingRows] = await connection.query(
+      `SELECT student_id
+       FROM student_attendance
+       WHERE school_id = ?
+         AND attendance_date = ?
+         AND student_id IN (?)`,
+      [school_id, attendance_date, studentIds]
+    );
+
+    const existingSet = new Set(existingRows.map(r => r.student_id));
+
+    const successful = [];
+    const failed = [];
+    const errors = [];
+
+    // here we Insert only new attendance
+    for (const student of students) {
+
+      if (existingSet.has(student.student_id)) {
+        failed.push(student.student_id);
+        errors.push({
+          student_id: student.student_id,
+          reason: "Attendance already marked"
+        });
+        continue;
+      }
+
+      try {
+        const [result] = await connection.query(
+          `INSERT INTO student_attendance
+           (school_id, student_id, class_id, section_id,
+            attendance_date, status, remarks, marked_by, created_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW())`,
+          [
+            school_id,
+            student.student_id,
+            class_id,
+            section_id,
+            attendance_date,
+            student.status,
+            student.remarks || null,
+            marked_by
+          ]
+        );
+
+        successful.push({
+          student_id: student.student_id,
+          attendance_id: result.insertId
+        });
+
+      } catch (err) {
+        failed.push(student.student_id);
+        errors.push({
+          student_id: student.student_id,
+          reason: err.message
+        });
+      }
+    }
+
+    await connection.commit();
+
+    return {
+      total: students.length,
+      successful: successful.length,
+      failed: failed.length,
+      successfulInserts: successful,
+      errors,
+      message: `${successful.length} out of ${students.length} attendance records saved`
+    };
+
+  } catch (error) {
+    await connection.rollback();
+    throw new Error(error.message);
+
+  } finally {
+    connection.release();
+  }
+}
+
+export async function getClassSectionInfo(class_id, section_id) {
+  const [rows] = await db.query(
+    `SELECT c.class_name, s.section_name
+     FROM classes c
+     JOIN sections s ON s.section_id = ?
+     WHERE c.class_id = ?`,
+    [section_id, class_id]
+  );
+  return rows[0] || null;
+}
+
+export async function getStudentsByClassSection(school_id, class_id, section_id) {
+  const [rows] = await db.query(
+    `SELECT 
+      s.student_id,
+      s.roll_no,
+      u.name
+     FROM students s
+     join users u on u.user_id = s.user_id
+     WHERE s.school_id = ? 
+       AND s.class_id = ? 
+       AND s.section_id = ?
+       AND s.status = 1
+     ORDER BY s.roll_no ASC`,
+    [school_id, class_id, section_id]
+  );
+  return rows;
+}
+
+export async function bulkUpdateAttendance(data) {
+  const {
+    school_id,
+    attendance_date,
+    students,
+    marked_by
+  } = data;
+
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    const studentIds = students.map(s => s.student_id);
+
+    const [existingRows] = await connection.query(
+      `SELECT student_id
+       FROM student_attendance
+       WHERE school_id = ?
+         AND attendance_date = ?
+         AND student_id IN (?)`,
+      [school_id, attendance_date, studentIds]
+    );
+
+    const existingSet = new Set(existingRows.map(r => r.student_id));
+
+    let updated = 0;
+    let skipped = 0;
+    const errors = [];
+
+    for (const student of students) {
+
+      // here we check attendance must already exist
+      if (!existingSet.has(student.student_id)) {
+        skipped++;
+        errors.push({
+          student_id: student.student_id,
+          reason: "Attendance record not found"
+        });
+        continue;
+      }
+
+      const fields = [];
+      const values = [];
+
+      //here we do  PATCH-style updates
+      if (student.status !== undefined) {
+        fields.push("status = ?");
+        values.push(student.status);
+      }
+
+      if (student.remarks !== undefined) {
+        fields.push("remarks = ?");
+        values.push(student.remarks);
+      }
+
+      // here if nothing to update
+      if (fields.length === 0) {
+        skipped++;
+        continue;
+      }
+
+      fields.push("marked_by = ?");
+      values.push(marked_by);
+
+      await connection.query(
+        `UPDATE student_attendance
+         SET ${fields.join(", ")}
+         WHERE school_id = ?
+           AND student_id = ?
+           AND attendance_date = ?`,
+        [...values, school_id, student.student_id, attendance_date]
+      );
+
+      updated++;
+    }
+
+    await connection.commit();
+
+    return {
+      total: students.length,
+      updated,
+      skipped,
+      errors,
+      message: `${updated} attendance records updated successfully`
+    };
+
+  } catch (error) {
+    await connection.rollback();
+    throw new Error(error.message);
+
+  } finally {
+    connection.release();
+  }
+}
+
+
+//not using currently
+export async function getAttendanceByDate(class_id, section_id, date) {
+  const [rows] = await db.query(
+    `SELECT 
+      attendance_id,
+      student_id,
+      status,
+      remarks
+     FROM student_attendance
+     WHERE class_id = ? 
+       AND section_id = ? 
+       AND attendance_date = ?`,
+    [class_id, section_id, date]
+  );
+  return rows;
 }
 
 export async function getAttendance(school_id, filters) {

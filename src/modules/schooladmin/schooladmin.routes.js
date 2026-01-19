@@ -41,7 +41,11 @@ import {
   updateNotice,
   deleteNotice,
   createStudentAttendance,
-  updateStudentAttendance,
+  createAllStudentAttendance,
+  getAttendanceMarkingSheet,
+  updateAllStudentAttendance,
+  //getClassAttendanceByDates
+  updateStudentAttendanceByAttendanceId,
   getStudentAttendance,
   deleteStudentAttendance,
   createTeacherAttendance,
@@ -229,35 +233,6 @@ router.delete(
 );
 
 router.post(
-  "/createStudentAttendance",
-  authMiddleware,
-  checkPermission('manage_classes'),
-  createStudentAttendance
-);
-
-router.put(
-  "/updateStudentAttendance",
-  authMiddleware,
-  checkPermission('manage_classes'),
-  updateStudentAttendance
-);
-
-router.get(
-  "/getStudentAttendance/:class_id/:section_id",
-  authMiddleware,
-  checkPermission('manage_classes'),
-  getStudentAttendance
-);
-
-router.delete(
-  "/deleteStudentAttendance",
-  authMiddleware,
-  checkPermission('manage_classes'),
-  deleteStudentAttendance
-);
-
-
-router.post(
   "/createFee",
   authMiddleware,
   checkPermission('manage_fees'),
@@ -382,12 +357,59 @@ router.post(
   createStudentAttendance
 );
 
-router.put(
-  "/updateStudentAttendance",
+//for bulk student attendance creation we need this api s
+  router.post(
+  "/createAllStudentAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
   accountantUpload,
-  updateStudentAttendance
+  createAllStudentAttendance
+);
+
+  router.put(
+  "/updateAllStudentAttendance",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  accountantUpload,
+  updateAllStudentAttendance
+);
+
+  router.get(
+  "/getAttendanceMarkingSheet",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  accountantUpload,
+  getAttendanceMarkingSheet
+);
+
+
+//for bulk student attendance update we need this api 
+//   router.put(
+//   "/updateAllStudentAttendance",
+//   authMiddleware,
+//   checkPermission("edit_accountants"),
+//   accountantUpload,
+//   updateAllStudentAttendance
+// );
+
+//for getting student attendance by date 
+//   router.post(
+//   "/getStudentAttendanceByDate",
+//   authMiddleware,
+//   checkPermission("edit_accountants"),
+//   accountantUpload,
+//   getClassAttendanceByDate
+// );
+
+//also 1 more api - getStudentAttendanceMonthly so create in phase 2
+//also 1 more api - getStudentAttendanceDashboard so create in phase 2 
+
+router.put(
+  "/updateStudentAttendanceByAttendanceId",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  accountantUpload,
+  updateStudentAttendanceByAttendanceId
 );
 
 router.get(
