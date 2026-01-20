@@ -1120,44 +1120,44 @@ export async function deleteNoticeService(notice_id, school_id) {
 
  const VALID_STATUS = ["P", "A", "L", "H", "OL"];
 
-export async function createStudentAttendanceService(school_id, data, user_id) {
-  const {
-    student_id,
-    class_id,
-    section_id,
-    attendance_date,
-    status,
-    remarks
-  } = data;
+// export async function createStudentAttendanceService(school_id, data, user_id) {
+//   const {
+//     student_id,
+//     class_id,
+//     section_id,
+//     attendance_date,
+//     status,
+//     remarks
+//   } = data;
 
-  if (!student_id || !class_id || !section_id || !attendance_date || !status) {
-    throw new Error("All required fields must be provided");
-  }
+//   if (!student_id || !class_id || !section_id || !attendance_date || !status) {
+//     throw new Error("All required fields must be provided");
+//   }
 
-  if (!VALID_STATUS.includes(status)) {
-    throw new Error("Invalid attendance status");
-  }
+//   if (!VALID_STATUS.includes(status)) {
+//     throw new Error("Invalid attendance status");
+//   }
 
-  const existing = await schoolAdminModel.checkStudentAttendanceExists(
-    student_id,
-    attendance_date
-  );
+//   const existing = await schoolAdminModel.checkStudentAttendanceExists(
+//     student_id,
+//     attendance_date
+//   );
 
-  if (existing) {
-    throw new Error("Attendance already marked for this date");
-  }
+//   if (existing) {
+//     throw new Error("Attendance already marked for this date");
+//   }
 
-  return await schoolAdminModel.createAttendance({
-    school_id,
-    student_id,
-    class_id,
-    section_id,
-    attendance_date,
-    status,
-    remarks,
-    marked_by: user_id
-  });
-}
+//   return await schoolAdminModel.createAttendance({
+//     school_id,
+//     student_id,
+//     class_id,
+//     section_id,
+//     attendance_date,
+//     status,
+//     remarks,
+//     marked_by: user_id
+//   });
+// }
 
 export async function createBulkAttendanceService(school_id, data, user_id) {
   const { class_id, section_id, attendance_date, students } = data;
@@ -1277,9 +1277,9 @@ export async function getStudentsListService(school_id, class_id, section_id) {
   };
 }
 
-export async function getStudentAttendanceService(school_id, filters) {
-  return await schoolAdminModel.getAttendance(school_id, filters);
-}
+// export async function getStudentAttendanceService(school_id, filters) {
+//   return await schoolAdminModel.getAttendance(school_id, filters);
+// }
 
 export async function updateStudentAttendanceService(attendance_id, school_id, data) {
   if (data.status && !VALID_STATUS.includes(data.status)) {
@@ -1477,4 +1477,21 @@ export async function getAllClassListService(school_id) {
     await schoolAdminModel.getAllClassListById(school_id);
 
   return rows;
+}
+
+export async function getStudentsForAttendanceService(school_id, class_id, section_id, date) {
+  const students = await schoolAdminModel.getStudentsByClassSectionForAttendance(
+    school_id, 
+    class_id, 
+    section_id, 
+    date
+  );
+
+  return {
+    date: date,
+    class_id: parseInt(class_id),
+    section_id: parseInt(section_id),
+    total_students: students.length,
+    students: students
+  };
 }
