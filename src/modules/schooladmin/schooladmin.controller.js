@@ -1132,25 +1132,25 @@ export async function deleteNotice(req, res) {
   }
 }
 
-export async function createStudentAttendance(req, res) {
-  try {
-    const school_id = req.user.school_id;
-    const result = await schoolAdminService.createStudentAttendanceService(
-      school_id,
-      req.body,
-      req.user.user_id
-    );
-    console.log(req)
+// export async function createStudentAttendance(req, res) {
+//   try {
+//     const school_id = req.user.school_id;
+//     const result = await schoolAdminService.createStudentAttendanceService(
+//       school_id,
+//       req.body,
+//       req.user.user_id
+//     );
+//     console.log(req)
 
-    res.json({
-      success: true,
-      message: "Attendance marked successfully",
-      data: result
-    });
-  } catch (error) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-}
+//     res.json({
+//       success: true,
+//       message: "Attendance marked successfully",
+//       data: result
+//     });
+//   } catch (error) {
+//     res.status(400).json({ success: false, message: error.message });
+//   }
+// }
 
 export async function createAllStudentAttendance(req, res) {
   try {
@@ -1236,19 +1236,19 @@ export async function getAttendanceMarkingSheet(req, res) {
   }
 }
 
-export async function getStudentAttendance(req, res) {
-  try {
-    const school_id = req.user.school_id;
-    const result = await schoolAdminService.getStudentAttendanceService(
-      school_id,
-      req.query
-    );
+// export async function getStudentAttendance(req, res) {
+//   try {
+//     const school_id = req.user.school_id;
+//     const result = await schoolAdminService.getStudentAttendanceService(
+//       school_id,
+//       req.query
+//     );
 
-    res.json({ success: true, data: result });
-  } catch (error) {
-    res.status(400).json({ success: false, message: error.message });
-  }
-}
+//     res.json({ success: true, data: result });
+//   } catch (error) {
+//     res.status(400).json({ success: false, message: error.message });
+//   }
+// }
 
 export async function updateStudentAttendanceByAttendanceId(req, res) {
   try {
@@ -1459,6 +1459,38 @@ export async function getAllClassList(req, res) {
   }
 }
 
+export async function getAllStudentAttendanceByClassSection(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const { class_id, section_id, date } = req.query;
+    
+    if (!class_id || !section_id) {
+      return res.status(400).json({
+        success: false,
+        message: 'Class ID and Section ID are required'
+      });
+    }
+
+    const result = await schoolAdminService.getStudentsForAttendanceService(
+      school_id,
+      class_id,
+      section_id,
+      date
+    );
+
+    res.json({
+      success: true,
+      message: 'Students fetched successfully',
+      data: result
+    });
+    
+  } catch (error) {
+    res.status(400).json({ 
+      success: false, 
+      message: error.message 
+    });
+  }
+}
 
 
 

@@ -40,13 +40,13 @@ import {
   getNoticeById,
   updateNotice,
   deleteNotice,
-  createStudentAttendance,
+  //createStudentAttendance,
   createAllStudentAttendance,
   getAttendanceMarkingSheet,
   updateAllStudentAttendance,
   //getClassAttendanceByDates
   updateStudentAttendanceByAttendanceId,
-  getStudentAttendance,
+  // getStudentAttendance,
   deleteStudentAttendance,
   createTeacherAttendance,
   updateTeacherAttendance,
@@ -57,6 +57,7 @@ import {
   getAccountantAttendance,
   deleteAccountantAttendance,
   getAllClassList,
+  getAllStudentAttendanceByClassSection,
 } from "./schooladmin.controller.js";
 import {
   authMiddleware,
@@ -349,13 +350,13 @@ router.delete(
   deleteNotice
 );
 
-router.post(
-  "/createStudentAttendance",
-  authMiddleware,
-  checkPermission("edit_accountants"),
-  accountantUpload,
-  createStudentAttendance
-);
+// router.post(
+//   "/createStudentAttendance",
+//   authMiddleware,
+//   checkPermission("edit_accountants"),
+//   accountantUpload,
+//   createStudentAttendance
+// );
 
 //for bulk student attendance creation we need this api s
   router.post(
@@ -412,13 +413,13 @@ router.put(
   updateStudentAttendanceByAttendanceId
 );
 
-router.get(
-  "/getStudentAttendance",
-  authMiddleware,
-  checkPermission("edit_accountants"),
-  accountantUpload,
-  getStudentAttendance
-);
+// router.get(
+//   "/getStudentAttendance",
+//   authMiddleware,
+//   checkPermission("edit_accountants"),
+//   accountantUpload,
+//   getStudentAttendance
+// );
 
 router.delete(
   "/deleteStudentAttendance",
@@ -499,6 +500,16 @@ router.get(
   accountantUpload,
   getAllClassList
 );
+
+router.get(
+  "/getAllStudentAttendanceByClassSection",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  accountantUpload,
+  getAllStudentAttendanceByClassSection
+);
+
+
 
 
 

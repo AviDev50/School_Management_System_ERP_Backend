@@ -1089,25 +1089,25 @@ export async function checkStudentAttendanceExists(student_id, attendance_date) 
   return rows.length > 0;
 }
 
-export async function createAttendance(data) {
-  const [result] = await db.query(
-    `INSERT INTO student_attendance
-     (school_id, student_id, class_id, section_id, attendance_date, status, remarks, marked_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [
-      data.school_id,
-      data.student_id,
-      data.class_id,
-      data.section_id,
-      data.attendance_date,
-      data.status,
-      data.remarks || null,
-      data.marked_by
-    ]
-  );
+// export async function createAttendance(data) {
+//   const [result] = await db.query(
+//     `INSERT INTO student_attendance
+//      (school_id, student_id, class_id, section_id, attendance_date, status, remarks, marked_by)
+//      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+//     [
+//       data.school_id,
+//       data.student_id,
+//       data.class_id,
+//       data.section_id,
+//       data.attendance_date,
+//       data.status,
+//       data.remarks || null,
+//       data.marked_by
+//     ]
+//   );
 
-  return { attendance_id: result.insertId };
-}
+//   return { attendance_id: result.insertId };
+// }
 
 export async function bulkCreateAttendance(data) {
   const {
@@ -1330,7 +1330,6 @@ export async function bulkUpdateAttendance(data) {
     connection.release();
   }
 }
-
 
 //not using currently
 export async function getAttendanceByDate(class_id, section_id, date) {
@@ -1591,3 +1590,34 @@ export async function getAllClassListById(school_id) {
 
   return rows;
 }
+
+export async function getStudentsByClassSectionForAttendance(school_id, class_id, section_id, date) {
+  const query = `
+    SELECT
+      sa.attendance_id,
+      s.student_id,
+      s.admission_no,
+      s.roll_no,
+      u.name AS student_name,
+      s.father_name,
+      u.user_email,
+      sa.created_at AS marked_at
+    FROM students s
+    INNER JOIN users u ON s.user_id = u.user_id
+    INNER JOIN classes c ON s.class_id = c.class_id
+    INNER JOIN sections sec ON s.section_id = sec.section_id
+    INNER JOIN student_attendance sa 
+      ON s.student_id = sa.student_id 
+      AND sa.attendance_date = ?
+    WHERE 
+      s.school_id = ?
+      AND s.class_id = ?
+      AND s.section_id = ?
+      AND s.status = 1
+    ORDER BY u.name ASC
+  `;
+
+  const [students] = await db.query(query, [date, school_id, class_id, section_id]);
+  return students;
+}
+
