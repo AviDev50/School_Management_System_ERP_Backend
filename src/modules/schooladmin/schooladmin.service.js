@@ -447,8 +447,12 @@ export async function createTimetableService(data) {
   return await schoolAdminModel.createTimetable(data);
 }
 
-export async function updateTimetableService(timetable_id, data) {
-  return await schoolAdminModel.updateTimetable(timetable_id, data);
+export async function updateTimetableService(timetable_id, school_id, data) {
+  return await schoolAdminModel.updateTimetable(
+    timetable_id,
+    school_id,
+    data
+  );
 }
 
 export async function deleteTimetableService(timetable_id) {
@@ -1493,5 +1497,290 @@ export async function getStudentsForAttendanceService(school_id, class_id, secti
     section_id: parseInt(section_id),
     total_students: students.length,
     students: students
+  };
+}
+
+// Create fee head
+export async function createFeeHeadService(data) {
+  const { school_id, head_name, head_code, description, is_mandatory, status } = data;
+  
+  // Check if name already exists
+  const nameExists = await schoolAdminModel.feeHeadNameExists(school_id, head_name);
+  if (nameExists) {
+    throw new Error('Fee head with this name already exists');
+  }
+  
+  // here we Check if code already exists (if provided)
+  if (head_code) {
+    const codeExists = await schoolAdminModel.feeHeadCodeExists(school_id, head_code);
+    if (codeExists) {
+      throw new Error('Fee head with this code already exists');
+    }
+  }
+  
+  const fee_head_id = await schoolAdminModel.createFeeHead({
+    school_id,
+    head_name: head_name.trim(),
+    head_code: head_code ? head_code.trim().toUpperCase() : null,
+    description: description ? description.trim() : null,
+    is_mandatory: is_mandatory || 0,
+    status: status !== undefined ? status : 1
+  });
+  
+  return {
+    fee_head_id,
+    message: 'Fee head created successfully'
+  };
+}
+
+export async function getFeeHeadsService(school_id, includeInactive = false) {
+  const feeHeads = await schoolAdminModel.findFeeHeadsBySchool(school_id, includeInactive);
+  
+  return {
+    count: feeHeads.length,
+    fee_heads: feeHeads
+  };
+}
+
+export async function getFeeHeadByIdService(fee_head_id, school_id) {
+  const feeHead = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+  
+  if (!feeHead) {
+    throw new Error('Fee head not found');
+  }
+  
+  return feeHead;
+}
+
+export async function updateFeeHeadService(fee_head_id, school_id, data) {
+  const { head_name, head_code, description, is_mandatory, status } = data;
+  
+  const existing = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+  if (!existing) {
+    throw new Error('Fee head not found');
+  }
+  
+  // here we Check if new name conflicts with another fee head
+  const nameExists = await schoolAdminModel.feeHeadNameExists(school_id, head_name, fee_head_id);
+  if (nameExists) {
+    throw new Error('Fee head with this name already exists');
+  }
+  
+  //here we Check if new code conflicts with another fee head
+  if (head_code) {
+    const codeExists = await schoolAdminModel.feeHeadCodeExists(school_id, head_code, fee_head_id);
+    if (codeExists) {
+      throw new Error('Fee head with this code already exists');
+    }
+  }
+  
+  const updated = await schoolAdminModel.updateFeeHead(fee_head_id, school_id, {
+    head_name: head_name.trim(),
+    head_code: head_code ? head_code.trim().toUpperCase() : null,
+    description: description ? description.trim() : null,
+    is_mandatory: is_mandatory !== undefined ? is_mandatory : existing.is_mandatory,
+    status: status !== undefined ? status : existing.status
+  });
+  
+  if (!updated) {
+    throw new Error('Failed to update fee head');
+  }
+  
+  return {
+    message: 'Fee head updated successfully'
+  };
+}
+
+export async function deleteFeeHeadService(fee_head_id, school_id) {
+
+  const existing = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+  if (!existing) {
+    throw new Error('Fee head not found');
+  }
+  
+  const inUse = await schoolAdminModel.isFeeHeadInUse(fee_head_id, school_id);
+  if (inUse) {
+    throw new Error('Cannot delete fee head as it is already assigned to fees. Please deactivate it instead.');
+  }
+  
+  const deleted = await schoolAdminModel.softDeleteFeeHead(fee_head_id, school_id);
+  
+  if (!deleted) {
+    throw new Error('Failed to delete fee head');
+  }
+  
+  return {
+    message: 'Fee head deleted successfully'
+  };
+}
+
+export async function createFineRuleService(data) {
+  const {
+    school_id,
+    rule_name,
+    fine_type,
+    fine_amount,
+    grace_period_days,
+    max_fine_cap,
+    applicable_to,
+    fee_head_id,
+    status
+  } = data;
+  
+  //here we Validate rule name doesn't exist
+  const nameExists = await schoolAdminModel.fineRuleNameExists(school_id, rule_name);
+  if (nameExists) {
+    throw new Error('Fine rule with this name already exists');
+  }
+  
+  //here we Validate fee_head_id if applicable_to is specific_fee_head
+  if (applicable_to === 'specific_fee_head') {
+    if (!fee_head_id) {
+      throw new Error('fee_head_id is required when applicable_to is specific_fee_head');
+    }
+    
+    const feeHead = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+    if (!feeHead) {
+      throw new Error('Invalid fee_head_id');
+    }
+  }
+  
+  //here we Validate grace_period_days
+  if (grace_period_days < 0) {
+    throw new Error('Grace period days cannot be negative');
+  }
+  
+  //here we Validate fine_amount
+  if (fine_amount <= 0) {
+    throw new Error('Fine amount must be greater than 0');
+  }
+  
+  //here we Validate max_fine_cap
+  if (max_fine_cap && max_fine_cap < fine_amount) {
+    throw new Error('Maximum fine cap cannot be less than fine amount');
+  }
+  
+  const fine_rule_id = await schoolAdminModel.createFineRule({
+    school_id,
+    rule_name: rule_name.trim(),
+    fine_type,
+    fine_amount,
+    grace_period_days: grace_period_days || 0,
+    max_fine_cap: max_fine_cap || null,
+    applicable_to: applicable_to || 'all_fees',
+    fee_head_id: applicable_to === 'specific_fee_head' ? fee_head_id : null,
+    status: status !== undefined ? status : 1
+  });
+  
+  return {
+    fine_rule_id,
+    message: 'Fine rule created successfully'
+  };
+}
+
+export async function getFineRulesService(school_id, includeInactive = false) {
+  const fineRules = await schoolAdminModel.findFineRulesBySchool(school_id, includeInactive);
+  
+  return {
+    count: fineRules.length,
+    fine_rules: fineRules
+  };
+}
+
+export async function getFineRuleByIdService(fine_rule_id, school_id) {
+  const fineRule = await schoolAdminModel.findFineRuleById(fine_rule_id, school_id);
+  
+  if (!fineRule) {
+    throw new Error('Fine rule not found');
+  }
+  
+  return fineRule;
+}
+
+export async function updateFineRuleService(fine_rule_id, school_id, data) {
+  const {
+    rule_name,
+    fine_type,
+    fine_amount,
+    grace_period_days,
+    max_fine_cap,
+    applicable_to,
+    fee_head_id,
+    status
+  } = data;
+  
+  const existing = await schoolAdminModel.findFineRuleById(fine_rule_id, school_id);
+  if (!existing) {
+    throw new Error('Fine rule not found');
+  }
+  
+  //here we Validate rule name doesn't conflict
+  const nameExists = await schoolAdminModel.fineRuleNameExists(school_id, rule_name, fine_rule_id);
+  if (nameExists) {
+    throw new Error('Fine rule with this name already exists');
+  }
+  
+  //here we Validate fee_head_id if applicable_to is specific_fee_head
+  if (applicable_to === 'specific_fee_head') {
+    if (!fee_head_id) {
+      throw new Error('fee_head_id is required when applicable_to is specific_fee_head');
+    }
+    
+    const feeHead = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+    if (!feeHead) {
+      throw new Error('Invalid fee_head_id');
+    }
+  }
+  
+  // here we Validate grace_period_days
+  if (grace_period_days < 0) {
+    throw new Error('Grace period days cannot be negative');
+  }
+  
+  // here we Validate fine_amount
+  if (fine_amount <= 0) {
+    throw new Error('Fine amount must be greater than 0');
+  }
+  
+  // here we Validate max_fine_cap
+  if (max_fine_cap && max_fine_cap < fine_amount) {
+    throw new Error('Maximum fine cap cannot be less than fine amount');
+  }
+  
+  const updated = await schoolAdminModel.updateFineRule(fine_rule_id, school_id, {
+    rule_name: rule_name.trim(),
+    fine_type,
+    fine_amount,
+    grace_period_days: grace_period_days || 0,
+    max_fine_cap: max_fine_cap || null,
+    applicable_to: applicable_to || 'all_fees',
+    fee_head_id: applicable_to === 'specific_fee_head' ? fee_head_id : null,
+    status: status !== undefined ? status : existing.status
+  });
+  
+  if (!updated) {
+    throw new Error('Failed to update fine rule');
+  }
+  
+  return {
+    message: 'Fine rule updated successfully'
+  };
+}
+
+export async function deleteFineRuleService(fine_rule_id, school_id) {
+  
+  const existing = await schoolAdminModel.findFineRuleById(fine_rule_id, school_id);
+  if (!existing) {
+    throw new Error('Fine rule not found');
+  }
+  
+  const deleted = await schoolAdminModel.softDeleteFineRule(fine_rule_id, school_id);
+  
+  if (!deleted) {
+    throw new Error('Failed to delete fine rule');
+  }
+  
+  return {
+    message: 'Fine rule deleted successfully'
   };
 }

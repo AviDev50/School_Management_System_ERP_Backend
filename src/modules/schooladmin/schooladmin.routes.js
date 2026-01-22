@@ -58,6 +58,16 @@ import {
   deleteAccountantAttendance,
   getAllClassList,
   getAllStudentAttendanceByClassSection,
+  createFeeHead,
+  getAllFeeHeads,
+  getFeeHeadById,
+  updateFeeHead,
+  deleteFeeHead,
+  createFineRule,
+  getAllFineRules,
+  getFineRuleById,
+  updateFineRule,
+  deleteFineRule
 } from "./schooladmin.controller.js";
 import {
   authMiddleware,
@@ -220,7 +230,7 @@ router.put(
 );
 
 router.get(
-  "/getTimetable/:class_id/:section_id",
+  "/getTimetable",
   authMiddleware,
   checkPermission('manage_classes'),
   getTimetable
@@ -314,7 +324,6 @@ router.post(
   "/createNotice",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   createNotice
 );
 
@@ -322,7 +331,6 @@ router.get(
   "/getNotices",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   getNotices
 );
 
@@ -330,7 +338,6 @@ router.get(
   "/getNoticeById",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   getNoticeById
 );
 
@@ -338,7 +345,6 @@ router.put(
   "/updateNotice",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   updateNotice
 );
 
@@ -346,7 +352,6 @@ router.delete(
   "/deleteNotice",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   deleteNotice
 );
 
@@ -354,7 +359,6 @@ router.delete(
 //   "/createStudentAttendance",
 //   authMiddleware,
 //   checkPermission("edit_accountants"),
-//   accountantUpload,
 //   createStudentAttendance
 // );
 
@@ -363,7 +367,6 @@ router.delete(
   "/createAllStudentAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   createAllStudentAttendance
 );
 
@@ -371,7 +374,6 @@ router.delete(
   "/updateAllStudentAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   updateAllStudentAttendance
 );
 
@@ -379,7 +381,6 @@ router.delete(
   "/getAttendanceMarkingSheet",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   getAttendanceMarkingSheet
 );
 
@@ -389,7 +390,6 @@ router.delete(
 //   "/updateAllStudentAttendance",
 //   authMiddleware,
 //   checkPermission("edit_accountants"),
-//   accountantUpload,
 //   updateAllStudentAttendance
 // );
 
@@ -398,7 +398,6 @@ router.delete(
 //   "/getStudentAttendanceByDate",
 //   authMiddleware,
 //   checkPermission("edit_accountants"),
-//   accountantUpload,
 //   getClassAttendanceByDate
 // );
 
@@ -409,7 +408,6 @@ router.put(
   "/updateStudentAttendanceByAttendanceId",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   updateStudentAttendanceByAttendanceId
 );
 
@@ -417,7 +415,6 @@ router.put(
 //   "/getStudentAttendance",
 //   authMiddleware,
 //   checkPermission("edit_accountants"),
-//   accountantUpload,
 //   getStudentAttendance
 // );
 
@@ -425,7 +422,6 @@ router.delete(
   "/deleteStudentAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   deleteStudentAttendance
 );
 
@@ -433,7 +429,6 @@ router.post(
   "/createTeacherAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   createTeacherAttendance
 );
 
@@ -441,7 +436,6 @@ router.put(
   "/updateTeacherAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   updateTeacherAttendance
 );
 
@@ -449,7 +443,6 @@ router.get(
   "/getTeacherAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   getTeacherAttendance
 );
 
@@ -457,7 +450,6 @@ router.delete(
   "/deleteTeacherAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   deleteTeacherAttendance
 );
 
@@ -465,7 +457,6 @@ router.post(
   "/createAccountantAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   createAccountantAttendance
 );
 
@@ -473,7 +464,6 @@ router.put(
   "/updateAccountantAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   updateAccountantAttendance
 );
 
@@ -481,7 +471,6 @@ router.get(
   "/getAccountantAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   getAccountantAttendance
 );
 
@@ -489,7 +478,6 @@ router.delete(
   "/deleteAccountantAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   deleteAccountantAttendance
 );
 
@@ -497,7 +485,6 @@ router.get(
   "/getAllClassList",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   getAllClassList
 );
 
@@ -505,16 +492,85 @@ router.get(
   "/getAllStudentAttendanceByClassSection",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
   getAllStudentAttendanceByClassSection
 );
 
+router.get(
+  "/getAllStudentAttendanceByClassSection",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  getAllStudentAttendanceByClassSection
+);
 
+router.post(
+  "/createFeeHead",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  createFeeHead
+);
 
+router.get(
+  "/getAllFeeHeads",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  getAllFeeHeads
+);
 
+router.get(
+  "/getFeeHeadById",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  getFeeHeadById
+);
 
+router.put(
+  "/updateFeeHead",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  updateFeeHead
+);
 
+router.delete(
+  "/deleteFeeHead",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  deleteFeeHead
+);
 
+router.post(
+  "/createFineRule",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  createFineRule
+);
+
+router.get(
+  "/getAllFineRules",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  getAllFineRules
+);
+
+router.get(
+  "/getFineRuleById",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  getFineRuleById
+);
+
+router.put(
+  "/updateFineRule",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  updateFineRule
+);
+
+router.delete(
+  "/deleteFineRule",
+  authMiddleware,
+  checkPermission("edit_accountants"),
+  deleteFineRule
+);
 
 
 export default router;
