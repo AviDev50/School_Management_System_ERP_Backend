@@ -526,21 +526,28 @@ export async function createTimetable(data) {
   }
 }
 
-export async function updateTimetable(timetable_id, data) {
+export async function updateTimetable(timetable_id, school_id, data) {
   const connection = await db.getConnection();
   try {
     const sql = `
       UPDATE timetables
-      SET subject_id = ?, teacher_id = ?,day_of_week=? ,start_time = ?, end_time = ?
-      WHERE timetable_id = ?
+      SET 
+        subject_id = ?,
+        teacher_id = ?,
+        day_of_week = ?,
+        start_time = ?,
+        end_time = ?
+      WHERE timetable_id = ? AND school_id = ?
     `;
+
     await connection.query(sql, [
       data.subject_id,
       data.teacher_id,
       data.day_of_week,
       data.start_time,
       data.end_time,
-      timetable_id
+      timetable_id,
+      school_id
     ]);
   } finally {
     connection.release();
@@ -563,11 +570,55 @@ export async function getTimetable({ school_id, class_id, section_id }) {
   const connection = await db.getConnection();
   try {
     const [rows] = await connection.query(
-      `SELECT * FROM timetables
-       WHERE school_id = ? AND class_id = ? AND section_id = ?
-       ORDER BY day_of_week, start_time`,
+      `
+      SELECT 
+        tt.timetable_id,
+        tt.day_of_week,
+        tt.start_time,
+        tt.end_time,
+
+        c.class_id,
+        c.class_name,
+
+        sec.section_id,
+        sec.section_name,
+
+        sub.subject_id,
+        sub.subject_name,
+
+        t.teacher_id,
+        u.name AS teacher_name
+
+      FROM timetables tt
+
+      JOIN classes c 
+        ON c.class_id = tt.class_id 
+       AND c.school_id = tt.school_id
+
+      JOIN sections sec 
+        ON sec.section_id = tt.section_id 
+       AND sec.school_id = tt.school_id
+
+      JOIN subjects sub 
+        ON sub.subject_id = tt.subject_id 
+       AND sub.school_id = tt.school_id
+
+      JOIN teachers t 
+        ON t.teacher_id = tt.teacher_id 
+       AND t.school_id = tt.school_id
+
+      JOIN users u 
+        ON u.user_id = t.user_id
+
+      WHERE tt.school_id = ?
+        AND tt.class_id = ?
+        AND tt.section_id = ?
+
+      ORDER BY tt.day_of_week, tt.start_time
+      `,
       [school_id, class_id, section_id]
     );
+
     return rows;
   } finally {
     connection.release();
@@ -1621,3 +1672,321 @@ export async function getStudentsByClassSectionForAttendance(school_id, class_id
   return students;
 }
 
+export async function createFeeHead(data) {
+  const query = `
+    INSERT INTO fee_heads 
+      (school_id, head_name, head_code, description, is_mandatory, status)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `;
+  
+  const [result] = await db.query(query, [
+    data.school_id,
+    data.head_name,
+    data.head_code || null,
+    data.description || null,
+    data.is_mandatory || 0,
+    data.status || 1
+  ]);
+  
+  return result.insertId;
+}
+
+export async function findFeeHeadsBySchool(school_id, includeInactive = false) {
+  let query = `
+    SELECT 
+      fee_head_id,
+      school_id,
+      head_name,
+      description,
+      status
+    FROM fee_heads
+    WHERE school_id = ? AND deleted_at IS NULL
+  `;
+  
+  if (!includeInactive) {
+    query += ` AND status = 1`;
+  }
+  
+  query += ` ORDER BY head_name ASC`;
+  
+  const [rows] = await db.query(query, [school_id]);
+  return rows;
+}
+
+export async function findFeeHeadById(fee_head_id, school_id) {
+  const query = `
+    SELECT 
+      fee_head_id,
+      school_id,
+      head_name,
+      description,
+      status
+    FROM fee_heads
+    WHERE fee_head_id = ? AND school_id = ? AND deleted_at IS NULL AND status = 1
+  `;
+  
+  const [rows] = await db.query(query, [fee_head_id, school_id]);
+  return rows[0] || null;
+}
+
+export async function feeHeadNameExists(school_id, head_name, excludeId = null) {
+  let query = `
+    SELECT fee_head_id 
+    FROM fee_heads 
+    WHERE school_id = ? AND head_name = ? AND deleted_at IS NULL
+  `;
+  
+  const params = [school_id, head_name];
+  
+  if (excludeId) {
+    query += ` AND fee_head_id != ?`;
+    params.push(excludeId);
+  }
+  
+  const [rows] = await db.query(query, params);
+  return rows.length > 0;
+}
+
+export async function feeHeadCodeExists(school_id, head_code, excludeId = null) {
+  if (!head_code) return false;
+  
+  let query = `
+    SELECT fee_head_id 
+    FROM fee_heads 
+    WHERE school_id = ? AND head_code = ? AND deleted_at IS NULL
+  `;
+  
+  const params = [school_id, head_code];
+  
+  if (excludeId) {
+    query += ` AND fee_head_id != ?`;
+    params.push(excludeId);
+  }
+  
+  const [rows] = await db.query(query, params);
+  return rows.length > 0;
+}
+
+export async function updateFeeHead(fee_head_id, school_id, data) {
+  const query = `
+    UPDATE fee_heads 
+    SET 
+      head_name = ?,
+      head_code = ?,
+      description = ?,
+      is_mandatory = ?,
+      status = ?,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE fee_head_id = ? AND school_id = ? AND deleted_at IS NULL
+  `;
+  
+  const [result] = await db.query(query, [
+    data.head_name,
+    data.head_code || null,
+    data.description || null,
+    data.is_mandatory,
+    data.status,
+    fee_head_id,
+    school_id
+  ]);
+  
+  return result.affectedRows > 0;
+}
+
+export async function softDeleteFeeHead(fee_head_id, school_id) {
+  const query = `
+    UPDATE fee_heads 
+    SET status = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+    WHERE fee_head_id = ? AND school_id = ? AND deleted_at IS NULL
+  `;
+  
+  const [result] = await db.query(query, [fee_head_id, school_id]);
+  return result.affectedRows > 0;
+}
+
+// here we Check if fee head is in use
+export async function isFeeHeadInUse(fee_head_id, school_id) {
+  const query = `
+    SELECT COUNT(*) as count 
+    FROM fees 
+    WHERE fee_head_id = ? AND school_id = ? AND deleted_at IS NULL
+  `;
+  
+  const [rows] = await db.query(query, [fee_head_id, school_id]);
+  return rows[0].count > 0;
+}
+
+export async function createFineRule(data) {
+  const query = `
+    INSERT INTO fine_rules 
+      (school_id, rule_name, fine_type, fine_amount, grace_period_days, 
+       max_fine_cap, applicable_to, fee_head_id, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `;
+  
+  const [result] = await db.query(query, [
+    data.school_id,
+    data.rule_name,
+    data.fine_type,
+    data.fine_amount,
+    data.grace_period_days || 0,
+    data.max_fine_cap || null,
+    data.applicable_to || 'all_fees',
+    data.fee_head_id || null,
+    data.status || 1
+  ]);
+  
+  return result.insertId;
+}
+
+//here we get all fine rules for a school
+export async function findFineRulesBySchool(school_id, includeInactive = false) {
+  let query = `
+    SELECT 
+      fr.fine_rule_id,
+      fr.school_id,
+      fr.rule_name,
+      fr.fine_type,
+      fr.fine_amount,
+      fr.grace_period_days,
+      fr.max_fine_cap,
+      fr.applicable_to,
+      fr.fee_head_id,
+      fh.head_name as fee_head_name,
+      fr.status
+    FROM fine_rules fr
+    LEFT JOIN fee_heads fh ON fr.fee_head_id = fh.fee_head_id
+    WHERE fr.school_id = ? AND fr.deleted_at IS NULL
+  `;
+  
+  if (!includeInactive) {
+    query += ` AND fr.status = 1`;
+  }
+  
+  query += ` ORDER BY fr.created_at DESC`;
+  
+  const [rows] = await db.query(query, [school_id]);
+  return rows;
+}
+
+export async function findFineRuleById(fine_rule_id, school_id) {
+  const query = `
+    SELECT 
+      fr.fine_rule_id,
+      fr.school_id,
+      fr.rule_name,
+      fr.fine_type,
+      fr.fine_amount,
+      fr.grace_period_days,
+      fr.max_fine_cap,
+      fr.applicable_to,
+      fr.fee_head_id,
+      fh.head_name as fee_head_name,
+      fr.status
+    FROM fine_rules fr
+    LEFT JOIN fee_heads fh ON fr.fee_head_id = fh.fee_head_id
+    WHERE fr.fine_rule_id = ? AND fr.school_id = ? AND fr.deleted_at IS NULL AND fr.status = 1
+  `;
+  
+  const [rows] = await db.query(query, [fine_rule_id, school_id]);
+  return rows[0] || null;
+}
+
+// here we get active fine rule for a school (for calculation)
+export async function getActiveFineRule(school_id, fee_head_id = null) {
+  let query = `
+    SELECT 
+      fine_rule_id,
+      rule_name,
+      fine_type,
+      fine_amount,
+      grace_period_days,
+      max_fine_cap,
+      applicable_to,
+      fee_head_id
+    FROM fine_rules
+    WHERE school_id = ? 
+      AND status = 1 
+      AND deleted_at IS NULL
+  `;
+  
+  const params = [school_id];
+  
+  //here we see priority
+  // Priority: specific fee_head rule > all_fees rule
+  if (fee_head_id) {
+    query += ` AND (fee_head_id = ? OR applicable_to = 'all_fees')`;
+    params.push(fee_head_id);
+    query += ` ORDER BY 
+      CASE WHEN fee_head_id = ? THEN 1 ELSE 2 END,
+      created_at DESC
+      LIMIT 1
+    `;
+    params.push(fee_head_id);
+  } else {
+    query += ` AND applicable_to = 'all_fees'`;
+    query += ` ORDER BY created_at DESC LIMIT 1`;
+  }
+  
+  const [rows] = await db.query(query, params);
+  return rows[0] || null;
+}
+
+export async function fineRuleNameExists(school_id, rule_name, excludeId = null) {
+  let query = `
+    SELECT fine_rule_id 
+    FROM fine_rules 
+    WHERE school_id = ? AND rule_name = ? AND deleted_at IS NULL
+  `;
+  
+  const params = [school_id, rule_name];
+  
+  if (excludeId) {
+    query += ` AND fine_rule_id != ?`;
+    params.push(excludeId);
+  }
+  
+  const [rows] = await db.query(query, params);
+  return rows.length > 0;
+}
+
+export async function updateFineRule(fine_rule_id, school_id, data) {
+  const query = `
+    UPDATE fine_rules 
+    SET 
+      rule_name = ?,
+      fine_type = ?,
+      fine_amount = ?,
+      grace_period_days = ?,
+      max_fine_cap = ?,
+      applicable_to = ?,
+      fee_head_id = ?,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE fine_rule_id = ? AND school_id = ? AND deleted_at IS NULL
+  `;
+  
+  const [result] = await db.query(query, [
+    data.rule_name,
+    data.fine_type,
+    data.fine_amount,
+    data.grace_period_days,
+    data.max_fine_cap || null,
+    data.applicable_to,
+    data.fee_head_id || null,
+    fine_rule_id,
+    school_id
+  ]);
+  
+  return result.affectedRows > 0;
+}
+
+export async function softDeleteFineRule(fine_rule_id, school_id) {
+  const query = `
+    UPDATE fine_rules 
+    SET status = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
+    WHERE fine_rule_id = ? AND school_id = ? AND deleted_at IS NULL
+  `;
+  
+  const [result] = await db.query(query, [fine_rule_id, school_id]);
+  return result.affectedRows > 0;
+}

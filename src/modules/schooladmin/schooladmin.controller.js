@@ -471,11 +471,17 @@ export async function createTimetable(req, res) {
   }
 }
 
-
 export async function updateTimetable(req, res) {
   try {
     const school_id = req.user.school_id;
-    const { timetable_id } = req.params;
+    const {
+      timetable_id,
+      subject_id,
+      teacher_id,
+      day_of_week,
+      start_time,
+      end_time
+    } = req.body;
 
     if (!timetable_id) {
       return res.status(400).json({
@@ -487,7 +493,7 @@ export async function updateTimetable(req, res) {
     await schoolAdminService.updateTimetableService(
       timetable_id,
       school_id,
-      req.body
+      { subject_id, teacher_id, day_of_week, start_time, end_time }
     );
 
     res.json({
@@ -514,7 +520,7 @@ export async function deleteTimetable(req, res) {
 export async function getTimetable(req, res) {
   try {
     const school_id = req.user.school_id; 
-    const { class_id, section_id} = req.params;
+    const { class_id, section_id} = req.query;
      console.log("PARAMS:", req.params);
      console.log("SCHOOL ID:", school_id);
 
@@ -1492,7 +1498,323 @@ export async function getAllStudentAttendanceByClassSection(req, res) {
   }
 }
 
+export async function createFeeHead(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const data = { ...req.body, school_id };
+    
+    const result = await schoolAdminService.createFeeHeadService(data);
+    
+    return res.status(201).json({
+      success: true,
+      message: result.message,
+      data: {
+        fee_head_id: result.fee_head_id
+      }
+    });
+    
+  } catch (error) {
+    console.error('Create Fee Head Error:', error.message);
+    
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
 
+export async function getAllFeeHeads(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const includeInactive = req.query.include_inactive === 'true';
+    
+    const result = await schoolAdminService.getFeeHeadsService(school_id, includeInactive);
+    
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+    
+  } catch (error) {
+    console.error('Get Fee Heads Error:', error.message);
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch fee heads'
+    });
+  }
+}
+
+export async function getFeeHeadById(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const {fee_head_id} = req.query
+    
+    if (isNaN(fee_head_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fee head ID'
+      });
+    }
+    
+    const feeHead = await schoolAdminService.getFeeHeadByIdService(fee_head_id, school_id);
+    
+    return res.status(200).json({
+      success: true,
+      data: feeHead
+    });
+    
+  } catch (error) {
+    console.error('Get Fee Head Error:', error.message);
+    
+    if (error.message === 'Fee head not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch fee head'
+    });
+  }
+}
+
+export async function updateFeeHead(req, res) {
+  try {
+    const school_id = req.user.school_id;
+     const {fee_head_id} = req.body
+    
+    if (isNaN(fee_head_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fee head ID'
+      });
+    }
+    
+    const result = await schoolAdminService.updateFeeHeadService(
+      fee_head_id,
+      school_id,
+      req.body
+    );
+    
+    return res.status(200).json({
+      success: true,
+      message: result.message
+    });
+    
+  } catch (error) {
+    console.error('Update Fee Head Error:', error.message);
+    
+    if (error.message === 'Fee head not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function deleteFeeHead(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const {fee_head_id} = req.body
+    
+    if (isNaN(fee_head_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fee head ID'
+      });
+    }
+    
+    const result = await schoolAdminService.deleteFeeHeadService(fee_head_id, school_id);
+    
+    return res.status(200).json({
+      success: true,
+      message: result.message
+    });
+    
+  } catch (error) {
+    console.error('Delete Fee Head Error:', error.message);
+    
+    if (error.message === 'Fee head not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function createFineRule(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const data = { ...req.body, school_id };
+    
+    const result = await schoolAdminService.createFineRuleService(data);
+    
+    return res.status(201).json({
+      success: true,
+      message: result.message,
+      data: {
+        fine_rule_id: result.fine_rule_id
+      }
+    });
+    
+  } catch (error) {
+    console.error('Create Fine Rule Error:', error.message);
+    
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function getAllFineRules(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const includeInactive = req.query.include_inactive === 'true';
+    
+    const result = await schoolAdminService.getFineRulesService(school_id, includeInactive);
+    
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+    
+  } catch (error) {
+    console.error('Get Fine Rules Error:', error.message);
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch fine rules'
+    });
+  }
+}
+
+export async function getFineRuleById(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const {fine_rule_id} = req.query
+    
+    if (isNaN(fine_rule_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fine rule ID'
+      });
+    }
+    
+    const fineRule = await schoolAdminService.getFineRuleByIdService(fine_rule_id, school_id);
+    
+    return res.status(200).json({
+      success: true,
+      data: fineRule
+    });
+    
+  } catch (error) {
+    console.error('Get Fine Rule Error:', error.message);
+    
+    if (error.message === 'Fine rule not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch fine rule'
+    });
+  }
+}
+
+export async function updateFineRule(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const {fine_rule_id} = req.body
+    
+    if (isNaN(fine_rule_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fine rule ID'
+      });
+    }
+    
+    const result = await schoolAdminService.updateFineRuleService(
+      fine_rule_id,
+      school_id,
+      req.body
+    );
+    
+    return res.status(200).json({
+      success: true,
+      message: result.message
+    });
+    
+  } catch (error) {
+    console.error('Update Fine Rule Error:', error.message);
+    
+    if (error.message === 'Fine rule not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function deleteFineRule(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const {fine_rule_id} = req.body
+    
+    if (isNaN(fine_rule_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fine rule ID'
+      });
+    }
+    
+    const result = await schoolAdminService.deleteFineRuleService(fine_rule_id, school_id);
+    
+    return res.status(200).json({
+      success: true,
+      message: result.message
+    });
+    
+  } catch (error) {
+    console.error('Delete Fine Rule Error:', error.message);
+    
+    if (error.message === 'Fine rule not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
 
 
 
