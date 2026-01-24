@@ -25,10 +25,6 @@ import {
   getStudentById,
   getTeacherById,
   getAccountantById,
-  createFee,
-  getFees,
-  updateFeeById,
-  deleteFeeById,
   updateStudent,
   updateTeacher,
   updateAccountant,
@@ -67,7 +63,12 @@ import {
   getAllFineRules,
   getFineRuleById,
   updateFineRule,
-  deleteFineRule
+  deleteFineRule,
+  createFee,
+  getAllFees,
+  getFeeById,
+  deleteFee,
+  getStudentFees
 } from "./schooladmin.controller.js";
 import {
   authMiddleware,
@@ -241,35 +242,6 @@ router.delete(
   authMiddleware,
   checkPermission('manage_classes'),
   deleteTimetable
-);
-
-router.post(
-  "/createFee",
-  authMiddleware,
-  checkPermission('manage_fees'),
-  createFee
-);
-
-//getting all fee here
-router.get(
-  "/getFees",
-  authMiddleware,
-  checkPermission('manage_fees'),
-  getFees
-);
-
-router.put(
-  "/updateFeeById",
-  authMiddleware,
-  checkPermission('manage_fees'),
-  updateFeeById
-);
-
-router.delete(
-  "/deleteFeeById",
-  authMiddleware,
-  checkPermission('manage_fees'),
-  deleteFeeById
 );
 
 router.put(
@@ -570,6 +542,42 @@ router.delete(
   authMiddleware,
   checkPermission("edit_accountants"),
   deleteFineRule
+);
+
+router.post(
+  "/createFee",
+  authMiddleware,
+  checkPermission('manage_fees'),
+  createFee
+);
+
+router.get(
+  "/getAllFees",
+  authMiddleware,
+  checkPermission('manage_fees'),
+  getAllFees
+);
+
+router.get(
+  "/getFeeById",
+  authMiddleware,
+  checkPermission('manage_fees'),
+  getFeeById
+);
+
+router.delete(
+  "/deleteFee",
+  authMiddleware,
+  checkPermission('manage_fees'),
+  deleteFee
+);
+
+//pending working on it
+router.get(
+  "/getStudentFees",
+  authMiddleware,
+  checkPermission('manage_fees'),
+  getStudentFees
 );
 
 
