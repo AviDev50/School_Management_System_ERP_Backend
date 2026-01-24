@@ -568,119 +568,32 @@ export async function getAccountantByIdService(accountant_id, school_id, req) {
   };
 }
 
-export async function createFeeService(data) {
-  const {
-    school_id,
-    class_id,
-    fee_type,
-    amount,
-    academic_year,
-    status = 1
-  } = data;
+// //here we uses new way payload filtering fields
+// export async function updateFeeService(data) {
+//   const { fee_id, school_id, ...rest } = data;
 
-  if (Number(amount) <= 0) {
-    throw new Error("Amount must be greater than zero");
-  }
+//   // here we remove all undefined fields using filter means if any field data not sent from frontend then we don't take that 
+//   const payload = Object.fromEntries(
+//     Object.entries(rest).filter(([_, v]) => v !== undefined)
+//   );
 
-  const insertResult = await schoolAdminModel.insertFee({
-    school_id,
-    class_id,
-    fee_type,
-    amount,
-    academic_year,
-    status
-  });
+//   if (Object.keys(payload).length === 0) {
+//     throw new Error("Nothing to update");
+//   }
 
-  return {
-    fee_id: insertResult.insertId,
-    school_id,
-    class_id,
-    fee_type,
-    amount,
-    academic_year,
-    status
-  };
-}
+//   if (payload.amount !== undefined && Number(payload.amount) <= 0) {
+//     throw new Error("Amount must be greater than zero");
+//   }
 
-export async function getFeesService(filters) {
-  const {
-    school_id,
-    class_id,
-    academic_year,
-    status,
-    page,
-    limit
-  } = filters;
+//   await schoolAdminModel.updateFee(fee_id, school_id, payload);
 
-  const offset = Number((page - 1) * limit);
+//   return {
+//     fee_id,
+//     ...payload
+//   };
+// }
 
-  const [rows, total] = await Promise.all([
-    schoolAdminModel.getFeesList({
-      school_id,
-      class_id,
-      academic_year,
-      status,
-      limit: Number(limit),
-      offset
-    }),
-    schoolAdminModel.getFeesCount({
-      school_id,
-      class_id,
-      academic_year,
-      status
-    })
-  ]);
 
-  return {
-    data: rows,
-    pagination: {
-      page,
-      limit,
-      total_records: total,
-      total_pages: Math.ceil(total / limit)
-    }
-  };
-}
-
-//here we uses new way payload filtering fields
-export async function updateFeeService(data) {
-  const { fee_id, school_id, ...rest } = data;
-
-  // here we remove all undefined fields using filter means if any field data not sent from frontend then we don't take that 
-  const payload = Object.fromEntries(
-    Object.entries(rest).filter(([_, v]) => v !== undefined)
-  );
-
-  if (Object.keys(payload).length === 0) {
-    throw new Error("Nothing to update");
-  }
-
-  if (payload.amount !== undefined && Number(payload.amount) <= 0) {
-    throw new Error("Amount must be greater than zero");
-  }
-
-  await schoolAdminModel.updateFee(fee_id, school_id, payload);
-
-  return {
-    fee_id,
-    ...payload
-  };
-}
-
-export async function deleteFeeService(fee_id, school_id) {
-
-  const fee = await schoolAdminModel.getFeeById(fee_id, school_id);
-
-  if (!fee) {
-    throw new Error("Fee not found");
-  }
-
-  if (fee.status === 0) {
-    throw new Error("Fee already deleted");
-  }
-
-  await schoolAdminModel.softDeleteFee(fee_id, school_id);
-}
 
 export async function updateStudentService(data) {
   const connection = await db.getConnection();
@@ -1500,7 +1413,6 @@ export async function getStudentsForAttendanceService(school_id, class_id, secti
   };
 }
 
-// Create fee head
 export async function createFeeHeadService(data) {
   const { school_id, head_name, head_code, description, is_mandatory, status } = data;
   
@@ -1533,8 +1445,8 @@ export async function createFeeHeadService(data) {
   };
 }
 
-export async function getFeeHeadsService(school_id, includeInactive = false) {
-  const feeHeads = await schoolAdminModel.findFeeHeadsBySchool(school_id, includeInactive);
+export async function getFeeHeadsService(school_id) {
+  const feeHeads = await schoolAdminModel.findFeeHeadsBySchool(school_id);
   
   return {
     count: feeHeads.length,
@@ -1782,5 +1694,438 @@ export async function deleteFineRuleService(fine_rule_id, school_id) {
   
   return {
     message: 'Fine rule deleted successfully'
+  };
+}
+
+//****************here helper for fee service******************************
+//*************helper function here for genrating installment based on frequency*********
+// Generate installments based on frequency
+export function generateInstallments(fee_frequency, base_amount, academic_year, start_month = 4) {
+  const installments = [];
+  const currentYear = parseInt(academic_year.split('-')[0]);
+  
+  if (fee_frequency === 'monthly') {
+    // 12 monthly installments (April to March)
+    for (let i = 0; i < 12; i++) {
+      const month = (start_month + i - 1) % 12 + 1;
+      const year = month < start_month ? currentYear + 1 : currentYear;
+      
+      installments.push({
+        installment_no: i + 1,
+        amount: base_amount,
+        due_date: `${year}-${String(month).padStart(2, '0')}-10` // 10th of each month
+      });
+    }
+  } 
+  else if (fee_frequency === 'quarterly') {
+    // 4 quarterly installments
+    const quarters = [
+      { month: 4, label: 'Q1' },   // April
+      { month: 7, label: 'Q2' },   // July
+      { month: 10, label: 'Q3' },  // October
+      { month: 1, label: 'Q4' }    // January
+    ];
+    
+    quarters.forEach((quarter, index) => {
+      const year = quarter.month < start_month ? currentYear + 1 : currentYear;
+      
+      installments.push({
+        installment_no: index + 1,
+        amount: base_amount,
+        due_date: `${year}-${String(quarter.month).padStart(2, '0')}-10`
+      });
+    });
+  } 
+  else if (fee_frequency === 'half_yearly') {
+    // 2 half-yearly installments
+    installments.push(
+      {
+        installment_no: 1,
+        amount: base_amount,
+        due_date: `${currentYear}-04-10` // April
+      },
+      {
+        installment_no: 2,
+        amount: base_amount,
+        due_date: `${currentYear}-10-10` // October
+      }
+    );
+  } 
+  else if (fee_frequency === 'yearly' || fee_frequency === 'one_time') {
+    // 1 installment
+    installments.push({
+      installment_no: 1,
+      amount: base_amount,
+      due_date: `${currentYear}-04-10` // April
+    });
+  }
+  
+  return installments;
+}
+
+//*************here fee services starts************************************
+// Here we Create fee with installments and student assignments
+export async function createFeeService(data) {
+  const {
+    school_id,
+    class_id,
+    fee_head_id,
+    base_amount,
+    fee_frequency,
+    academic_year,
+    status
+  } = data;
+  
+  const connection = await db.getConnection();
+  
+  try {
+    await connection.beginTransaction();
+    
+    // 1.here we Validate fee_head exists
+    const feeHead = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+    if (!feeHead) {
+      throw new Error('Invalid fee head');
+    }
+    
+    // 2.here we Check duplicate fee
+    const exists = await schoolAdminModel.feeExists(school_id, class_id, fee_head_id, academic_year);
+    if (exists) {
+      throw new Error('Fee already exists for this class, fee head, and academic year');
+    }
+    
+    // 3.here we Validate base_amount
+    if (base_amount <= 0) {
+      throw new Error('Base amount must be greater than 0');
+    }
+    
+    // 4.here we Create fee
+    const fee_id = await schoolAdminModel.createFee({
+      school_id,
+      class_id,
+      fee_head_id,
+      base_amount,
+      fee_frequency,
+      academic_year,
+      status: status !== undefined ? status : 1
+    });
+    
+    // 5.here we Generate installment schedule
+    const installmentSchedule = generateInstallments(fee_frequency, base_amount, academic_year);
+    
+    // 6.here we Add fee_id to installments
+    const installmentsWithFeeId = installmentSchedule.map(inst => ({
+      ...inst,
+      fee_id
+    }));
+    
+    // 7.here we Insert installments
+    await schoolAdminModel.createInstallments(installmentsWithFeeId);
+    
+    // 8.here we Get fee details (with total_amount calculated)
+    const feeDetails = await schoolAdminModel.findFeeById(fee_id, school_id);
+    
+    // 9. Assign fee to all students in the class
+    const studentsAssigned = await schoolAdminModel.assignFeeToStudents(
+      fee_id,
+      school_id,
+      class_id,
+      academic_year,
+      feeDetails.total_amount
+    );
+    
+    // 10.here we Get all student_fees records
+    const studentFees = await schoolAdminModel.findStudentFeesByFeeId(fee_id);
+    
+    // 11. Create student_fee_installments for each student
+    const studentInstallments = [];
+    
+    studentFees.forEach(sf => {
+      installmentSchedule.forEach(inst => {
+        studentInstallments.push({
+          student_fee_id: sf.id,
+          installment_no: inst.installment_no,
+          amount: inst.amount,
+          due_date: inst.due_date
+        });
+      });
+    });
+    
+    // 12. here we Bulk insert student installments
+    if (studentInstallments.length > 0) {
+      await schoolAdminModel.createStudentInstallments(studentInstallments);
+    }
+    
+    await connection.commit();
+    
+    return {
+      fee_id,
+      students_assigned: studentsAssigned,
+      installments_created: installmentSchedule.length,
+      message: 'Fee created and assigned to students successfully'
+    };
+    
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+//here we Get all fees
+export async function getFeesService(school_id, filters = {}) {
+  const fees = await schoolAdminModel.findFeesBySchool(school_id, filters);
+  
+  return {
+    count: fees.length,
+    fees
+  };
+}
+
+//Here we Get fee by ID with installments
+export async function getFeeByIdService(fee_id, school_id) {
+  const fee = await schoolAdminModel.findFeeById(fee_id, school_id);
+  
+  if (!fee) {
+    throw new Error('Fee not found');
+  }
+  
+  const installments = await schoolAdminModel.findInstallmentsByFeeId(fee_id);
+  
+  return {
+    ...fee,
+    installments
+  };
+}
+
+// here we Delete - Soft delete (if not assigned)
+export async function deleteFeeService(fee_id, school_id) {
+  const fee = await schoolAdminModel.findFeeById(fee_id, school_id);
+  
+  if (!fee) {
+    throw new Error('Fee not found');
+  }
+  
+  const isAssigned = await schoolAdminModel.isFeeAssigned(fee_id, school_id);
+  
+  if (isAssigned) {
+    throw new Error('Cannot delete fee as it is already assigned to students. Please deactivate it instead.');
+  }
+  
+  const deleted = await schoolAdminModel.softDeleteFee(fee_id, school_id);
+  
+  if (!deleted) {
+    throw new Error('Failed to delete fee');
+  }
+  
+  return {
+    message: 'Fee deleted successfully'
+  };
+}
+
+//**********************Helper function for calculating fine for student view fee*************************
+//Here we Calculate fine for an installment
+export function calculateFine(installment, fineRule) {
+  if (!fineRule) return 0;
+  
+  const today = new Date();
+  const dueDate = new Date(installment.due_date);
+  
+  //Here we check Not overdue
+  if (today <= dueDate) {
+    return 0;
+  }
+  
+  //Here we Calculate overdue days
+  const totalDays = Math.floor((today - dueDate) / (1000 * 60 * 60 * 24));
+  const chargeableDays = Math.max(0, totalDays - (fineRule.grace_period_days || 0));
+  
+  //Here we see Within grace period
+  if (chargeableDays === 0) {
+    return 0;
+  }
+  
+  let fine = 0;
+  
+  //Here we Calculate based on fine type
+  if (fineRule.fine_type === 'per_day') {
+    fine = chargeableDays * fineRule.fine_amount;
+  } 
+  else if (fineRule.fine_type === 'flat_monthly') {
+    const months = Math.ceil(chargeableDays / 30);
+    fine = months * fineRule.fine_amount;
+  } 
+  else if (fineRule.fine_type === 'percentage') {
+    fine = (installment.amount * fineRule.fine_amount) / 100;
+    //Here For percentage, multiply by number of months overdue
+    const months = Math.ceil(chargeableDays / 30);
+    fine = fine * months;
+  }
+  
+  //Here we Apply cap if exists
+  if (fineRule.max_fine_cap && fine > fineRule.max_fine_cap) {
+    fine = fineRule.max_fine_cap;
+  }
+  
+  return Math.round(fine * 100) / 100; //Here we Round to 2 decimals
+}
+
+//Here we Calculate status of installment
+export function getInstallmentStatus(installment) {
+  if (installment.status === 'paid') {
+    return 'paid';
+  }
+  
+  const today = new Date();
+  const dueDate = new Date(installment.due_date);
+  
+  if (today > dueDate) {
+    return 'overdue';
+  }
+  
+  return 'pending';
+}
+
+//***************************Student view fee services here**********************************************
+
+//Here Get current academic year
+function getCurrentAcademicYear() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  
+  if (month < 4) {
+    return `${year - 1}-${year.toString().slice(-2)}`;
+  }
+  return `${year}-${(year + 1).toString().slice(-2)}`;
+}
+
+//Here we Get student fees with fine calculation
+export async function getStudentFeesService(student_id, academic_year = null) {
+  // 1.Here we Get student info
+  const studentInfo = await schoolAdminModel.getStudentInfo(student_id);
+  
+  if (!studentInfo) {
+    throw new Error('Student not found');
+  }
+  
+  // 2.Here we Determine academic year
+  const currentYear = academic_year || getCurrentAcademicYear();
+  
+  // 3.Here we  Get student's fees
+  const studentFees = await schoolAdminModel.getStudentFees(student_id, academic_year);
+  
+  if (studentFees.length === 0) {
+    return {
+      student_info: studentInfo,
+      current_academic_year: currentYear,
+      fee_breakdown: [],
+      payment_history: [],
+      summary: {
+        current_year: {
+          total: 0,
+          paid: 0,
+          pending: 0,
+          fine: 0
+        },
+        previous_pending: 0,
+        previous_fine: 0,
+        grand_total_pending: 0,
+        grand_total_fine: 0
+      }
+    };
+  }
+  
+  // 4.Here we Get school_id from student info
+  const school_id = studentFees[0].student_id ? 
+    (await db.query('SELECT school_id FROM students WHERE student_id = ?', [student_id]))[0][0].school_id : 
+    null;
+  
+  // 5.Here we Process each fee with installments and fines
+  const feeBreakdown = [];
+  let currentYearTotalFine = 0;
+  let previousYearTotalFine = 0;
+  
+  for (const fee of studentFees) {
+    //Here we Get installments
+    const installments = await schoolAdminModel.getStudentFeeInstallments(fee.student_fee_id);
+    
+    //Here we Get applicable fine rule
+    const fineRule = await fineRuleModel.getActiveFineRule(school_id, fee.fee_head_id);
+    
+    //Here we Calculate fine for each installment
+    const installmentsWithFine = installments.map(inst => {
+      const calculatedStatus = getInstallmentStatus(inst);
+      const fine = (inst.status === 'pending' && calculatedStatus === 'overdue') 
+        ? calculateFine(inst, fineRule) 
+        : 0;
+      
+      return {
+        ...inst,
+        calculated_status: calculatedStatus,
+        fine_amount: fine,
+        total_amount: parseFloat(inst.amount) + fine
+      };
+    });
+    
+    //Here we Sum up fines for this fee
+    const totalFine = installmentsWithFine.reduce((sum, inst) => sum + inst.fine_amount, 0);
+    
+    //Here we Track fines by year
+    if (fee.academic_year === currentYear) {
+      currentYearTotalFine += totalFine;
+    } else {
+      previousYearTotalFine += totalFine;
+    }
+    
+    feeBreakdown.push({
+      student_fee_id: fee.student_fee_id,
+      fee_id: fee.fee_id,
+      fee_head_name: fee.fee_head_name,
+      academic_year: fee.academic_year,
+      class_name: fee.class_name,
+      base_amount: parseFloat(fee.base_amount),
+      fee_frequency: fee.fee_frequency,
+      total_amount: parseFloat(fee.assigned_amount),
+      paid_amount: parseFloat(fee.paid_amount),
+      pending_amount: parseFloat(fee.pending_amount),
+      fine_amount: totalFine,
+      status: fee.status,
+      assigned_on: fee.assigned_on,
+      installments: installmentsWithFine
+    });
+  }
+  
+  // 6.Here we Get payment history
+  const paymentHistory = await schoolAdminModel.getStudentPaymentHistory(student_id);
+  
+  // 7.Here we Calculate summary
+  const currentYearFees = feeBreakdown.filter(f => f.academic_year === currentYear);
+  const previousPendingFees = feeBreakdown.filter(
+    f => f.academic_year !== currentYear && f.status !== 'paid'
+  );
+  
+  const summary = {
+    current_year: {
+      total: currentYearFees.reduce((sum, f) => sum + f.total_amount, 0),
+      paid: currentYearFees.reduce((sum, f) => sum + f.paid_amount, 0),
+      pending: currentYearFees.reduce((sum, f) => sum + f.pending_amount, 0),
+      fine: currentYearTotalFine
+    },
+    previous_pending: previousPendingFees.reduce((sum, f) => sum + f.pending_amount, 0),
+    previous_fine: previousYearTotalFine,
+    grand_total_pending: 0,
+    grand_total_fine: 0
+  };
+  
+  summary.grand_total_pending = summary.current_year.pending + summary.previous_pending;
+  summary.grand_total_fine = summary.current_year.fine + summary.previous_fine;
+  
+  return {
+    student_info: studentInfo,
+    current_academic_year: currentYear,
+    fee_breakdown: feeBreakdown,
+    payment_history: paymentHistory,
+    summary
   };
 }

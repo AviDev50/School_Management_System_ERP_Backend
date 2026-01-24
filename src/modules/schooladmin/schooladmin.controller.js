@@ -646,183 +646,6 @@ export async function getAccountantById(req, res) {
   }
 }
 
-export async function createFee(req, res) {
-  try {
-    const school_id = req.user.school_id;
-    const {
-      class_id,
-      fee_type,
-      amount,
-      academic_year,
-      status
-    } = req.body;
-
-    if (!class_id || !fee_type || !amount) {
-      return res.status(400).json({
-        success: false,
-        message: "class_id, fee_type and amount are required"
-      });
-    }
-
-    const result = await schoolAdminService.createFeeService({
-      school_id,
-      class_id,
-      fee_type,
-      amount,
-      academic_year,
-      status
-    });
-
-    return res.status(201).json({
-      success: true,
-      message: "Fee created successfully",
-      data: result
-    });
-
-  } catch (error) {
-    console.error("Create Fee Error:", error.message);
-
-    if (error.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({
-        success: false,
-        message: "Fee already exists for this class and academic year"
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error"
-    });
-  }
-}
-
-export async function getFees(req, res) {
-  try {
-    const school_id = req.user.school_id;
-
-    let {
-      class_id,
-      academic_year,
-      status,
-      page = 1,
-      limit = 10
-    } = req.query;
-
-    page = Number(page) || 1;
-    limit = Number(limit) || 10;
-
-    if (status !== undefined) {
-      status = Number(status);
-    }
-
-    const result = await schoolAdminService.getFeesService({
-      school_id,
-      class_id,
-      academic_year,
-      status,
-      page,
-      limit
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: "Fees fetched successfully",
-      data: result.data,
-      pagination: result.pagination
-    });
-
-  } catch (error) {
-    console.error("Get Fees Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: "Internal server error"
-    });
-  }
-}
-
-export async function updateFeeById(req, res) {
-  try {
-    const school_id = req.user.school_id;
-    const { fee_id } = req.body;
-
-    const {
-      class_id,
-      fee_type,
-      amount,
-      academic_year,
-      status
-    } = req.body;
-
-    if (!fee_id) {
-      return res.status(400).json({
-        success: false,
-        message: "fee_id is required"
-      });
-    }
-
-    const result = await schoolAdminService.updateFeeService({
-      fee_id,
-      school_id,
-      class_id,
-      fee_type,
-      amount,
-      academic_year,
-      status
-    });
-
-    return res.status(200).json({
-      success: true,
-      message: "Fee updated successfully",
-      data: result
-    });
-
-  } catch (error) {
-    console.error("Update Fee Error:", error.message);
-
-    if (error.code === "ER_DUP_ENTRY") {
-      return res.status(409).json({
-        success: false,
-        message: "Duplicate fee exists for this class and academic year"
-      });
-    }
-
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Internal server error"
-    });
-  }
-}
-
-export async function deleteFeeById(req, res) {
-  try {
-    const school_id = req.user.school_id;
-    const { fee_id } = req.body;
-
-    if (!fee_id) {
-      return res.status(400).json({
-        success: false,
-        message: "fee_id is required"
-      });
-    }
-
-    await schoolAdminService.deleteFeeService(fee_id, school_id);
-
-    return res.status(200).json({
-      success: true,
-      message: "Fee deleted successfully"
-    });
-
-  } catch (error) {
-    console.error("Delete Fee Error:", error.message);
-
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Internal server error"
-    });
-  }
-}
-
 export async function updateStudent(req, res) {
   try {
     const school_id = req.user.school_id;
@@ -1526,9 +1349,9 @@ export async function createFeeHead(req, res) {
 export async function getAllFeeHeads(req, res) {
   try {
     const school_id = req.user.school_id;
-    const includeInactive = req.query.include_inactive === 'true';
+    //const includeInactive = req.query.include_inactive === 'true';
     
-    const result = await schoolAdminService.getFeeHeadsService(school_id, includeInactive);
+    const result = await schoolAdminService.getFeeHeadsService(school_id);
     
     return res.status(200).json({
       success: true,
@@ -1816,7 +1639,169 @@ export async function deleteFineRule(req, res) {
   }
 }
 
+//****************here fee controller starts******************************
 
+export async function createFee(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const data = { ...req.body, school_id };
+    
+    const result = await schoolAdminService.createFeeService(data);
+    
+    return res.status(201).json({
+      success: true,
+      message: result.message,
+      data: {
+        fee_id: result.fee_id,
+        students_assigned: result.students_assigned,
+        installments_created: result.installments_created
+      }
+    });
+    
+  } catch (error) {
+    console.error('Create Fee Error:', error.message);
+    
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
 
+export async function getAllFees(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const filters = {
+      class_id: req.query.class_id ? parseInt(req.query.class_id) : undefined,
+      academic_year: req.query.academic_year,
+      fee_head_id: req.query.fee_head_id ? parseInt(req.query.fee_head_id) : undefined,
+      status: req.query.status !== undefined ? parseInt(req.query.status) : undefined
+    };
+    
+    const result = await schoolAdminService.getFeesService(school_id, filters);
+    
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+    
+  } catch (error) {
+    console.error('Get Fees Error:', error.message);
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch fees'
+    });
+  }
+}
 
+export async function getFeeById(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const fee_id = parseInt(req.params.id);
+    
+    if (isNaN(fee_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fee ID'
+      });
+    }
+    
+    const fee = await schoolAdminService.getFeeByIdService(fee_id, school_id);
+    
+    return res.status(200).json({
+      success: true,
+      data: fee
+    });
+    
+  } catch (error) {
+    console.error('Get Fee Error:', error.message);
+    
+    if (error.message === 'Fee not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch fee'
+    });
+  }
+}
 
+export async function deleteFee(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const {fee_id} = req.body
+    
+    if (isNaN(fee_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid fee ID'
+      });
+    }
+    
+    const result = await schoolAdminService.deleteFeeService(fee_id, school_id);
+    
+    return res.status(200).json({
+      success: true,
+      message: result.message
+    });
+    
+  } catch (error) {
+    console.error('Delete Fee Error:', error.message);
+    
+    if (error.message === 'Fee not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+//******************student view fee controller here*******************
+
+// Get student fees
+export async function getStudentFees(req, res) {
+  try {
+    const student_id = req.user.student_id; // this we get From JWT
+    const academic_year = req.query.academic_year;
+    
+    if (!student_id) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. Student ID not found.'
+      });
+    }
+    
+    const result = await schoolAdminService.getStudentFeesService(student_id, academic_year);
+    
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+    
+  } catch (error) {
+    console.error('Get Student Fees Error:', error.message);
+    
+    if (error.message === 'Student not found') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch fees'
+    });
+  }
+}

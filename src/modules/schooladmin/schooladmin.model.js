@@ -710,132 +710,6 @@ export async function insertFee(data) {
   return result;
 }
 
-export async function getFeesList(filters) {
-  const {
-    school_id,
-    class_id,
-    academic_year,
-    status,
-    limit,
-    offset
-  } = filters;
-
-  let sql = `
-    SELECT
-      f.fee_id,
-      f.school_id,
-      f.class_id,
-      c.class_name,
-      f.fee_type,
-      f.amount,
-      f.academic_year,
-      f.status,
-      f.created_at
-    FROM fees f
-    JOIN classes c ON c.class_id = f.class_id
-    WHERE f.school_id = ?
-  `;
-
-  const params = [Number(school_id)];
-
-  if (class_id) {
-    sql += " AND f.class_id = ?";
-    params.push(Number(class_id));
-  }
-
-  if (academic_year) {
-    sql += " AND f.academic_year = ?";
-    params.push(academic_year);
-  }
-
-  if (status !== undefined && !Number.isNaN(status)) {
-    sql += " AND f.status = ?";
-    params.push(Number(status));
-  }
-
-  sql += ` ORDER BY f.created_at DESC LIMIT ${Number(limit)} OFFSET ${Number(offset)}`;
-
-  const [rows] = await db.execute(sql, params);
-  return rows;
-}
-
-export async function getFeesCount(filters) {
-  const {
-    school_id,
-    class_id,
-    academic_year,
-    status
-  } = filters;
-
-  let sql = `
-    SELECT COUNT(*) AS total
-    FROM fees
-    WHERE school_id = ?
-  `;
-
-  const params = [school_id];
-
-  if (class_id) {
-    sql += " AND class_id = ?";
-    params.push(class_id);
-  }
-
-  if (academic_year) {
-    sql += " AND academic_year = ?";
-    params.push(academic_year);
-  }
-
-  if (status !== undefined) {
-    sql += " AND status = ?";
-    params.push(status);
-  }
-
-  const [rows] = await db.execute(sql, params);
-  return rows[0].total;
-}
-
-export async function updateFee(fee_id, school_id, payload) {
-  const sql = `
-    UPDATE fees
-    SET ?
-    WHERE fee_id = ? AND school_id = ?
-  `;
-
-  await db.query(sql, [
-    payload,
-    Number(fee_id),
-    Number(school_id)
-  ]);
-}
-
-export async function softDeleteFee(fee_id, school_id) {
-  const sql = `
-    UPDATE fees
-    SET status = 0
-    WHERE fee_id = ? AND school_id = ?
-  `;
-
-  await db.execute(sql, [
-    Number(fee_id),
-    Number(school_id)
-  ]);
-}
-
-export async function getFeeById(fee_id, school_id) {
-  const sql = `
-    SELECT *
-    FROM fees
-    WHERE fee_id = ? AND school_id = ?
-  `;
-
-  const [rows] = await db.execute(sql, [
-    Number(fee_id),
-    Number(school_id)
-  ]);
-
-  return rows[0];
-}
-
 //here we get old image path
 export async function getStudentPhotosById(student_id, school_id, connection) {
   const [rows] = await connection.query(
@@ -1691,7 +1565,7 @@ export async function createFeeHead(data) {
   return result.insertId;
 }
 
-export async function findFeeHeadsBySchool(school_id, includeInactive = false) {
+export async function findFeeHeadsBySchool(school_id) {
   let query = `
     SELECT 
       fee_head_id,
@@ -1700,14 +1574,14 @@ export async function findFeeHeadsBySchool(school_id, includeInactive = false) {
       description,
       status
     FROM fee_heads
-    WHERE school_id = ? AND deleted_at IS NULL
+    WHERE school_id = ? AND deleted_at IS NULL 
   `;
   
-  if (!includeInactive) {
-    query += ` AND status = 1`;
-  }
+  // if (!includeInactive) {
+  //   query += ` AND status = 1`;
+  // }
   
-  query += ` ORDER BY head_name ASC`;
+  query += `ORDER BY head_name ASC`;
   
   const [rows] = await db.query(query, [school_id]);
   return rows;
@@ -1733,7 +1607,7 @@ export async function feeHeadNameExists(school_id, head_name, excludeId = null) 
   let query = `
     SELECT fee_head_id 
     FROM fee_heads 
-    WHERE school_id = ? AND head_name = ? AND deleted_at IS NULL
+    WHERE school_id = ? AND head_name = ? AND deleted_at IS NULL AND status = 1
   `;
   
   const params = [school_id, head_name];
@@ -1989,4 +1863,383 @@ export async function softDeleteFineRule(fine_rule_id, school_id) {
   
   const [result] = await db.query(query, [fine_rule_id, school_id]);
   return result.affectedRows > 0;
+}
+
+//***********************creating fee here*******************************
+export async function createFee(data) {
+  const query = `
+    INSERT INTO fees 
+      (school_id, class_id, fee_head_id, base_amount, fee_frequency, academic_year, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `;
+  
+  const [result] = await db.query(query, [
+    data.school_id,
+    data.class_id,
+    data.fee_head_id,
+    data.base_amount,
+    data.fee_frequency,
+    data.academic_year,
+    data.status || 1
+  ]);
+  
+  return result.insertId;
+}
+
+export async function findFeeById(fee_id, school_id) {
+  const query = `
+    SELECT 
+      f.fee_id,
+      f.school_id,
+      f.class_id,
+      f.fee_head_id,
+      fh.head_name as fee_head_name,
+      c.class_name,
+      f.base_amount,
+      f.fee_frequency,
+      f.total_amount,
+      f.academic_year,
+      f.status,
+      f.created_at,
+      f.updated_at
+    FROM fees f
+    JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+    JOIN classes c ON f.class_id = c.class_id
+    WHERE f.fee_id = ? AND f.school_id = ? AND f.deleted_at IS NULL AND f.status = 1
+  `;
+  
+  const [rows] = await db.query(query, [fee_id, school_id]);
+  return rows[0] || null;
+}
+
+//here we  Check if fee already exists (duplicate check)
+export async function feeExists(school_id, class_id, fee_head_id, academic_year, excludeId = null) {
+  let query = `
+    SELECT fee_id 
+    FROM fees 
+    WHERE school_id = ? 
+      AND class_id = ? 
+      AND fee_head_id = ? 
+      AND academic_year = ? 
+      AND deleted_at IS NULL
+  `;
+  
+  const params = [school_id, class_id, fee_head_id, academic_year];
+  
+  if (excludeId) {
+    query += ` AND fee_id != ?`;
+    params.push(excludeId);
+  }
+  
+  const [rows] = await db.query(query, params);
+  return rows.length > 0;
+}
+
+//here we Get all fees for a school
+export async function findFeesBySchool(school_id, filters = {}) {
+  let query = `
+    SELECT 
+      f.fee_id,
+      f.school_id,
+      f.class_id,
+      f.fee_head_id,
+      fh.head_name as fee_head_name,
+      c.class_name,
+      f.base_amount,
+      f.fee_frequency,
+      f.total_amount,
+      f.academic_year,
+      f.status,
+      f.created_at
+    FROM fees f
+    JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+    JOIN classes c ON f.class_id = c.class_id
+    WHERE f.school_id = ? AND f.deleted_at IS NULL
+  `;
+  
+  const params = [school_id];
+  
+  if (filters.class_id) {
+    query += ` AND f.class_id = ?`;
+    params.push(filters.class_id);
+  }
+  
+  if (filters.academic_year) {
+    query += ` AND f.academic_year = ?`;
+    params.push(filters.academic_year);
+  }
+  
+  if (filters.fee_head_id) {
+    query += ` AND f.fee_head_id = ?`;
+    params.push(filters.fee_head_id);
+  }
+  
+  if (filters.status !== undefined) {
+    query += ` AND f.status = ?`;
+    params.push(filters.status);
+  }
+  
+  query += ` ORDER BY f.created_at DESC`;
+  
+  const [rows] = await db.query(query, params);
+  return rows;
+}
+
+export async function softDeleteFee(fee_id, school_id) {
+  const query = `
+    UPDATE fees 
+    SET 
+      status = ?,
+      updated_at = CURRENT_TIMESTAMP,
+      deleted_at = NOW()
+    WHERE fee_id = ? AND school_id = ? AND deleted_at IS NULL
+  `;
+  
+  const [result] = await db.query(query, [fee_id, school_id]);
+  return result.affectedRows > 0;
+}
+
+//Here we Check if fee is assigned to students
+export async function isFeeAssigned(fee_id, school_id) {
+  const query = `
+    SELECT COUNT(*) as count 
+    FROM student_fees 
+    WHERE fee_id = ? AND deleted_at IS NULL
+  `;
+  
+  const [rows] = await db.query(query, [fee_id]);
+  return rows[0].count > 0;
+}
+
+//******************creating feeInstallment here*********************************
+
+//Here we Bulk create installments
+export async function createInstallments(installments) {
+  if (installments.length === 0) return;
+  
+  const query = `
+    INSERT INTO fee_installments 
+      (fee_id, installment_no, amount, due_date)
+    VALUES ?
+  `;
+  
+  const values = installments.map(inst => [
+    inst.fee_id,
+    inst.installment_no,
+    inst.amount,
+    inst.due_date
+  ]);
+  
+  const [result] = await db.query(query, [values]);
+  return result.affectedRows;
+}
+
+//Here we Get installments by fee_id
+export async function findInstallmentsByFeeId(fee_id) {
+  const query = `
+    SELECT 
+      id,
+      fee_id,
+      installment_no,
+      amount,
+      due_date,
+      created_at
+    FROM fee_installments
+    WHERE fee_id = ? AND deleted_at IS NULL
+    ORDER BY installment_no ASC
+  `;
+  
+  const [rows] = await db.query(query, [fee_id]);
+  return rows;
+}
+
+//Here we Delete installments by fee_id
+export async function deleteInstallmentsByFeeId(fee_id) {
+  const query = `
+    UPDATE fee_installments 
+    SET deleted_at = CURRENT_TIMESTAMP
+    WHERE fee_id = ?
+  `;
+  
+  const [result] = await db.query(query, [fee_id]);
+  return result.affectedRows;
+}
+
+//********************creating studentfee here**************************************
+
+//Here we Assign fee to all students in a class
+export async function assignFeeToStudents(fee_id, school_id, class_id, academic_year, total_amount) {
+  const query = `
+    INSERT INTO student_fees 
+      (student_id, fee_id, academic_year, class_id, assigned_amount, status)
+    SELECT 
+      s.student_id,
+      ? as fee_id,
+      ? as academic_year,
+      ? as class_id,
+      ? as assigned_amount,
+      'pending' as status
+    FROM students s
+    WHERE s.school_id = ? 
+      AND s.class_id = ? 
+      AND s.status = 1
+      AND s.deleted_at IS NULL
+  `;
+  
+  const [result] = await db.query(query, [
+    fee_id,
+    academic_year,
+    class_id,
+    total_amount,
+    school_id,
+    class_id
+  ]);
+  
+  return result.affectedRows;
+}
+
+export async function findStudentFeesByFeeId(fee_id) {
+  const query = `
+    SELECT id, student_id, fee_id
+    FROM student_fees
+    WHERE fee_id = ? AND deleted_at IS NULL
+  `;
+  
+  const [rows] = await db.query(query, [fee_id]);
+  return rows;
+}
+
+//***************************Creating StudentFeeInstallment here ***************************
+
+//Here we Bulk create student installments
+export async function createStudentInstallments(installments) {
+  if (installments.length === 0) return;
+  
+  const query = `
+    INSERT INTO student_fee_installments 
+      (student_fee_id, installment_no, amount, due_date, status)
+    VALUES ?
+  `;
+  
+  const values = installments.map(inst => [
+    inst.student_fee_id,
+    inst.installment_no,
+    inst.amount,
+    inst.due_date,
+    'pending'
+  ]);
+  
+  const [result] = await db.query(query, [values]);
+  return result.affectedRows;
+}
+
+//***************Here we creating student view fee model here********************************
+
+//Here we Get student basic info
+export async function getStudentInfo(student_id) {
+  const query = `
+    SELECT 
+      s.student_id,
+      u.name,
+      s.admission_no,
+      c.class_name,
+      sec.section_name,
+      s.class_id,
+      s.section_id
+    FROM students s
+    JOIN users u ON s.user_id = u.user_id
+    JOIN classes c ON s.class_id = c.class_id
+    JOIN sections sec ON s.section_id = sec.section_id
+    WHERE s.student_id = ? AND s.deleted_at IS NULL
+  `;
+  
+  const [rows] = await db.query(query, [student_id]);
+  return rows[0] || null;
+}
+
+//Here we Get student's assigned fees with details
+export async function getStudentFees(student_id, academic_year = null) {
+  let query = `
+    SELECT 
+      sf.id as student_fee_id,
+      sf.student_id,
+      sf.fee_id,
+      sf.academic_year,
+      sf.class_id,
+      sf.assigned_amount,
+      sf.paid_amount,
+      sf.pending_amount,
+      sf.status,
+      sf.assigned_on,
+      f.fee_head_id,
+      fh.head_name as fee_head_name,
+      f.base_amount,
+      f.fee_frequency,
+      c.class_name
+    FROM student_fees sf
+    JOIN fees f ON sf.fee_id = f.fee_id
+    JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+    JOIN classes c ON sf.class_id = c.class_id
+    WHERE sf.student_id = ? AND sf.deleted_at IS NULL
+  `;
+  
+  const params = [student_id];
+  
+  if (academic_year) {
+    query += ` AND sf.academic_year = ?`;
+    params.push(academic_year);
+  }
+  
+  query += ` ORDER BY sf.academic_year DESC, fh.head_name ASC`;
+  
+  const [rows] = await db.query(query, params);
+  return rows;
+}
+
+//Here we Get installments for a student fee
+export async function getStudentFeeInstallments(student_fee_id) {
+  const query = `
+    SELECT 
+      id,
+      student_fee_id,
+      installment_no,
+      amount,
+      due_date,
+      status,
+      paid_on,
+      created_at
+    FROM student_fee_installments
+    WHERE student_fee_id = ? AND deleted_at IS NULL
+    ORDER BY installment_no ASC
+  `;
+  
+  const [rows] = await db.query(query, [student_fee_id]);
+  return rows;
+}
+
+//Here we Get payment history for student
+export async function getStudentPaymentHistory(student_id, limit = 10) {
+  const query = `
+    SELECT 
+      p.payment_id,
+      p.fee_id,
+      fh.head_name as fee_head_name,
+      p.amount,
+      p.fine_amount,
+      p.payment_mode,
+      p.status,
+      p.transaction_ref,
+      p.paid_on,
+      sf.academic_year
+    FROM payments p
+    JOIN fees f ON p.fee_id = f.fee_id
+    JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+    LEFT JOIN student_fees sf ON sf.fee_id = f.fee_id AND sf.student_id = p.student_id
+    WHERE p.student_id = ? AND p.status = 'success' AND p.deleted_at IS NULL
+    ORDER BY p.paid_on DESC
+    LIMIT ?
+  `;
+  
+  const [rows] = await db.query(query, [student_id, limit]);
+  return rows;
 }

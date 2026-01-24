@@ -7,13 +7,6 @@ import accountant from "../modules/accountant/accountant.routes.js"
 import { authMiddleware,checkRole } from "../middlewares/auth.middleware.js";
 const router = Router();
 
-// router.use("/schooladmin", schooladmin);
-// router.use("/superAdmin", superAdmin);
-// router.use("/student", student);
-// router.use("/teacher", teacher);
-// router.use("/accountant", accountant);
-//router.use("/authorization", authRoutes);
-
 //Direct module routes
  router.use("/schooladmin", schooladmin);
  router.use("/superAdmin", superAdmin);
