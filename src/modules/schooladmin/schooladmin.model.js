@@ -1989,7 +1989,7 @@ export async function softDeleteFee(fee_id, school_id) {
   const query = `
     UPDATE fees 
     SET 
-      status = ?,
+      status = 0,
       updated_at = CURRENT_TIMESTAMP,
       deleted_at = NOW()
     WHERE fee_id = ? AND school_id = ? AND deleted_at IS NULL
@@ -2000,11 +2000,11 @@ export async function softDeleteFee(fee_id, school_id) {
 }
 
 //Here we Check if fee is assigned to students
-export async function isFeeAssigned(fee_id, school_id) {
+export async function isFeeAssigned(fee_id) {
   const query = `
     SELECT COUNT(*) as count 
     FROM student_fees 
-    WHERE fee_id = ? AND deleted_at IS NULL
+    WHERE fee_id = ? AND  deleted_at IS NULL
   `;
   
   const [rows] = await db.query(query, [fee_id]);

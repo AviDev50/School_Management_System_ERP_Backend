@@ -28,3 +28,43 @@ export async function updateTeacher(req, res) {
     return res.status(500).json({ message: err.message });
   }
 }
+
+export async function createClassNotification(req, res) {
+  try {
+    const result =
+      await teacherService.sendClassNotification(
+        req.body,
+        req.user
+      );
+
+    res.status(201).json({
+      success: true,
+      message: 'Notification sent successfully',
+      data: result
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function getMyNotifications(req, res) {
+  try {
+    const notifications =
+      await notificationService.fetchStudentNotifications(req.user);
+
+    res.json({
+      success: true,
+      data: notifications
+    });
+
+  } catch (error) {
+    res.status(403).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
