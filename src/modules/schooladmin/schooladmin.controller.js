@@ -1156,7 +1156,7 @@ export async function getTeacherAttendance(req, res) {
 export async function updateTeacherAttendance(req, res) {
   try {
     const school_id = req.user.school_id;
-    const { attendance_id } = req.params;
+    const { attendance_id } = req.body;
 
     await schoolAdminService.updateTeacherAttendanceService(
       attendance_id,
@@ -1176,7 +1176,7 @@ export async function updateTeacherAttendance(req, res) {
 export async function deleteTeacherAttendance(req, res) {
   try {
     const school_id = req.user.school_id;
-    const { attendance_id } = req.params;
+    const { attendance_id } = req.body;
 
     await schoolAdminService.deleteTeacherAttendanceService(
       attendance_id,
@@ -1233,7 +1233,7 @@ export async function getAccountantAttendance(req, res) {
 export async function updateAccountantAttendance(req, res) {
   try {
     const school_id = req.user.school_id;
-    const { attendance_id } = req.params;
+    const { attendance_id } = req.body;
 
     await schoolAdminService.updateAccountantAttendanceService(
       attendance_id,
@@ -1769,10 +1769,9 @@ export async function deleteFee(req, res) {
 
 //******************student view fee controller here*******************
 
-// Get student fees
 export async function getStudentFees(req, res) {
   try {
-    const student_id = req.user.student_id; // this we get From JWT
+    const user_id = req.user.user_id; // this we get From JWT
     const academic_year = req.query.academic_year;
     
     if (!student_id) {

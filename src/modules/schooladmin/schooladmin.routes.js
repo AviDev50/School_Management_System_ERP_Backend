@@ -572,13 +572,14 @@ router.delete(
   deleteFee
 );
 
-//pending working on it
+//pending not added in server working on it, payment history also added in this , will add in student dashboard
 router.get(
   "/getStudentFees",
   authMiddleware,
   checkPermission('manage_fees'),
   getStudentFees
 );
+
 
 
 export default router;

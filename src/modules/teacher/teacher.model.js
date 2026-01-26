@@ -65,3 +65,42 @@ export async function updateTeacher(teacher_id, school_id, data) {
     connection.release();
   }
 }
+
+export async function createNotification(data) {
+  const sql = `
+    INSERT INTO class_notifications
+    (school_id, class_id, section_id, title, message, created_by)
+    VALUES (?, ?, ?, ?, ?, ?)
+  `;
+
+  const [result] = await db.query(sql, [
+    data.school_id,
+    data.class_id,
+    data.section_id,
+    data.title,
+    data.message,
+    data.created_by
+  ]);
+
+  return result.insertId;
+}
+
+export async function getStudentNotifications(school_id, class_id, section_id) {
+  const sql = `
+    SELECT notification_id, title, message, created_at
+    FROM class_notifications
+    WHERE school_id = ?
+      AND class_id = ?
+      AND section_id = ?
+      AND status = 1
+    ORDER BY created_at DESC
+  `;
+
+  const [rows] = await db.query(sql, [
+    school_id,
+    class_id,
+    section_id
+  ]);
+
+  return rows;
+}
