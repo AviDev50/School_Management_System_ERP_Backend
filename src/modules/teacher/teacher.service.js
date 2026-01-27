@@ -18,7 +18,6 @@ export async function updateTeacherService(teacher_id, school_id, data) {
   return updatedTeacher;
 }
 
-
 export async function sendClassNotification(payload, loggedInUser) {
 
   // if (loggedInUser.role !== 'teacher') {

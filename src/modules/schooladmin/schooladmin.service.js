@@ -1265,6 +1265,12 @@ export async function createTeacherAttendanceService(
 }
 
 export async function getTeacherAttendanceService(school_id, filters) {
+  const { attendance_date } = filters;
+
+  if (!attendance_date) {
+    throw new Error('attendance_date is required');
+  }
+
   return await schoolAdminModel.getTeacherAttendance(
     school_id,
     filters
@@ -1343,6 +1349,12 @@ export async function createAccountantAttendanceService(
 }
 
 export async function getAccountantAttendanceService(school_id, filters) {
+  const { attendance_date } = filters;
+
+  if (!attendance_date) {
+    throw new Error('attendance_date is required');
+  }
+
   return await schoolAdminModel.getAccountantAttendance(
     school_id,
     filters
@@ -2001,7 +2013,7 @@ function getCurrentAcademicYear() {
 }
 
 //Here we Get student fees with fine calculation
-export async function getStudentFeesService(student_id, academic_year = null) {
+export async function getStudentFeesService(student_id, academic_year) {
   // 1.Here we Get student info
   const studentInfo = await schoolAdminModel.getStudentInfo(student_id);
   
@@ -2051,7 +2063,7 @@ export async function getStudentFeesService(student_id, academic_year = null) {
     const installments = await schoolAdminModel.getStudentFeeInstallments(fee.student_fee_id);
     
     //Here we Get applicable fine rule
-    const fineRule = await fineRuleModel.getActiveFineRule(school_id, fee.fee_head_id);
+    const fineRule = await schoolAdminModel.getActiveFineRule(school_id, fee.fee_head_id);
     
     //Here we Calculate fine for each installment
     const installmentsWithFine = installments.map(inst => {
