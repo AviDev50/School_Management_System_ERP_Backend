@@ -6,31 +6,30 @@ import {
  getMyNotifications,
  createClassNotification
 } from "./teacher.controller.js";
-import {authMiddleware,checkRole} from "../../middlewares/auth.middleware.js";
+import {authMiddleware} from "../../middlewares/auth.middleware.js";
+import { checkPermission } from "../../middlewares/permission.middleware.js";
 
 const router = express.Router();
 router.put(
   '/updateTeacher',
   authMiddleware,
-  checkRole(['school_admin']),
+  checkPermission('add_student'),
   updateTeacher
 );
 
-router.put(
+router.post(
   '/createClassNotification',
   authMiddleware,
-  checkRole(['school_admin']),
+  checkPermission('add_student'),
   createClassNotification
 );
 
-router.put(
+router.get(
   '/getMyNotifications',
   authMiddleware,
-  checkRole(['school_admin']),
+  checkPermission('add_student'),
   getMyNotifications
 );
-
-
 
 //router.post("/login", login);
 // router.get("/getSchoolDetailsById/:id", verifyToken, getSchoolDetailsById);

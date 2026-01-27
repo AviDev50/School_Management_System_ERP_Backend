@@ -1363,25 +1363,32 @@ export async function createTeacherAttendance(data) {
 
 export async function getTeacherAttendance(school_id, filters) {
   let query = `
-    SELECT ta.*, u.name AS teacher_name
+    SELECT 
+      ta.attendance_id,
+      ta.attendance_date,
+      ta.status,
+      ta.remarks,
+      t.teacher_id,
+      u.name AS teacher_name,
+      t.father_name
     FROM teacher_attendance ta
     JOIN teachers t ON t.teacher_id = ta.teacher_id
     JOIN users u ON u.user_id = t.user_id
     WHERE ta.school_id = ?
+      AND ta.attendance_date = ?
   `;
-  const params = [school_id];
+
+  const params = [
+    school_id,
+    filters.attendance_date
+  ];
 
   if (filters.teacher_id) {
-    query += " AND ta.teacher_id = ?";
+    query += ' AND ta.teacher_id = ?';
     params.push(filters.teacher_id);
   }
 
-  if (filters.attendance_date) {
-    query += " AND ta.attendance_date = ?";
-    params.push(filters.attendance_date);
-  }
-
-  query += " ORDER BY ta.attendance_date DESC";
+  query += ' ORDER BY u.name ASC';
 
   const [rows] = await db.query(query, params);
   return rows;
@@ -1450,25 +1457,32 @@ export async function createAccountantAttendance(data) {
 
 export async function getAccountantAttendance(school_id, filters) {
   let query = `
-    SELECT aa.*, u.name AS accountant_name
+    SELECT 
+      aa.attendance_id,
+      aa.attendance_date,
+      aa.status,
+      aa.remarks,
+      a.accountant_id,
+      u.name AS accountant_name,
+      a.father_name
     FROM accountant_attendance aa
     JOIN accountants a ON a.accountant_id = aa.accountant_id
     JOIN users u ON u.user_id = a.user_id
     WHERE aa.school_id = ?
+      AND aa.attendance_date = ?
   `;
-  const params = [school_id];
+
+  const params = [
+    school_id,
+    filters.attendance_date
+  ];
 
   if (filters.accountant_id) {
-    query += " AND aa.accountant_id = ?";
+    query += ' AND aa.accountant_id = ?';
     params.push(filters.accountant_id);
   }
 
-  if (filters.attendance_date) {
-    query += " AND aa.attendance_date = ?";
-    params.push(filters.attendance_date);
-  }
-
-  query += " ORDER BY aa.attendance_date DESC";
+  query += ' ORDER BY u.name ASC';
 
   const [rows] = await db.query(query, params);
   return rows;

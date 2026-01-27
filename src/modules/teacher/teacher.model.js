@@ -70,7 +70,7 @@ export async function createNotification(data) {
   const sql = `
     INSERT INTO class_notifications
     (school_id, class_id, section_id, title, message, created_by)
-    VALUES (?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?)s
   `;
 
   const [result] = await db.query(sql, [

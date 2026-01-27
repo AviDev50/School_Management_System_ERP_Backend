@@ -31,10 +31,12 @@ export async function updateTeacher(req, res) {
 
 export async function createClassNotification(req, res) {
   try {
+      const { school_id } = req.user;
+      const { teacher_id,qualification,experience_years } = req.body;
     const result =
       await teacherService.sendClassNotification(
-        req.body,
-        req.user
+        school_id,
+        req.body
       );
 
     res.status(201).json({

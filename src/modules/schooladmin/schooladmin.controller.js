@@ -1141,15 +1141,20 @@ export async function getTeacherAttendance(req, res) {
   try {
     const school_id = req.user.school_id;
 
-    const result =
-      await schoolAdminService.getTeacherAttendanceService(
-        school_id,
-        req.query
-      );
+    const data = await schoolAdminService.getTeacherAttendanceService(
+      school_id,
+      req.query
+    );
 
-    res.json({ success: true, data: result });
+    res.json({
+      success: true,
+      data
+    });
   } catch (error) {
-    res.status(400).json({ success: false, message: error.message });
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
   }
 }
 
@@ -1234,7 +1239,7 @@ export async function updateAccountantAttendance(req, res) {
   try {
     const school_id = req.user.school_id;
     const { attendance_id } = req.body;
-
+c
     await schoolAdminService.updateAccountantAttendanceService(
       attendance_id,
       school_id,
@@ -1771,8 +1776,8 @@ export async function deleteFee(req, res) {
 
 export async function getStudentFees(req, res) {
   try {
-    const user_id = req.user.user_id; // this we get From JWT
-    const academic_year = req.query.academic_year;
+     const school_id = req.user.school_id;; // this we get From JWT
+    const {academic_year,student_id} = req.query;
     
     if (!student_id) {
       return res.status(403).json({
@@ -1781,7 +1786,7 @@ export async function getStudentFees(req, res) {
       });
     }
     
-    const result = await schoolAdminService.getStudentFeesService(student_id, academic_year);
+    const result = await schoolAdminService.getStudentFeesService(student_id, academic_year,school_id);
     
     return res.status(200).json({
       success: true,
