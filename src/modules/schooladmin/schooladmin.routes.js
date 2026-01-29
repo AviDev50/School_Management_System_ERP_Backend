@@ -68,11 +68,14 @@ import {
   getAllFees,
   getFeeById,
   deleteFee,
-  getStudentFees
+  getStudentFees,
+  getStudentFeesForManualPayment,
+  recordOfflinePayment,
+  getReceiptHTML,
+  downloadReceiptPDF
 } from "./schooladmin.controller.js";
 import {
-  authMiddleware,
-  checkRole,
+  authMiddleware
 } from "../../middlewares/auth.middleware.js";
 import {studentUpload} from "../../middlewares/student.multer.js"
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
@@ -141,7 +144,7 @@ router.post(
 router.put(
   "/updateClass",
   authMiddleware,
-  checkRole(["school_admin"]),
+  checkPermission('manage_classes'),
   updateClass
 );
 
@@ -579,6 +582,65 @@ router.get(
   checkPermission('manage_fees'),
   getStudentFees
 );
+
+router.get(
+  "/getStudentFeesForManualPayment",
+  authMiddleware,
+  checkPermission('manage_fees'),
+  getStudentFeesForManualPayment
+);
+
+router.post(
+  "/recordOfflinePayment",
+  authMiddleware,
+  checkPermission('manage_fees'),
+  recordOfflinePayment
+);
+
+//these 2 api for receipt
+router.post(
+  "/getReceiptHTML",
+  authMiddleware,
+  checkPermission('manage_fees'),
+  getReceiptHTML
+);
+
+router.post(
+  "/downloadReceiptPDF",
+  authMiddleware,
+  checkPermission('manage_fees'),
+  downloadReceiptPDF
+);
+
+// import receiptRoutes from './routes/receiptRoutes.js';
+
+// app.use('/api/payments/receipt', receiptRoutes);
+//  View Receipt in browser for future purpose i add this
+// ```
+// GET http://localhost:3000/api/payments/receipt/501
+
+// it Opens in browser, shows formatted receipt with print button
+
+//then After payment success
+// const response = await fetch('/api/accountant/payments/offline', {
+//   method: 'POST',
+//   body: JSON.stringify(paymentData)
+// });
+
+// const result = await response.json();
+
+// if (result.success) {
+//   const payment_id = result.data.payment_id;
+  
+//   // Open receipt in new tab
+//   window.open(`/api/payments/receipt/${payment_id}`, '_blank');
+// }
+
+// then Testing in Postman
+// ```
+// GET /api/payments/receipt/501
+
+// Response: HTML page (open in browser to see formatted receipt)
 
 
 

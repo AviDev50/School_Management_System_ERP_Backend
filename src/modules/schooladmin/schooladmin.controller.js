@@ -1809,3 +1809,222 @@ export async function getStudentFees(req, res) {
     });
   }
 }
+
+//here we  Get all students for dropdown, currently not using in manual fee submit
+export async function getAllStudents(school_id) {
+  const query = `
+    SELECT 
+      s.student_id,
+      u.name,
+      s.admission_no,
+      c.class_name,
+      sec.section_name,
+      CONCAT(c.class_name, '-', sec.section_name) as class_section
+    FROM students s
+    JOIN users u ON s.user_id = u.user_id
+    JOIN classes c ON s.class_id = c.class_id
+    JOIN sections sec ON s.section_id = sec.section_id
+    WHERE s.school_id = ? 
+      AND s.status = 1 
+      AND s.deleted_at IS NULL
+    ORDER BY c.class_order ASC, c.class_name ASC, sec.section_name ASC, u.name ASC
+  `;
+  
+  const [rows] = await db.query(query, [school_id]);
+  return rows;
+}
+
+// Getting student fees here
+export async function getStudentFeesForAccountant(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const student_id = parseInt(req.params.student_id);
+    
+    if (isNaN(student_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid student ID'
+      });
+    }
+    
+    const result = await schoolAdminService.getStudentFeesForAccountantService(
+      student_id, 
+      school_id
+    );
+    
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+    
+  } catch (error) {
+    console.error('Get Student Fees Error:', error.message);
+    
+    if (error.message === 'Student not found or does not belong to this school') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch student fees'
+    });
+  }
+}
+
+export async function getStudentFeesForManualPayment(req, res) {
+  try {
+    const school_id = req.user.school_id;
+ const { class_id, section_id, student_id } = req.query;
+
+if (!class_id || !section_id || !student_id) {
+  return res.status(400).json({
+    success: false,
+    message: 'class_id, section_id and student_id are required'
+  });
+}
+
+    const result = await schoolAdminService.getStudentFeesForAccountantService(
+      class_id,
+      section_id,
+      student_id, 
+      school_id
+    );
+    
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+    
+  } catch (error) {
+    console.error('Get Student Fees Error:', error.message);
+    
+    if (error.message === 'Student not found or does not belong to this school') {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch student fees'
+    });
+  }
+}
+
+export async function recordOfflinePayment(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const data = { ...req.body };
+    console.log(req.body)
+    
+    if (!data.student_id || !data.student_fee_installment_id || 
+        !data.amount || !data.payment_mode) {
+      return res.status(400).json({
+        success: false,
+        message: 'student_id, student_fee_installment_id, amount, and payment_mode are required'
+      });
+    }
+    
+    const validModes = ['online','offline','cash','cheque','bank_transfer','dd'];
+    if (!validModes.includes(data.payment_mode)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid payment mode. Must be: cash, cheque, dd, or bank_transfer'
+      });
+    }
+    
+    const result = await schoolAdminService.recordOfflinePaymentService(school_id, data);
+    
+    return res.status(201).json({
+      success: true,
+      message: result.message,
+      data: {
+        payment_id: result.payment_id,
+        receipt_number: result.receipt_number,
+        amount: result.amount,
+        status: result.status
+      }
+    });
+    
+  } catch (error) {
+    console.error('Record Offline Payment Error:', error.message);
+    
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function getReceiptHTML(req, res) {
+  try {
+    const payment_id = parseInt(req.params.payment_id);
+    
+    if (isNaN(payment_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid payment ID'
+      });
+    }
+    
+    const html = await receiptService.getReceiptHTMLService(payment_id);
+    
+    //here we Send HTML response
+    res.setHeader('Content-Type', 'text/html');
+    return res.send(html);
+    
+  } catch (error) {
+    console.error('Get Receipt HTML Error:', error.message);
+    
+    if (error.message === 'Payment not found') {
+      return res.status(404).send(`
+        <html>
+          <body style="font-family: Arial; text-align: center; padding: 50px;">
+            <h2> Receipt Not Found</h2>
+            <p>${error.message}</p>
+          </body>
+        </html>
+      `);
+    }
+    
+    return res.status(500).send(`
+      <html>
+        <body style="font-family: Arial; text-align: center; padding: 50px;">
+          <h2>Error</h2>
+          <p>Failed to generate receipt</p>
+        </body>
+      </html>
+    `);
+  }
+}
+
+//currently not using Download receipt as PDF (placeholder - will implement with pdfkit later)
+export async function downloadReceiptPDF(req, res) {
+  try {
+    const payment_id = parseInt(req.params.payment_id);
+    
+    if (isNaN(payment_id)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid payment ID'
+      });
+    }
+    
+    // For now, redirecting to HTML version here
+    // Later: Generate PDF using pdfkit
+    return res.redirect(`/api/payments/receipt/${payment_id}`);
+    
+  } catch (error) {
+    console.error('Download Receipt Error:', error.message);
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to download receipt'
+    });
+  }
+}
+

@@ -2,6 +2,7 @@ import fs from "fs";
 import db from "../../config/db.js";
 import bcrypt from "bcrypt";
 import * as schoolAdminModel from "./schooladmin.model.js";
+import { generateReceiptHTML } from '../helper/receiptTemplate.js';
 
 // Common function for all 
 export async function registerUserService(data, connection) {
@@ -471,6 +472,8 @@ export async function getStudentByIdService(student_id, school_id, req) {
 
   const result = await schoolAdminModel.getStudentById(
     student_id,
+    class_id,
+    section_id,
     school_id
   );
 
@@ -2000,7 +2003,7 @@ export function getInstallmentStatus(installment) {
 
 //***************************Student view fee services here**********************************************
 
-//Here Get current academic year
+//Here we Get current academic year
 function getCurrentAcademicYear() {
   const now = new Date();
   const year = now.getFullYear();
@@ -2140,4 +2143,207 @@ export async function getStudentFeesService(student_id, academic_year) {
     payment_history: paymentHistory,
     summary
   };
+}
+
+//here we Get student fees (reuse student fee service logic)
+export async function getStudentFeesForAccountantService(class_id,section_id,student_id,school_id) {
+  //here we  Validate student belongs to this school
+  const student = await schoolAdminModel.getStudentFeesForAccountant(class_id,section_id,student_id,school_id);
+  
+  if (!student) {
+    throw new Error('Student not found or does not belong to this school');
+  }
+  
+  //here we Reuse existing student fee view logic
+  const studentInfo = await schoolAdminModel.getStudentInfo(student_id);
+  
+  if (!studentInfo) {
+    throw new Error('Student not found');
+  }
+  
+  const studentFees = await schoolAdminModel.getStudentFees(class_id,section_id,student_id);
+  
+  if (studentFees.length === 0) {
+    return {
+      student_info: studentInfo,
+      fee_breakdown: [],
+      summary: {
+        total: 0,
+        paid: 0,
+        pending: 0,
+        fine: 0
+      }
+    };
+  }
+  
+  //here we Process fees with installments and fines
+  const feeBreakdown = [];
+  let totalFine = 0;
+  
+  for (const fee of studentFees) {
+    const installments = await schoolAdminModel.getStudentFeeInstallments(fee.student_fee_id);
+    const fineRule = await schoolAdminModel.getActiveFineRule(school_id, fee.fee_head_id);
+    
+    const installmentsWithFine = installments.map(inst => {
+      const calculatedStatus = getInstallmentStatus(inst);
+      const fine = (inst.status === 'pending' && calculatedStatus === 'overdue') 
+        ? calculateFine(inst, fineRule) 
+        : 0;
+      
+      totalFine += fine;
+      
+      return {
+        ...inst,
+        calculated_status: calculatedStatus,
+        fine_amount: fine,
+        total_amount: parseFloat(inst.amount) + fine
+      };
+    });
+    
+    feeBreakdown.push({
+      student_fee_id: fee.student_fee_id,
+      fee_id: fee.fee_id,
+      fee_head_name: fee.fee_head_name,
+      academic_year: fee.academic_year,
+      class_name: fee.class_name,
+      total_amount: parseFloat(fee.assigned_amount),
+      paid_amount: parseFloat(fee.paid_amount),
+      pending_amount: parseFloat(fee.pending_amount),
+      status: fee.status,
+      installments: installmentsWithFine
+    });
+  }
+  
+  const summary = {
+    total: feeBreakdown.reduce((sum, f) => sum + f.total_amount, 0),
+    paid: feeBreakdown.reduce((sum, f) => sum + f.paid_amount, 0),
+    pending: feeBreakdown.reduce((sum, f) => sum + f.pending_amount, 0),
+    fine: totalFine
+  };
+  
+  return {
+    student_info: studentInfo,
+    fee_breakdown: feeBreakdown,
+    summary
+  };
+}
+
+//here we Record offline payment
+export async function recordOfflinePaymentService(school_id, data) {
+  const {
+    student_id,
+    student_fee_installment_id,
+    amount,
+    fine_amount,
+    payment_mode,
+    remarks
+  } = data;
+  
+  const connection = await db.getConnection();
+  
+  try {
+    await connection.beginTransaction();
+    
+    // here we Get installment details
+    const installment = await schoolAdminModel.getInstallmentWithFeeDetails(
+      student_fee_installment_id, 
+      school_id
+    );
+    
+    if (!installment) {
+      throw new Error('Installment not found');
+    }
+    
+    // here we Check if already paid
+    if (installment.status === 'paid') {
+      throw new Error('This installment is already paid');
+    }
+    
+    // here we Validate student matches
+    if (installment.student_id !== student_id) {
+      throw new Error('Installment does not belong to this student');
+    }
+    
+    //here we Validate amount (should match installment amount)
+    const expectedAmount = parseFloat(installment.amount);
+    if (parseFloat(amount) !== expectedAmount) {
+      throw new Error(`Amount should be ₹${expectedAmount}`);
+    }
+    
+    //here we Determine payment status
+    const paymentStatus = (payment_mode === 'cash' || payment_mode === 'bank_transfer') 
+      ? 'success' 
+      : 'pending'; //because Cheque/DD needs clearance so in current time not send success
+    
+    //here we Generate receipt number
+    const receiptNumber = await schoolAdminModel.generateReceiptNumber(school_id);
+    
+    //here we Create payment record
+    const payment_id = await schoolAdminModel.createOfflinePayment({
+      school_id,
+      student_id,
+      fee_id: installment.fee_id,
+      student_fee_installment_id,
+      amount,
+      fine_amount: fine_amount || 0,
+      payment_mode,
+      status: paymentStatus,
+     remarks
+    });
+    
+    // here we do If payment successful (cash/bank_transfer), update installment
+    if (paymentStatus === 'success') {
+      await schoolAdminModel.updateInstallmentStatusOffline(student_fee_installment_id);
+      await schoolAdminModel.updateStudentFeePaidAmountOffline(
+        installment.student_fee_id, 
+        parseFloat(amount)
+      );
+    }
+    
+    await connection.commit();
+    
+    return {
+      payment_id,
+      receipt_number: receiptNumber,
+      amount: parseFloat(amount) + parseFloat(fine_amount || 0),
+      status: paymentStatus,
+      message: paymentStatus === 'success' 
+        ? 'Payment recorded successfully' 
+        : 'Payment recorded. Waiting for cheque clearance.'
+    };
+    
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+// Get receipt HTML
+export async function getReceiptHTMLService(payment_id) {
+  const data = await receiptModel.getPaymentReceiptData(payment_id);
+  
+  if (!data) {
+    throw new Error('Payment not found');
+  }
+  
+  if (data.status !== 'success') {
+    throw new Error('Receipt can only be generated for successful payments');
+  }
+  
+  const html = generateReceiptHTML(data);
+  
+  return html;
+}
+
+// Get receipt data (for PDF generation later)
+export async function getReceiptDataService(payment_id) {
+  const data = await receiptModel.getPaymentReceiptData(payment_id);
+  
+  if (!data) {
+    throw new Error('Payment not found');
+  }
+  
+  return data;
 }
