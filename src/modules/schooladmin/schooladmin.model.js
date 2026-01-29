@@ -2172,7 +2172,7 @@ export async function getStudentInfo(student_id) {
 }
 
 //Here we Get student's assigned fees with details
-export async function getStudentFees(student_id, academic_year = null) {
+export async function getStudentFees(class_id,section_id,student_id, academic_year = null) {
   let query = `
     SELECT 
       sf.id as student_fee_id,
@@ -2191,13 +2191,14 @@ export async function getStudentFees(student_id, academic_year = null) {
       f.fee_frequency,
       c.class_name
     FROM student_fees sf
+    JOIN students s ON sf.student_id = s.student_id
     JOIN fees f ON sf.fee_id = f.fee_id
     JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
     JOIN classes c ON sf.class_id = c.class_id
-    WHERE sf.student_id = ? AND sf.deleted_at IS NULL
+    WHERE s.class_id = ? AND s.section_id = ? AND sf.student_id = ? AND sf.deleted_at IS NULL
   `;
   
-  const params = [student_id];
+  const params = [class_id,section_id,student_id];
   
   if (academic_year) {
     query += ` AND sf.academic_year = ?`;
@@ -2256,4 +2257,192 @@ export async function getStudentPaymentHistory(student_id, limit = 10) {
   
   const [rows] = await db.query(query, [student_id, limit]);
   return rows;
+}
+
+// here we Get student fees (here we reuse student view logic)
+export async function getStudentFeesForAccountant(class_id,section_id,student_id,school_id) {
+  // here we validate student belongs to this school
+  const query = `
+    SELECT student_id, school_id
+    FROM students
+    WHERE class_id = ? AND section_id =? AND student_id = ? AND school_id = ? AND deleted_at IS NULL
+  `;
+  
+  const [rows] = await db.query(query, [class_id,section_id,student_id,school_id]);
+  return rows[0] || null;
+}
+
+//******************************here we take offline payment**********************
+//here we Create offline payment
+export async function createOfflinePayment(data) {
+  const query = `
+    INSERT INTO payments 
+      (school_id, student_id, fee_id, student_fee_installment_id,
+       amount, fine_amount, payment_mode, status, remarks, payment_gateway)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual')
+  `;
+  
+  const [result] = await db.query(query, [
+    data.school_id,
+    data.student_id,
+    data.fee_id,
+    data.student_fee_installment_id,
+    data.amount,
+    data.fine_amount || 0,
+    data.payment_mode,
+    data.status ?? 'success', // Cash = immediate success
+    data.remarks ?? null
+  ]);
+  
+  return result.insertId;
+}
+
+export async function getInstallmentWithFeeDetails(student_fee_installment_id, school_id) {
+  const query = `
+    SELECT 
+      sfi.id,
+      sfi.student_fee_id,
+      sfi.installment_no,
+      sfi.amount,
+      sfi.due_date,
+      sfi.status,
+      sf.student_id,
+      sf.fee_id,
+      sf.academic_year,
+      f.school_id,
+      f.fee_head_id,
+      fh.head_name as fee_head_name
+    FROM student_fee_installments sfi
+    JOIN student_fees sf ON sfi.student_fee_id = sf.id
+    JOIN fees f ON sf.fee_id = f.fee_id
+    JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+    WHERE sfi.id = ? 
+      AND f.school_id = ?
+      AND sfi.deleted_at IS NULL
+  `;
+  
+  const [rows] = await db.query(query, [student_fee_installment_id, school_id]);
+  return rows[0] || null;
+}
+
+//Here we do  Update installment status
+export async function updateInstallmentStatusOffline(student_fee_installment_id) {
+  const query = `
+    UPDATE student_fee_installments 
+    SET 
+      status = 'paid',
+      paid_on = CURRENT_TIMESTAMP,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `;
+  
+  const [result] = await db.query(query, [student_fee_installment_id]);
+  return result.affectedRows > 0;
+}
+
+//Here we Update student_fees paid amount
+export async function updateStudentFeePaidAmountOffline(student_fee_id, amount) {
+  const query = `
+    UPDATE student_fees 
+    SET 
+      paid_amount = paid_amount + ?,
+      status = CASE 
+        WHEN (paid_amount + ?) >= assigned_amount THEN 'paid'
+        WHEN (paid_amount + ?) > 0 THEN 'partial'
+        ELSE 'pending'
+      END,
+      updated_at = CURRENT_TIMESTAMP
+    WHERE id = ?
+  `;
+  
+  const [result] = await db.query(query, [amount, amount, amount, student_fee_id]);
+  return result.affectedRows > 0;
+}
+
+//here we Generate receipt number
+export async function generateReceiptNumber(school_id) {
+  const year = new Date().getFullYear();
+  
+  const query = `
+    SELECT COUNT(*) as count 
+    FROM payments 
+    WHERE school_id = ? 
+      AND YEAR(created_at) = ?
+  `;
+  
+  const [rows] = await db.query(query, [school_id, year]);
+  const count = rows[0].count + 1;
+  
+  return `RCP/${year}/${String(count).padStart(6, '0')}`;
+}
+
+// here we get payment details for receipt
+export async function getPaymentReceiptData(payment_id) {
+  const query = `
+    SELECT 
+      p.payment_id,
+      p.amount,
+      p.fine_amount,
+      p.payment_mode,
+      p.status,
+      p.transaction_ref,
+      p.paid_on,
+      p.cheque_number,
+      p.cheque_date,
+      p.bank_name,
+      p.remarks,
+      p.created_at,
+      
+      -- Student info
+      s.student_id,
+      u.name as student_name,
+      s.admission_no,
+      c.class_name,
+      sec.section_name,
+      
+      -- Fee info
+      f.fee_id,
+      fh.head_name as fee_head_name,
+      sf.academic_year,
+      
+      -- Installment info
+      sfi.installment_no,
+      sfi.due_date,
+      
+      -- School info
+      sch.school_name,
+      sch.address as school_address,
+      sch.phone as school_phone,
+      sch.email as school_email
+      
+    FROM payments p
+    JOIN students s ON p.student_id = s.student_id
+    JOIN users u ON s.user_id = u.user_id
+    JOIN classes c ON s.class_id = c.class_id
+    JOIN sections sec ON s.section_id = sec.section_id
+    JOIN fees f ON p.fee_id = f.fee_id
+    JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+    JOIN student_fees sf ON sf.student_id = s.student_id AND sf.fee_id = f.fee_id
+    LEFT JOIN student_fee_installments sfi ON p.student_fee_installment_id = sfi.id
+    JOIN schools sch ON p.school_id = sch.school_id
+    
+    WHERE p.payment_id = ? AND p.deleted_at IS NULL
+  `;
+  
+  const [rows] = await db.query(query, [payment_id]);
+  return rows[0] || null;
+}
+
+//here we Generate receipt number (if not generated during payment)
+export async function getReceiptNumber(payment_id) {
+  //here we Check if receipt number already exists in a receipts table
+  // Or generate based on payment_id and date
+  const data = await getPaymentReceiptData(payment_id);
+  
+  if (!data) return null;
+  
+  const year = new Date(data.paid_on).getFullYear();
+  const paddedId = String(payment_id).padStart(6, '0');
+  
+  return `RCP/${year}/${paddedId}`;
 }
