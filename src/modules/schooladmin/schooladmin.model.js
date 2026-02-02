@@ -2149,6 +2149,35 @@ export async function createStudentInstallments(installments) {
 
 //***************Here we creating student view fee model here********************************
 
+// Get available fees for class new created for new flow
+export async function findAvailableFeesForClass(school_id, class_id, academic_year) {
+  const query = `
+    SELECT 
+      f.fee_id,
+      f.class_id,
+      f.fee_head_id,
+      fh.head_name,
+      fh.is_mandatory,
+      f.base_amount,
+      f.fee_frequency,
+      f.total_amount,
+      f.academic_year,
+      f.status
+    FROM fees f
+    JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+    WHERE f.school_id = ? 
+      AND f.class_id = ? 
+      AND f.academic_year = ?
+      AND f.status = 1
+      AND f.deleted_at IS NULL
+      AND fh.deleted_at IS NULL
+    ORDER BY fh.is_mandatory DESC, fh.head_name ASC
+  `;
+  
+  const [rows] = await db.query(query, [school_id, class_id, academic_year]);
+  return rows;
+}
+
 //Here we Get student basic info
 export async function getStudentInfo(student_id) {
   const query = `
@@ -2445,4 +2474,205 @@ export async function getReceiptNumber(payment_id) {
   const paddedId = String(payment_id).padStart(6, '0');
   
   return `RCP/${year}/${paddedId}`;
+}
+
+export async function getStudentBasicCheck(
+  school_id,
+  student_id,
+  class_id,
+  section_id
+) {
+  const [rows] = await db.query(
+    `
+    SELECT s.student_id, s.admission_no, u.name
+    FROM students s
+    JOIN users u ON u.user_id = s.user_id
+    WHERE s.school_id = ?
+      AND s.student_id = ?
+      AND s.class_id = ?
+      AND s.section_id = ?
+      AND s.status = 1
+    `,
+    [school_id, student_id, class_id, section_id]
+  );
+
+  return rows[0];
+}
+
+export async function getStudentInstallments(
+  student_id,
+  academic_year
+) {
+  const [rows] = await db.query(
+    `
+    SELECT
+      sfi.id,
+      MONTHNAME(sfi.due_date) AS month_name,
+      sfi.due_date,
+      sfi.amount,
+      sfi.status,
+      sfi.paid_on,
+      p.payment_mode
+    FROM student_fee_installments sfi
+    JOIN student_fees sf ON sf.id = sfi.student_fee_id
+    LEFT JOIN payments p
+      ON p.student_fee_installment_id = sfi.id
+      AND p.status = 'success'
+    WHERE sf.student_id = ?
+      AND sf.academic_year = ?
+      AND sfi.deleted_at IS NULL
+    ORDER BY sfi.due_date ASC
+    `,
+    [student_id, academic_year]
+  );
+
+  return rows;
+}
+
+
+//////////////////////here fee dicontinues service****************************************
+
+export async function getStudentFeeById(
+    student_fee_id,
+    student_id,
+    connection = null
+) {
+    const conn = connection || await db.getConnection();
+
+    try {
+        const [rows] = await conn.query(
+            `
+            SELECT 
+                sf.id,
+                sf.student_id,
+                sf.fee_id,
+                sf.academic_year,
+                sf.class_id,
+                sf.assigned_amount,
+                sf.paid_amount,
+                sf.pending_amount,
+                sf.status,
+                sf.discontinued_on,
+                sf.discontinue_reason,
+                s.school_id,
+                fh.head_name AS fee_head_name
+            FROM student_fees sf
+            JOIN students s ON sf.student_id = s.student_id
+            JOIN fees f ON sf.fee_id = f.fee_id
+            JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+            WHERE sf.id = ?
+              AND sf.student_id = ?
+              AND sf.deleted_at IS NULL
+            `,
+            [student_fee_id, student_id]
+        );
+
+        return rows.length ? rows[0] : null;
+
+    } finally {
+        if (!connection) conn.release();
+    }
+}
+
+ //here we Get all installments of a student fee
+
+export async function getInstallmentsByStudentFeeId(
+    student_fee_id,
+    connection = null
+) {
+    const conn = connection || await db.getConnection();
+
+    try {
+        const [rows] = await conn.query(
+            `
+            SELECT 
+                id,
+                student_fee_id,
+                installment_no,
+                amount,
+                due_date,
+                status,
+                paid_on
+            FROM student_fee_installments
+            WHERE student_fee_id = ?
+              AND deleted_at IS NULL
+            ORDER BY installment_no ASC
+            `,
+            [student_fee_id]
+        );
+
+        return rows;
+
+    } finally {
+        if (!connection) conn.release();
+    }
+}
+
+ //here we do status waived  pending / overdue installments from discontinue date
+//here we waived only those unpaid installments which are comes after discontinue date
+export async function waiveInstallments(
+    student_fee_id,
+    discontinued_on,
+    connection = null
+) {
+    const conn = connection || await db.getConnection();
+
+    try {
+        const [result] = await conn.query(
+            `
+            UPDATE student_fee_installments
+            SET 
+                status = 'waived',
+                updated_at = CURRENT_TIMESTAMP
+            WHERE student_fee_id = ?
+              AND status IN ('pending','overdue')
+              AND due_date >= ?
+              AND deleted_at IS NULL
+            `,
+            [student_fee_id, discontinued_on]
+        );
+
+        return result.affectedRows;
+
+    } finally {
+        if (!connection) conn.release();
+    }
+}
+
+export async function discontinueStudentFee(
+    data,
+    connection = null
+) {
+    const conn = connection || await db.getConnection();
+    const {
+        student_fee_id,
+        discontinued_on,
+        discontinue_reason,
+        status
+    } = data;
+
+    try {
+        const [result] = await conn.query(
+            `
+            UPDATE student_fees
+            SET
+                discontinued_on = ?,
+                discontinue_reason = ?,
+                status = ?,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = ?
+            `,
+            [
+                discontinued_on,
+                discontinue_reason,
+                status,
+                student_fee_id
+            ]
+        );
+
+        return result.affectedRows;
+
+    } finally {
+        if (!connection) conn.release();
+    }
 }

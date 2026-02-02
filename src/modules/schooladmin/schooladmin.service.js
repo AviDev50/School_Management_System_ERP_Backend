@@ -3,6 +3,8 @@ import db from "../../config/db.js";
 import bcrypt from "bcrypt";
 import * as schoolAdminModel from "./schooladmin.model.js";
 import { generateReceiptHTML } from '../helper/receiptTemplate.js';
+import { getFeeByClassAndFeeHead,assignFeeToSingleStudent,getFeeInstallmentTemplate,createStudentInstallmentsFromTemplate }
+ from "../helper/feeHelper.js"
 
 // Common function for all 
 export async function registerUserService(data, connection) {
@@ -87,8 +89,93 @@ export async function registerTeacherService(data) {
   }
 }
 
+//old version 
+// export async function registerStudentService(data) {
+//   const connection = await db.getConnection();
+
+//   try {
+//     await connection.beginTransaction();
+
+//     const {
+//       name,
+//       user_email,
+//       password,
+//       school_id,
+//       section_id,
+//       class_id,
+//       admission_no,
+//       gender,
+//       dob,
+//       mobile_number,
+//       father_name,
+//       mother_name,
+//       address,
+//       student_photo,
+//       aadhar_card,
+//       father_photo,
+//       mother_photo
+//     } = data;
+
+//     const user_id = await registerUserService(
+//       {
+//         name,
+//         user_email,
+//         password,
+//         role: "student",
+//         school_id
+//       },
+//       connection
+//     );
+
+//     await schoolAdminModel.createStudent(
+//       {
+//       school_id,
+//       user_id,
+//       section_id,
+//       class_id,
+//       admission_no,
+//       gender,
+//       dob,
+//       mobile_number,
+//       father_name,
+//       mother_name,
+//       address,
+//       student_photo,
+//       aadhar_card,
+//       father_photo,
+//       mother_photo
+//       },
+//       connection
+//     );
+
+//     await connection.commit();
+//     return { user_id };
+
+//   } catch (err) {
+//     await connection.rollback();
+//     throw err;
+//   } finally {
+//     connection.release();
+//   }
+// }
+
+//new version
 export async function registerStudentService(data) {
   const connection = await db.getConnection();
+  let { selected_fee_heads, academic_year } = data;
+
+if (typeof selected_fee_heads === 'string') {
+  try {
+    selected_fee_heads = JSON.parse(selected_fee_heads);//here we takes js string and convert it into a js object
+  } catch (e) {
+    selected_fee_heads = [];
+  }
+}
+
+// safety
+if (!Array.isArray(selected_fee_heads)) {
+  selected_fee_heads = [];
+}
 
   try {
     await connection.beginTransaction();
@@ -112,7 +199,10 @@ export async function registerStudentService(data) {
       father_photo,
       mother_photo
     } = data;
+   console.log("Parsed fee heads:", selected_fee_heads);
+    console.log(data)
 
+    // here we Create user
     const user_id = await registerUserService(
       {
         name,
@@ -124,29 +214,99 @@ export async function registerStudentService(data) {
       connection
     );
 
-    await schoolAdminModel.createStudent(
+    // here we Create student
+    const student_id = await schoolAdminModel.createStudent(
       {
-      school_id,
-      user_id,
-      section_id,
-      class_id,
-      admission_no,
-      gender,
-      dob,
-      mobile_number,
-      father_name,
-      mother_name,
-      address,
-      student_photo,
-      aadhar_card,
-      father_photo,
-      mother_photo
+        school_id,
+        user_id,
+        section_id,
+        class_id,
+        admission_no,
+        gender,
+        dob,
+        mobile_number,
+        father_name,
+        mother_name,
+        address,
+        student_photo,
+        aadhar_card,
+        father_photo,
+        mother_photo
       },
       connection
     );
 
+    // here we Assign fees
+    for (const fee_head_id of selected_fee_heads) {
+
+      //here we get fee structure
+      const fee = await getFeeByClassAndFeeHead(
+        school_id,
+        class_id,
+        fee_head_id,
+        academic_year,
+        connection
+      );
+
+      if (!fee) continue;
+
+      // insert into student_fees
+      // const student_fee_id = await assignFeeToSingleStudent(
+      //   {
+      //     student_id,
+      //     fee_id: fee.fee_id,
+      //     academic_year,
+      //     class_id,
+      //     assigned_amount: fee.total_amount
+      //   },
+      //   connection
+      // );
+
+      const studentFee = await assignFeeToSingleStudent(
+       student_id,
+       fee.fee_id,
+       academic_year,
+       class_id,
+       fee.total_amount,
+       connection
+         );
+
+       const student_fee_id = studentFee.id;
+
+
+      //here we copy installments
+      const installments = await getFeeInstallmentTemplate(
+        fee.fee_id,
+        connection
+      );
+
+    //   for (const inst of installments) {
+    //     await createStudentInstallmentsFromTemplate(
+    //       {
+    //         student_fee_id,
+    //         installment_no: inst.installment_no,
+    //         amount: inst.amount,
+    //         due_date: inst.due_date
+    //       },
+    //       connection
+    //     );
+    //   }
+ 
+await createStudentInstallmentsFromTemplate(
+  student_fee_id,
+  installments,  
+  connection
+);
+
+     }
+
     await connection.commit();
-    return { user_id };
+
+    return {
+      student_id,
+      user_id,
+      fees_assigned: selected_fee_heads.length
+    };
 
   } catch (err) {
     await connection.rollback();
@@ -155,6 +315,7 @@ export async function registerStudentService(data) {
     connection.release();
   }
 }
+
 
 export async function registerAccountantService(data) {
   const connection = await db.getConnection();
@@ -1779,7 +1940,7 @@ export function generateInstallments(fee_frequency, base_amount, academic_year, 
 }
 
 //*************here fee services starts************************************
-// Here we Create fee with installments and student assignments
+// Here we Create fee (new updated version of previous - N ostudent assignment here)
 export async function createFeeService(data) {
   const {
     school_id,
@@ -1796,24 +1957,24 @@ export async function createFeeService(data) {
   try {
     await connection.beginTransaction();
     
-    // 1.here we Validate fee_head exists
+    // 1. Validate fee_head exists
     const feeHead = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
     if (!feeHead) {
       throw new Error('Invalid fee head');
     }
     
-    // 2.here we Check duplicate fee
+    // 2. Check duplicate fee
     const exists = await schoolAdminModel.feeExists(school_id, class_id, fee_head_id, academic_year);
     if (exists) {
       throw new Error('Fee already exists for this class, fee head, and academic year');
     }
     
-    // 3.here we Validate base_amount
+    // 3. Validate base_amount
     if (base_amount <= 0) {
       throw new Error('Base amount must be greater than 0');
     }
     
-    // 4.here we Create fee
+    // 4. Create fee
     const fee_id = await schoolAdminModel.createFee({
       school_id,
       class_id,
@@ -1824,59 +1985,26 @@ export async function createFeeService(data) {
       status: status !== undefined ? status : 1
     });
     
-    // 5.here we Generate installment schedule
+    // 5. Generate installment schedule
     const installmentSchedule = generateInstallments(fee_frequency, base_amount, academic_year);
     
-    // 6.here we Add fee_id to installments
+    // 6. Add fee_id to installments
     const installmentsWithFeeId = installmentSchedule.map(inst => ({
       ...inst,
       fee_id
     }));
     
-    // 7.here we Insert installments
+    // 7. Insert installments (template only)
     await schoolAdminModel.createInstallments(installmentsWithFeeId);
     
-    // 8.here we Get fee details (with total_amount calculated)
-    const feeDetails = await schoolAdminModel.findFeeById(fee_id, school_id);
-    
-    // 9. Assign fee to all students in the class
-    const studentsAssigned = await schoolAdminModel.assignFeeToStudents(
-      fee_id,
-      school_id,
-      class_id,
-      academic_year,
-      feeDetails.total_amount
-    );
-    
-    // 10.here we Get all student_fees records
-    const studentFees = await schoolAdminModel.findStudentFeesByFeeId(fee_id);
-    
-    // 11. Create student_fee_installments for each student
-    const studentInstallments = [];
-    
-    studentFees.forEach(sf => {
-      installmentSchedule.forEach(inst => {
-        studentInstallments.push({
-          student_fee_id: sf.id,
-          installment_no: inst.installment_no,
-          amount: inst.amount,
-          due_date: inst.due_date
-        });
-      });
-    });
-    
-    // 12. here we Bulk insert student installments
-    if (studentInstallments.length > 0) {
-      await schoolAdminModel.createStudentInstallments(studentInstallments);
-    }
+    // REMOVED: Student assignment (steps 8-12)
     
     await connection.commit();
     
     return {
       fee_id,
-      students_assigned: studentsAssigned,
       installments_created: installmentSchedule.length,
-      message: 'Fee created and assigned to students successfully'
+      message: 'Fee structure created successfully. Assign to students during registration.'
     };
     
   } catch (error) {
@@ -1887,13 +2015,25 @@ export async function createFeeService(data) {
   }
 }
 
-//here we Get all fees
+
+
+// Get all fees (unchanged) previous version working here
 export async function getFeesService(school_id, filters = {}) {
   const fees = await schoolAdminModel.findFeesBySchool(school_id, filters);
   
   return {
     count: fees.length,
     fees
+  };
+}
+
+// Get available fees for class , this is new
+export async function getAvailableFeesForClassService(school_id, class_id, academic_year) {
+  const fees = await schoolAdminModel.findAvailableFeesForClass(school_id, class_id, academic_year);
+  
+  return {
+    count: fees.length,
+    available_fees: fees
   };
 }
 
@@ -2320,7 +2460,7 @@ export async function recordOfflinePaymentService(school_id, data) {
   }
 }
 
-// Get receipt HTML
+//here we Get receipt HTML
 export async function getReceiptHTMLService(payment_id) {
   const data = await receiptModel.getPaymentReceiptData(payment_id);
   
@@ -2337,7 +2477,7 @@ export async function getReceiptHTMLService(payment_id) {
   return html;
 }
 
-// Get receipt data (for PDF generation later)
+//here we Get receipt data (for PDF generation later)
 export async function getReceiptDataService(payment_id) {
   const data = await receiptModel.getPaymentReceiptData(payment_id);
   
@@ -2346,4 +2486,168 @@ export async function getReceiptDataService(payment_id) {
   }
   
   return data;
+}
+
+export async function getStudentMonthlyFees(payload) {
+  const {
+    school_id,
+    student_id,
+    class_id,
+    section_id,
+    academic_year
+  } = payload;
+
+  //here we Validate student belongs to class + section
+  const student = schoolAdminModel.getStudentBasicCheck(
+    school_id,
+    student_id,
+    class_id,
+    section_id
+  );
+
+  if (!student) {
+    throw new Error('Student does not belong to given class/section');
+  }
+
+  // here we Fetch month-wise installments
+  const installments =
+    await schoolAdminModel.getStudentInstallments(
+      student_id,
+      academic_year
+    );
+
+  // here we do Fine calculation (read-only)
+  const today = new Date();
+
+  const monthWise = installments.map(row => {
+    let fine = 0;
+
+    if (
+      row.status === 'pending' &&
+      new Date(row.due_date) < today
+    ) {
+      const daysLate =
+        Math.ceil(
+          (today - new Date(row.due_date)) / (1000 * 60 * 60 * 24)
+        );
+
+      fine = daysLate * 10; // ₹10 per day (example rule)
+    }
+
+    return {
+      month: row.month_name,
+      due_date: row.due_date,
+      status: row.status,
+      base_amount: row.amount,
+      fine_amount: fine,
+      total_payable: row.amount + fine,
+      paid_on: row.paid_on,
+      payment_mode: row.payment_mode
+    };
+  });
+
+  return {
+    student: {
+      student_id,
+      name: student.name,
+      admission_no: student.admission_no
+    },
+    academic_year,
+    month_wise_fees: monthWise
+  };
+}
+
+//////////******************discontinue fee version////////////////
+export async function discontinueFeeService(data) {
+    const {
+        student_fee_id,
+        student_id,
+        school_id,
+        discontinued_on,
+        discontinue_reason
+    } = data;
+
+    const connection = await db.getConnection();
+
+    try {
+        await connection.beginTransaction();
+
+        const studentFee = await schoolAdminModel.getStudentFeeById(
+            student_fee_id,
+            student_id,
+            connection
+        );
+
+        if (!studentFee) {
+            await connection.rollback();
+            return { success: false, message: 'Student fee not found' };
+        }
+
+        if (studentFee.school_id !== school_id) {
+            await connection.rollback();
+            return { success: false, message: 'Unauthorized access' };
+        }
+
+        if (studentFee.discontinued_on) {
+            await connection.rollback();
+            return {
+                success: false,
+                message: 'Fee already discontinued'
+            };
+        }
+
+        if (studentFee.status === 'paid') {
+            await connection.rollback();
+            return {
+                success: false,
+                message: 'Fully paid fee cannot be discontinued'
+            };
+        }
+
+        const installments =
+            await schoolAdminModel.getInstallmentsByStudentFeeId(
+                student_fee_id,
+                connection
+            );
+
+        const installmentsToWaive = installments.filter(i =>
+            (i.status === 'pending' || i.status === 'overdue') &&
+            new Date(i.due_date) >= new Date(discontinued_on)
+        );
+
+        if (installmentsToWaive.length > 0) {
+            await schoolAdminModel.waiveInstallments(
+                student_fee_id,
+                discontinued_on,
+                connection
+            );
+        }
+
+        const newStatus =
+            studentFee.paid_amount > 0 ? 'partial' : 'pending';
+
+        await schoolAdminModel.discontinueStudentFee({
+            student_fee_id,
+            discontinued_on,
+            discontinue_reason,
+            status: newStatus
+        }, connection);
+
+        await connection.commit();
+
+        return {
+            success: true,
+            message: 'Fee discontinued and remaining installments waived',
+            data: {
+                student_fee_id,
+                waived_installments: installmentsToWaive.length
+            }
+        };
+
+    } catch (error) {
+        await connection.rollback();
+        throw error;
+    } finally {
+        connection.release();
+    }
 }
