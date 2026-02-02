@@ -1645,7 +1645,6 @@ export async function deleteFineRule(req, res) {
 }
 
 //****************here fee controller starts******************************
-
 export async function createFee(req, res) {
   try {
     const school_id = req.user.school_id;
@@ -1658,7 +1657,6 @@ export async function createFee(req, res) {
       message: result.message,
       data: {
         fee_id: result.fee_id,
-        students_assigned: result.students_assigned,
         installments_created: result.installments_created
       }
     });
@@ -1683,7 +1681,7 @@ export async function getAllFees(req, res) {
       status: req.query.status !== undefined ? parseInt(req.query.status) : undefined
     };
     
-    const result = await schoolAdminService.getFeesService(school_id, filters);
+    const result = await feeService.getFeesService(school_id, filters);
     
     return res.status(200).json({
       success: true,
@@ -1735,6 +1733,40 @@ export async function getFeeById(req, res) {
     });
   }
 }
+
+export async function getAvailableFeesForClass(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const { class_id, academic_year } = req.query;
+    
+    if (!class_id || !academic_year) {
+      return res.status(400).json({
+        success: false,
+        message: 'class_id and academic_year are required'
+      });
+    }
+    
+    const result = await schoolAdminService.getAvailableFeesForClassService(
+      school_id,
+      parseInt(class_id),
+      academic_year
+    );
+    
+    return res.status(200).json({
+      success: true,
+      data: result
+    });
+    
+  } catch (error) {
+    console.error('Get Available Fees Error:', error.message);
+    
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to fetch available fees'
+    });
+  }
+}
+
 
 export async function deleteFee(req, res) {
   try {
@@ -1960,71 +1992,67 @@ export async function recordOfflinePayment(req, res) {
   }
 }
 
-export async function getReceiptHTML(req, res) {
+export async function getStudentMonthlyFees(req, res) {
   try {
-    const payment_id = parseInt(req.params.payment_id);
-    
-    if (isNaN(payment_id)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid payment ID'
-      });
-    }
-    
-    const html = await receiptService.getReceiptHTMLService(payment_id);
-    
-    //here we Send HTML response
-    res.setHeader('Content-Type', 'text/html');
-    return res.send(html);
-    
-  } catch (error) {
-    console.error('Get Receipt HTML Error:', error.message);
-    
-    if (error.message === 'Payment not found') {
-      return res.status(404).send(`
-        <html>
-          <body style="font-family: Arial; text-align: center; padding: 50px;">
-            <h2> Receipt Not Found</h2>
-            <p>${error.message}</p>
-          </body>
-        </html>
-      `);
-    }
-    
-    return res.status(500).send(`
-      <html>
-        <body style="font-family: Arial; text-align: center; padding: 50px;">
-          <h2>Error</h2>
-          <p>Failed to generate receipt</p>
-        </body>
-      </html>
-    `);
-  }
-}
+    const { school_id } = req.user;
+    const { student_id } = req.query;
+    const { class_id, section_id, academic_year } = req.query;
 
-//currently not using Download receipt as PDF (placeholder - will implement with pdfkit later)
-export async function downloadReceiptPDF(req, res) {
-  try {
-    const payment_id = parseInt(req.params.payment_id);
-    
-    if (isNaN(payment_id)) {
-      return res.status(400).json({
-        success: false,
-        message: 'Invalid payment ID'
-      });
-    }
-    
-    // For now, redirecting to HTML version here
-    // Later: Generate PDF using pdfkit
-    return res.redirect(`/api/payments/receipt/${payment_id}`);
-    
+    const data = await schoolAdminService.getStudentMonthlyFees({
+      school_id,
+      student_id,
+      class_id,
+      section_id,
+      academic_year
+    });
+
+    res.json({
+      success: true,
+      data
+    });
+
   } catch (error) {
-    console.error('Download Receipt Error:', error.message);
-    
-    return res.status(500).json({
+    res.status(400).json({
       success: false,
-      message: 'Failed to download receipt'
+      message: error.message
     });
   }
 }
 
+export async function discontinueFee(req, res) {
+    try {
+        const {
+            student_id,
+            student_fee_id,
+            discontinued_on,
+            discontinue_reason
+        } = req.body;
+
+        if (!student_id || !student_fee_id || !discontinued_on || !discontinue_reason) {
+            return res.status(400).json({
+                success: false,
+                message: 'Required fields missing'
+            });
+        }
+
+        const data = {
+            student_id,
+            student_fee_id,
+            school_id: req.user.school_id,
+            performed_by: req.user.user_id,
+            discontinued_on,
+            discontinue_reason
+        };
+
+        const result = await schoolAdminService.discontinueFeeService(data);
+
+        return res.status(result.success ? 200 : 400).json(result);
+
+    } catch (error) {
+        console.error('Discontinue fee controller error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Internal server error'
+        });
+    }
+}

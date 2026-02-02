@@ -70,14 +70,11 @@ import {
   deleteFee,
   getStudentFees,
   getStudentFeesForManualPayment,
-  recordOfflinePayment,
-  getReceiptHTML,
-  downloadReceiptPDF
+  getAvailableFeesForClass,
+  discontinueFee
 } from "./schooladmin.controller.js";
-import {
-  authMiddleware
-} from "../../middlewares/auth.middleware.js";
-import {studentUpload} from "../../middlewares/student.multer.js"
+import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { studentUpload } from "../../middlewares/student.multer.js";
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
@@ -91,160 +88,185 @@ const router = express.Router();
 //   studentUpload,
 //   registerStudent
 // );
-router.post('/registerStudent', 
-  authMiddleware, 
-  checkPermission('add_student'),  //added Permission check here
-  studentUpload, 
-  registerStudent
+router.post(
+  "/registerStudent",
+  authMiddleware,
+  checkPermission("add_student"), //added Permission check here
+  studentUpload,
+  registerStudent,
 );
 
 // here we add Teacher with images
 router.post(
   "/registerTeacher",
   authMiddleware,
- checkPermission('add_teacher'),
+  checkPermission("add_teacher"),
   teacherUpload,
-  registerTeacher
+  registerTeacher,
 );
 
 // here we add Accountant with images
 router.post(
   "/registerAccountant",
   authMiddleware,
-  checkPermission('add_accountant'),
+  checkPermission("add_accountant"),
   accountantUpload,
-  registerAccountant
+  registerAccountant,
 );
 
-router.get("/getTotalStudentsListBySchoolId",authMiddleware,
- checkPermission('view_students'),getTotalStudentsListBySchoolId);
+router.get(
+  "/getTotalStudentsListBySchoolId",
+  authMiddleware,
+  checkPermission("view_students"),
+  getTotalStudentsListBySchoolId,
+);
 
-router.get("/getTotalTeachersListBySchoolId",authMiddleware,
- checkPermission('view_teachers'),getTotalTeachersListBySchoolId);
+router.get(
+  "/getTotalTeachersListBySchoolId",
+  authMiddleware,
+  checkPermission("view_teachers"),
+  getTotalTeachersListBySchoolId,
+);
 
- router.get("/getTotalAccountantsListBySchoolId",authMiddleware,
- checkPermission('view_accountants'),getTotalAccountantsListBySchoolId);
+router.get(
+  "/getTotalAccountantsListBySchoolId",
+  authMiddleware,
+  checkPermission("view_accountants"),
+  getTotalAccountantsListBySchoolId,
+);
 
- router.get("/getStudentById/:student_id",authMiddleware,
- checkPermission('view_students'),getStudentById);
+router.get(
+  "/getStudentById/:student_id",
+  authMiddleware,
+  checkPermission("view_students"),
+  getStudentById,
+);
 
- router.get("/getTeacherById/:teacher_id",authMiddleware,
- checkPermission('view_students'),getTeacherById);
+router.get(
+  "/getTeacherById/:teacher_id",
+  authMiddleware,
+  checkPermission("view_students"),
+  getTeacherById,
+);
 
- router.get("/getAccountantById/:accountant_id",authMiddleware,
- checkPermission('view_students'),getAccountantById);
+router.get(
+  "/getAccountantById/:accountant_id",
+  authMiddleware,
+  checkPermission("view_students"),
+  getAccountantById,
+);
 
 router.post(
   "/createClass",
- authMiddleware,
- checkPermission('manage_classes'),
-  createClass
+  authMiddleware,
+  checkPermission("manage_classes"),
+  createClass,
 );
 
 router.put(
   "/updateClass",
   authMiddleware,
-  checkPermission('manage_classes'),
-  updateClass
+  checkPermission("manage_classes"),
+  updateClass,
 );
 
 router.get(
   "/getAllClasses",
   authMiddleware,
-  checkPermission('manage_classes'),
-  getAllClasses
+  checkPermission("manage_classes"),
+  getAllClasses,
 );
 
 router.delete(
   "/deleteClass",
   authMiddleware,
-  checkPermission('manage_classes'),
-  deleteClass
+  checkPermission("manage_classes"),
+  deleteClass,
 );
 
 router.post(
   "/createSection",
   authMiddleware,
-  checkPermission('manage_classes'),
-  createSection
+  checkPermission("manage_classes"),
+  createSection,
 );
 
 //best way layered architecture
 router.put(
   "/updateSection",
   authMiddleware,
- checkPermission('manage_classes'),
-  updateSection
+  checkPermission("manage_classes"),
+  updateSection,
 );
 
 router.get(
   "/getAllSections",
   authMiddleware,
-  checkPermission('manage_classes'),
-  getAllSections
+  checkPermission("manage_classes"),
+  getAllSections,
 );
 
 router.delete(
   "/deleteSection",
   authMiddleware,
-  checkPermission('manage_classes'),
-  deleteSection
+  checkPermission("manage_classes"),
+  deleteSection,
 );
 
 router.post(
   "/createSubject",
   authMiddleware,
-  checkPermission('manage_classes'),
-  createSubject
+  checkPermission("manage_classes"),
+  createSubject,
 );
 
 router.put(
   "/updateSubject",
   authMiddleware,
- checkPermission('manage_classes'),
-  updateSubject
+  checkPermission("manage_classes"),
+  updateSubject,
 );
 
 router.get(
   "/getAllSubjects",
   authMiddleware,
-  checkPermission('manage_classes'),
-  getAllSubjects
+  checkPermission("manage_classes"),
+  getAllSubjects,
 );
 
 router.delete(
   "/deleteSubject",
   authMiddleware,
-  checkPermission('manage_classes'),
-  deleteSubject
+  checkPermission("manage_classes"),
+  deleteSubject,
 );
 
 router.post(
   "/createTimetable",
   authMiddleware,
-  checkPermission('manage_classes'),
-  createTimetable
+  checkPermission("manage_classes"),
+  createTimetable,
 );
 
 router.put(
   "/updateTimetable",
   authMiddleware,
-  checkPermission('manage_classes'),
-  updateTimetable
+  checkPermission("manage_classes"),
+  updateTimetable,
 );
 
 router.get(
   "/getTimetable",
   authMiddleware,
-  checkPermission('manage_classes'),
-  getTimetable
+  checkPermission("manage_classes"),
+  getTimetable,
 );
 
 router.delete(
   "/deleteTimetable",
   authMiddleware,
-  checkPermission('manage_classes'),
-  deleteTimetable
+  checkPermission("manage_classes"),
+  deleteTimetable,
 );
 
 router.put(
@@ -252,7 +274,7 @@ router.put(
   authMiddleware,
   checkPermission("edit_student"),
   studentUpload,
-  updateStudent
+  updateStudent,
 );
 
 router.put(
@@ -260,7 +282,7 @@ router.put(
   authMiddleware,
   checkPermission("edit_teacher"),
   teacherUpload,
-  updateTeacher
+  updateTeacher,
 );
 
 router.put(
@@ -268,7 +290,7 @@ router.put(
   authMiddleware,
   checkPermission("edit_accountants"),
   accountantUpload,
-  updateAccountant
+  updateAccountant,
 );
 
 router.delete(
@@ -276,7 +298,7 @@ router.delete(
   authMiddleware,
   checkPermission("edit_student"),
   accountantUpload,
-  deleteStudentById
+  deleteStudentById,
 );
 
 router.delete(
@@ -284,7 +306,7 @@ router.delete(
   authMiddleware,
   checkPermission("edit_teacher"),
   accountantUpload,
-  deleteTeacherById
+  deleteTeacherById,
 );
 
 router.delete(
@@ -292,42 +314,42 @@ router.delete(
   authMiddleware,
   checkPermission("edit_accountants"),
   accountantUpload,
-  deleteAccountantById
+  deleteAccountantById,
 );
 
 router.post(
   "/createNotice",
   authMiddleware,
   checkPermission("edit_accountants"),
-  createNotice
+  createNotice,
 );
 
 router.get(
   "/getNotices",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getNotices
+  getNotices,
 );
 
 router.get(
   "/getNoticeById",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getNoticeById
+  getNoticeById,
 );
 
 router.put(
   "/updateNotice",
   authMiddleware,
   checkPermission("edit_accountants"),
-  updateNotice
+  updateNotice,
 );
 
 router.delete(
   "/deleteNotice",
   authMiddleware,
   checkPermission("edit_accountants"),
-  deleteNotice
+  deleteNotice,
 );
 
 // router.post(
@@ -338,29 +360,28 @@ router.delete(
 // );
 
 //for bulk student attendance creation we need this api s
-  router.post(
+router.post(
   "/createAllStudentAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  createAllStudentAttendance
+  createAllStudentAttendance,
 );
 
-  router.put(
+router.put(
   "/updateAllStudentAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  updateAllStudentAttendance
+  updateAllStudentAttendance,
 );
 
-  router.get(
+router.get(
   "/getAttendanceMarkingSheet",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getAttendanceMarkingSheet
+  getAttendanceMarkingSheet,
 );
 
-
-//for bulk student attendance update we need this api 
+//for bulk student attendance update we need this api
 //   router.put(
 //   "/updateAllStudentAttendance",
 //   authMiddleware,
@@ -368,7 +389,7 @@ router.delete(
 //   updateAllStudentAttendance
 // );
 
-//for getting student attendance by date 
+//for getting student attendance by date
 //   router.post(
 //   "/getStudentAttendanceByDate",
 //   authMiddleware,
@@ -377,13 +398,13 @@ router.delete(
 // );
 
 //also 1 more api - getStudentAttendanceMonthly so create in phase 2
-//also 1 more api - getStudentAttendanceDashboard so create in phase 2 
+//also 1 more api - getStudentAttendanceDashboard so create in phase 2
 
 router.put(
   "/updateStudentAttendanceByAttendanceId",
   authMiddleware,
   checkPermission("edit_accountants"),
-  updateStudentAttendanceByAttendanceId
+  updateStudentAttendanceByAttendanceId,
 );
 
 // router.get(
@@ -397,251 +418,212 @@ router.delete(
   "/deleteStudentAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  deleteStudentAttendance
+  deleteStudentAttendance,
 );
 
 router.post(
   "/createTeacherAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  createTeacherAttendance
+  createTeacherAttendance,
 );
 
 router.put(
   "/updateTeacherAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  updateTeacherAttendance
+  updateTeacherAttendance,
 );
 
 router.get(
   "/getTeacherAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getTeacherAttendance
+  getTeacherAttendance,
 );
 
 router.delete(
   "/deleteTeacherAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  deleteTeacherAttendance
+  deleteTeacherAttendance,
 );
 
 router.post(
   "/createAccountantAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  createAccountantAttendance
+  createAccountantAttendance,
 );
 
 router.put(
   "/updateAccountantAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  updateAccountantAttendance
+  updateAccountantAttendance,
 );
 
 router.get(
   "/getAccountantAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getAccountantAttendance
+  getAccountantAttendance,
 );
 
 router.delete(
   "/deleteAccountantAttendance",
   authMiddleware,
   checkPermission("edit_accountants"),
-  deleteAccountantAttendance
+  deleteAccountantAttendance,
 );
 
 router.get(
   "/getAllClassList",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getAllClassList
+  getAllClassList,
 );
 
 router.get(
   "/getAllStudentAttendanceByClassSection",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getAllStudentAttendanceByClassSection
+  getAllStudentAttendanceByClassSection,
 );
 
 router.get(
   "/getAllStudentAttendanceByClassSection",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getAllStudentAttendanceByClassSection
+  getAllStudentAttendanceByClassSection,
 );
 
 router.post(
   "/createFeeHead",
   authMiddleware,
   checkPermission("edit_accountants"),
-  createFeeHead
+  createFeeHead,
 );
 
 router.get(
   "/getAllFeeHeads",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getAllFeeHeads
+  getAllFeeHeads,
 );
 
 router.get(
   "/getFeeHeadById",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getFeeHeadById
+  getFeeHeadById,
 );
 
 router.put(
   "/updateFeeHead",
   authMiddleware,
   checkPermission("edit_accountants"),
-  updateFeeHead
+  updateFeeHead,
 );
 
 router.delete(
   "/deleteFeeHead",
   authMiddleware,
   checkPermission("edit_accountants"),
-  deleteFeeHead
+  deleteFeeHead,
 );
 
 router.post(
   "/createFineRule",
   authMiddleware,
   checkPermission("edit_accountants"),
-  createFineRule
+  createFineRule,
 );
 
 router.get(
   "/getAllFineRules",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getAllFineRules
+  getAllFineRules,
 );
 
 router.get(
   "/getFineRuleById",
   authMiddleware,
   checkPermission("edit_accountants"),
-  getFineRuleById
+  getFineRuleById,
 );
 
 router.put(
   "/updateFineRule",
   authMiddleware,
   checkPermission("edit_accountants"),
-  updateFineRule
+  updateFineRule,
 );
 
 router.delete(
   "/deleteFineRule",
   authMiddleware,
   checkPermission("edit_accountants"),
-  deleteFineRule
+  deleteFineRule,
 );
 
 router.post(
   "/createFee",
   authMiddleware,
-  checkPermission('manage_fees'),
-  createFee
+  checkPermission("manage_fees"),
+  createFee,
 );
 
 router.get(
   "/getAllFees",
   authMiddleware,
-  checkPermission('manage_fees'),
-  getAllFees
+  checkPermission("manage_fees"),
+  getAllFees,
 );
 
 router.get(
   "/getFeeById",
   authMiddleware,
-  checkPermission('manage_fees'),
-  getFeeById
+  checkPermission("manage_fees"),
+  getFeeById,
 );
 
 router.delete(
   "/deleteFee",
   authMiddleware,
-  checkPermission('manage_fees'),
-  deleteFee
+  checkPermission("manage_fees"),
+  deleteFee,
 );
 
 //pending not added in server working on it, payment history also added in this , will add in student dashboard
 router.get(
   "/getStudentFees",
   authMiddleware,
-  checkPermission('manage_fees'),
-  getStudentFees
+  checkPermission("manage_fees"),
+  getStudentFees,
 );
 
 router.get(
   "/getStudentFeesForManualPayment",
   authMiddleware,
-  checkPermission('manage_fees'),
-  getStudentFeesForManualPayment
+  checkPermission("manage_fees"),
+  getStudentFeesForManualPayment,
+);
+
+router.get(
+  "/getAvailableFeesForClass",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  getAvailableFeesForClass,
 );
 
 router.post(
-  "/recordOfflinePayment",
+  "/discontinueFee",
   authMiddleware,
-  checkPermission('manage_fees'),
-  recordOfflinePayment
+  checkPermission("manage_fees"),
+  discontinueFee,
 );
-
-//these 2 api for receipt
-router.post(
-  "/getReceiptHTML",
-  authMiddleware,
-  checkPermission('manage_fees'),
-  getReceiptHTML
-);
-
-router.post(
-  "/downloadReceiptPDF",
-  authMiddleware,
-  checkPermission('manage_fees'),
-  downloadReceiptPDF
-);
-
-// import receiptRoutes from './routes/receiptRoutes.js';
-
-// app.use('/api/payments/receipt', receiptRoutes);
-//  View Receipt in browser for future purpose i add this
-// ```
-// GET http://localhost:3000/api/payments/receipt/501
-
-// it Opens in browser, shows formatted receipt with print button
-
-//then After payment success
-// const response = await fetch('/api/accountant/payments/offline', {
-//   method: 'POST',
-//   body: JSON.stringify(paymentData)
-// });
-
-// const result = await response.json();
-
-// if (result.success) {
-//   const payment_id = result.data.payment_id;
-  
-//   // Open receipt in new tab
-//   window.open(`/api/payments/receipt/${payment_id}`, '_blank');
-// }
-
-// then Testing in Postman
-// ```
-// GET /api/payments/receipt/501
-
-// Response: HTML page (open in browser to see formatted receipt)
-
 
 
 export default router;
