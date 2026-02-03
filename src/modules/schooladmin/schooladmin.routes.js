@@ -71,13 +71,18 @@ import {
   getStudentFees,
   getStudentFeesForManualPayment,
   getAvailableFeesForClass,
-  discontinueFee
+  discontinueFee,
+  createTeacherHomework,
+  getTeacherHomework,
+  updateTeacherHomework,
+  deleteTeacherHomework
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { studentUpload } from "../../middlewares/student.multer.js";
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
+import { homeworkUpload } from "../../middlewares/homework.multer.js";
 
 const router = express.Router();
 // here we add Student with images
@@ -624,6 +629,37 @@ router.post(
   checkPermission("manage_fees"),
   discontinueFee,
 );
+
+router.post(
+  "/createTeacherHomework",
+   authMiddleware,
+  checkPermission("manage_fees"),
+  homeworkUpload.array("attachment", 5),
+  createTeacherHomework
+);
+
+router.get("/getTeacherHomeworks",
+   authMiddleware,
+  checkPermission("manage_fees"),
+   getTeacherHomework);
+
+router.put(
+  "/updateHomework",
+   authMiddleware,
+  checkPermission("manage_fees"),
+  homeworkUpload.array("attachment", 5),
+  updateTeacherHomework
+);
+
+router.delete(
+  "/teacher/homeworks/:homework_id",
+   authMiddleware,
+  checkPermission("manage_fees"),
+  deleteTeacherHomework
+);
+
+
+
 
 
 export default router;

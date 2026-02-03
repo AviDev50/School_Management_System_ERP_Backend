@@ -2056,3 +2056,42 @@ export async function discontinueFee(req, res) {
         });
     }
 }
+
+export async function createTeacherHomework(req, res) {
+  try {
+    const result = await schoolAdminService.createHomework(req);
+    res.status(201).json({ success: true, data: result });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+}
+
+export async function getTeacherHomework(req, res) {
+  try {
+    const data = await schoolAdminService.getTeacherHomeworks(req);
+    res.json({ success: true, data });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+}
+
+export async function updateTeacherHomework(req, res) {
+  try {
+    const result = await schoolAdminService.updateHomework(req);
+    res.json({ success: true, data: result });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+}
+
+export async function deleteTeacherHomework(req, res) {
+  try {
+    await schoolAdminService.deleteHomework(req);
+    res.json({ success: true, message: "Homework deleted" });
+  } catch (err) {
+    res.status(400).json({ success: false, message: err.message });
+  }
+}
+
+
+

@@ -32,8 +32,8 @@ export async function createStudent(data, connection) {
   const [result] = await connection.query(
     `INSERT INTO students
      (school_id,user_id,section_id,class_id,admission_no,gender,
-      dob,mobile_number,father_name,mother_name,address,student_photo,aadhar_card,father_photo,mother_photo)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      dob,mobile_number,father_name,mother_name,address,student_photo,aadhar_card,father_photo,mother_photo,religion)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       data.school_id,
       data.user_id,
@@ -49,7 +49,8 @@ export async function createStudent(data, connection) {
       data.student_photo,
       data.aadhar_card,
       data.father_photo,
-      data.mother_photo
+      data.mother_photo,
+      data.religion,
     ]
   );
 
@@ -59,8 +60,8 @@ export async function createStudent(data, connection) {
 export async function createTeacher(data, connection) {
   const [result] = await connection.query(
     `INSERT INTO teachers
-     (school_id,user_id,qualification,father_name,mother_name,mobile_number,address,experience_years,teacher_photo,aadhar_card)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     (school_id,user_id,qualification,father_name,mother_name,mobile_number,address,experience_years,joining_date,teacher_photo,aadhar_card)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       data.school_id,
       data.user_id,
@@ -2675,4 +2676,104 @@ export async function discontinueStudentFee(
     } finally {
         if (!connection) conn.release();
     }
+}
+
+// ***************************************models/teacherHomework.model.js*******************************
+// homework.model.js
+export async function insertHomework(data, connection) {
+  const [result] = await connection.query(
+    `INSERT INTO homeworks
+     (school_id, teacher_id, class_id, section_id, subject_id, title, description, due_date, attachment)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      data.school_id,
+      data.teacher_id,
+      data.class_id,
+      data.section_id,
+      data.subject_id,
+      data.title,
+      data.description,
+      data.due_date,
+      JSON.stringify(data.attachment)
+    ]
+  );
+
+  return result.insertId;
+}
+
+export async function getStudentsByClassSections(
+  class_id,
+  section_id,
+  school_id,
+  connection
+) {
+  const [rows] = await connection.query(
+    `SELECT student_id
+     FROM students
+     WHERE class_id = ?
+       AND section_id = ?
+       AND school_id = ?
+       AND status = 'active'`,
+    [class_id, section_id, school_id]
+  );
+
+  return rows;
+}
+
+export async function insertHomeworkStudents(values, connection) {
+  if (!values.length) return;
+
+  const placeholders = values.map(() => "(?, ?)").join(",");
+
+  const flatValues = values.flat();
+
+  await connection.query(
+    `INSERT INTO homework_students (homework_id, student_id)
+     VALUES ${placeholders}`,
+    flatValues
+  );
+}
+
+export async function getByTeacher(school_id) {
+  const [rows] = await db.query(
+    `SELECT * FROM homeworks
+     WHERE teacher_id = ? AND school_id = ?
+     ORDER BY created_at DESC`,
+    [teacher_id, school_id]
+  );
+
+  return rows;
+}
+
+export async function updateHomework(homework_id, body, attachments) {
+  let fields = [];
+  let values = [];
+
+  for (const key of ["title", "description", "due_date"]) {
+    if (body[key]) {
+      fields.push(`${key} = ?`);
+      values.push(body[key]);
+    }
+  }
+
+  if (attachments?.length) {
+    fields.push("attachments = ?");
+    values.push(JSON.stringify(attachments));
+  }
+
+  values.push(homework_id);
+
+  await db.query(
+    `UPDATE homework SET ${fields.join(", ")} WHERE homework_id = ?`,
+    values
+  );
+
+  return true;
+}
+
+export async function deleteHomework(homework_id) {
+  await db.query(
+    `UPDATE homeworks SET is_deleted = 1 WHERE homework_id = ?`,
+    [homework_id]
+  );
 }

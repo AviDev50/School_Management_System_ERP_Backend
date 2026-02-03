@@ -48,6 +48,8 @@ export async function registerTeacherService(data) {
       mother_name,
       mobile_number,
       address,
+      experience_years,
+      joining_date,
       teacher_photo,
       aadhar_card
     } = data;
@@ -72,6 +74,8 @@ export async function registerTeacherService(data) {
         mother_name,
         mobile_number,
         address,
+        experience_years,
+        joining_date,
         teacher_photo,
         aadhar_card
       },
@@ -172,7 +176,7 @@ if (typeof selected_fee_heads === 'string') {
   }
 }
 
-// safety
+//here for safety we takes empty array for fee_heads
 if (!Array.isArray(selected_fee_heads)) {
   selected_fee_heads = [];
 }
@@ -197,7 +201,8 @@ if (!Array.isArray(selected_fee_heads)) {
       student_photo,
       aadhar_card,
       father_photo,
-      mother_photo
+      mother_photo,
+      religion
     } = data;
    console.log("Parsed fee heads:", selected_fee_heads);
     console.log(data)
@@ -231,7 +236,8 @@ if (!Array.isArray(selected_fee_heads)) {
         student_photo,
         aadhar_card,
         father_photo,
-        mother_photo
+        mother_photo,
+        religion
       },
       connection
     );
@@ -2650,4 +2656,90 @@ export async function discontinueFeeService(data) {
     } finally {
         connection.release();
     }
+}
+
+export async function createHomework(req) {
+  const connection = await db.getConnection();
+  try {
+    const { teacher_id,class_id, section_id, subject_id, title, description, due_date } = req.body;
+    const {school_id} = req.user;
+
+    if (!class_id || !section_id || !subject_id || !title || !due_date) {
+      throw new Error("Required fields missing");
+    }
+
+    const attachment = req.files?.map(f => f.path) || [];
+
+    await connection.beginTransaction();
+
+    const homeworkId = await schoolAdminModel.insertHomework(
+      {
+        school_id,
+        teacher_id,
+        class_id,
+        section_id,
+        subject_id,
+        title,
+        description,
+        due_date,
+        attachment
+      },
+      connection
+    );
+
+    const students = await schoolAdminModel.getStudentsByClassSections(
+      class_id,
+      section_id,
+      school_id,
+      connection
+    );
+
+    if (students.length === 0) {
+      throw new Error("No students found for this class & section");
+    }
+
+    // here we prepare mapping values
+    const values = students.map(s => [homeworkId, s.student_id]);
+
+    // here we bulk insert mapping
+    await schoolAdminModel.insertHomeworkStudents(values, connection);
+
+    await connection.commit();
+
+    return {
+      homework_id: homeworkId,
+      total_students: students.length
+    };
+  } catch (err) {
+    await connection.rollback();
+    throw err;
+  } finally {
+    connection.release();
+  }
+}
+
+export async function getTeacherHomeworks(req) {
+  const {teacher_id} = req.query
+  const {school_id} = req.user;
+  return await schoolAdminModel.getByTeacher(teacher_id,school_id);
+}
+
+export async function updateHomework(req) {
+  const { homework_id } = req.query;
+  if (!homework_id) throw new Error("Homework ID required");
+
+  const attachment = req.files?.map(f => f.path);
+
+  return await schoolAdminModel.updateHomework(
+    homework_id,
+    req.body,
+    attachment
+  );
+}
+
+export async function deleteHomework(req) {
+  const { homework_id } = req.query;
+  if (!homework_id) throw new Error("Homework ID required");
+
+  return await schoolAdminModel.deleteHomework(homework_id);
 }
