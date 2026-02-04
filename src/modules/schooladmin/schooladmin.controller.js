@@ -2148,7 +2148,7 @@ export async function getTeacherHomeworks(req, res) {
 
   const data =
     await schoolAdminService.getTeacherHomeworksService({
-      teacher_id,
+      teacher_id, ///comes from relove auth
       school_id
     });
 
