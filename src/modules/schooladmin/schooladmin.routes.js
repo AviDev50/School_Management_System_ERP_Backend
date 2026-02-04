@@ -73,9 +73,12 @@ import {
   getAvailableFeesForClass,
   discontinueFee,
   createTeacherHomework,
-  getTeacherHomework,
+  getAllTeacherHomework,
   updateTeacherHomework,
-  deleteTeacherHomework
+  deleteTeacherHomework,
+  submitHomework,
+  getStudentHomeworkSubjectWise,
+  deleteStudentHomeworkPermanently
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { studentUpload } from "../../middlewares/student.multer.js";
@@ -83,6 +86,7 @@ import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
 import { homeworkUpload } from "../../middlewares/homework.multer.js";
+import { resolveEntity } from "../../middlewares/resolventity.js";
 
 const router = express.Router();
 // here we add Student with images
@@ -632,32 +636,71 @@ router.post(
 
 router.post(
   "/createTeacherHomework",
-   authMiddleware,
+  authMiddleware,
   checkPermission("manage_fees"),
   homeworkUpload.array("attachment", 5),
-  createTeacherHomework
+  createTeacherHomework,
 );
 
-router.get("/getTeacherHomeworks",
-   authMiddleware,
+router.get(
+  "/getAllTeacherHomework",
+  authMiddleware,
   checkPermission("manage_fees"),
-   getTeacherHomework);
+  getAllTeacherHomework,
+);
 
+//currrently not implementing this because teacher can directly soft delete their homework
 router.put(
   "/updateHomework",
-   authMiddleware,
+  authMiddleware,
   checkPermission("manage_fees"),
   homeworkUpload.array("attachment", 5),
-  updateTeacherHomework
+  updateTeacherHomework,
+);
+
+//here we soft delete homework
+router.delete(
+  "/deleteTeacherHomework",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  deleteTeacherHomework,
+);
+
+//for student side
+router.post(
+  "/submitHomework",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  resolveEntity,
+  homeworkUpload.fields([
+  { name: "attachments", maxCount: 5 }
+]),
+  submitHomework,
+);
+
+router.get(
+  "/submitHomework",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  resolveEntity,
+  submitHomework,
+);
+
+router.get(
+  "/getStudentHomeworkSubjectWise",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  resolveEntity,
+  getStudentHomeworkSubjectWise,
 );
 
 router.delete(
-  "/teacher/homeworks/:homework_id",
-   authMiddleware,
+  "/deleteStudentHomeworkPermanently",
+  authMiddleware,
   checkPermission("manage_fees"),
-  deleteTeacherHomework
+  resolveEntity,
+  deleteStudentHomeworkPermanently,
 );
-
 
 
 

@@ -2738,8 +2738,119 @@ export async function updateHomework(req) {
 }
 
 export async function deleteHomework(req) {
-  const { homework_id } = req.query;
+  const { homework_id } = req.body;
   if (!homework_id) throw new Error("Homework ID required");
 
-  return await schoolAdminModel.deleteHomework(homework_id);
+  // soft delete homework
+  await schoolAdminModel.softDeleteHomework(homework_id);
+
+  // soft delete assigned students
+  await schoolAdminModel.softDeleteHomeworkStudents(homework_id);
+
+  return true;
 }
+
+export async function submitHomework(req) {
+  const {homework_id} = req.body;
+  const {school_id,student_id} = req.user;
+  console.log(req.user)
+
+  if (!homework_id) {
+    throw new Error("Homework ID required");
+  }
+
+  // here we check homework assigned or not
+  const mapping = await schoolAdminModel.getHomeworkStudent(
+    homework_id,
+    student_id,
+    school_id
+  );
+
+  if (!mapping) {
+    throw new Error("Homework not assigned to this student");
+  }
+
+  if (mapping.status === "submitted") {
+    throw new Error("Homework already submitted");
+  }
+
+  const attachments = req.files?.map(f => f.path) || [];
+
+  if (attachments.length === 0) {
+    throw new Error("Please attach homework file");
+  }
+
+  // here we update submission
+  await schoolAdminModel.submitHomework({
+    homework_id,
+    student_id,
+    attachments
+  });
+
+  return {
+    homework_id,
+    submitted_files: attachments.length
+  };
+}
+
+export async function getStudentHomeworkSubjectWiseService({
+  student_id,
+  school_id
+}) {
+  if (!student_id) {
+    throw new Error("Student ID missing");
+  }
+
+  if (!school_id) {
+    throw new Error("School ID missing");
+  }
+
+  const data = await schoolAdminModel.getStudentHomeworkSubjectWise(
+    student_id,
+    school_id
+  );
+
+  return data;
+}
+
+export async function deleteStudentHomeworkPermanentService({
+  homework_id,
+  student_id,
+  school_id
+}) {
+  if (!homework_id) {
+    throw new Error("Homework ID required");
+  }
+
+  if (!student_id) {
+    throw new Error("Student ID missing");
+  }
+
+  // here we check assignment
+  const mapping = await schoolAdminModel.getHomeworkStudent(
+    homework_id,
+    student_id,
+    school_id
+  );
+
+  if (!mapping) {
+    throw new Error("Homework not assigned to this student");
+  }
+
+  // //here we check erp rule
+  // if (mapping.status === "checked") {
+  //   throw new Error("Checked homework cannot be deleted");
+  // }
+
+  await schoolAdminModel.permanentDeleteStudentHomework(
+    homework_id,
+    student_id
+  );
+
+  return {
+    homework_id,
+    student_id
+  };
+}
+
+
