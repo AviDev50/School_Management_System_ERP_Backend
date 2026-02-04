@@ -2066,7 +2066,7 @@ export async function createTeacherHomework(req, res) {
   }
 }
 
-export async function getTeacherHomework(req, res) {
+export async function getAllTeacherHomework(req, res) {
   try {
     const data = await schoolAdminService.getTeacherHomeworks(req);
     res.json({ success: true, data });
@@ -2092,6 +2092,57 @@ export async function deleteTeacherHomework(req, res) {
     res.status(400).json({ success: false, message: err.message });
   }
 }
+
+export async function submitHomework(req, res) {
+  try {
+    const result = await schoolAdminService.submitHomework(req);
+    res.status(200).json({
+      success: true,
+      message: "Homework submitted successfully",
+      data: result
+    });
+  } catch (err) {
+    res.status(400).json({
+      success: false,
+      message: err.message
+    });
+  }
+}
+
+export async function getStudentHomeworkSubjectWise(req, res) {
+  const { student_id, school_id } = req.user;
+
+  const data =
+    await schoolAdminService.getStudentHomeworkSubjectWiseService({
+      student_id,
+      school_id
+    });
+
+  return res.json({
+    success: true,
+    data
+  });
+}
+
+export async function deleteStudentHomeworkPermanently(req, res) {
+  const { homework_id } = req.body;
+  const { student_id, school_id } = req.user;
+
+  const result =
+    await schoolAdminService.deleteStudentHomeworkPermanentService({
+      homework_id,
+      student_id,
+      school_id
+    });
+
+  return res.json({
+    success: true,
+    message: "Homework submission permanently deleted",
+    data: result
+  });
+}
+
+
 
 
 

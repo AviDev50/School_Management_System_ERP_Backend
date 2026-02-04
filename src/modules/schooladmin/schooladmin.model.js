@@ -2713,7 +2713,7 @@ export async function getStudentsByClassSections(
      WHERE class_id = ?
        AND section_id = ?
        AND school_id = ?
-       AND status = 'active'`,
+       AND status = 1`,
     [class_id, section_id, school_id]
   );
 
@@ -2734,10 +2734,10 @@ export async function insertHomeworkStudents(values, connection) {
   );
 }
 
-export async function getByTeacher(school_id) {
+export async function getByTeacher(teacher_id,school_id) {
   const [rows] = await db.query(
     `SELECT * FROM homeworks
-     WHERE teacher_id = ? AND school_id = ?
+     WHERE teacher_id = ? AND school_id = ? AND status = 1
      ORDER BY created_at DESC`,
     [teacher_id, school_id]
   );
@@ -2771,9 +2771,93 @@ export async function updateHomework(homework_id, body, attachments) {
   return true;
 }
 
-export async function deleteHomework(homework_id) {
-  await db.query(
-    `UPDATE homeworks SET is_deleted = 1 WHERE homework_id = ?`,
+export async function softDeleteHomework(homework_id) {
+  return await db.query(
+    `UPDATE homeworks 
+     SET status = 0 
+     WHERE homework_id = ?`,
     [homework_id]
   );
 }
+
+export async function softDeleteHomeworkStudents(homework_id) {
+  return await db.query(
+    `UPDATE homework_students 
+     SET is_active = 0 
+     WHERE homework_id = ?`,
+    [homework_id]
+  );
+}
+
+export async function getHomeworkStudent(
+  homework_id,
+  student_id,
+  school_id
+) {
+  const [rows] = await db.query(
+    `SELECT hs.*
+     FROM homework_students hs
+     JOIN homeworks h ON h.homework_id = hs.homework_id
+     WHERE hs.homework_id = ?
+       AND hs.student_id = ?
+       AND h.school_id = ?`,
+    [homework_id, student_id, school_id]
+  );
+
+  return rows[0];
+}
+
+export async function submitHomework({ homework_id, student_id, attachments }) {
+  await db.query(
+    `UPDATE homework_students
+     SET submission_files = ?,
+         status = 'submitted',
+         submitted_at = NOW()
+     WHERE homework_id = ?
+       AND student_id = ?`,
+    [JSON.stringify(attachments), homework_id, student_id]
+  );
+}
+
+export async function getStudentHomeworkSubjectWise(
+  student_id,
+  school_id
+) {
+  const [rows] = await db.query(
+    `SELECT 
+        sub.subject_id,
+        sub.subject_name,
+        h.homework_id,
+        h.title,
+        h.description,
+        h.due_date,
+        hs.status,
+        hs.submitted_at
+     FROM homework_students hs
+     JOIN homeworks h ON h.homework_id = hs.homework_id
+     JOIN subjects sub ON sub.subject_id = h.subject_id
+     WHERE hs.student_id = ?
+       AND h.school_id = ?
+     ORDER BY sub.subject_name, h.due_date DESC`,
+    [student_id, school_id]
+  );
+
+  return rows;
+}
+
+export async function permanentDeleteStudentHomework(
+  homework_id,
+  student_id
+) {
+  await db.query(
+    `UPDATE homework_students
+     SET submission_file = NULL,
+         submitted_at = NULL,
+         status = 'assigned'
+     WHERE homework_id = ?
+       AND student_id = ?`,
+    [homework_id, student_id]
+  );
+}
+
+
