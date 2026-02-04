@@ -2143,6 +2143,21 @@ export async function deleteStudentHomeworkPermanently(req, res) {
 }
 
 
+export async function getTeacherHomeworks(req, res) {
+  const { teacher_id, school_id } = req.user;
+
+  const data =
+    await schoolAdminService.getTeacherHomeworksService({
+      teacher_id,
+      school_id
+    });
+
+  return res.json({
+    success: true,
+    data
+  });
+}
+
 
 
 

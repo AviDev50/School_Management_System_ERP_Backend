@@ -2860,4 +2860,42 @@ export async function permanentDeleteStudentHomework(
   );
 }
 
+export async function getTeacherHomeworks(
+  teacher_id,
+  school_id
+) {
+  const [rows] = await db.query(
+    `SELECT 
+        h.homework_id,
+        h.title,
+        h.description,
+        h.due_date,
+        h.created_at,
+
+        c.class_name,
+        s.section_name,
+        sub.subject_name,
+
+        COUNT(hs.student_id) AS total_students,
+        SUM(hs.status = 'submitted') AS submitted_count
+
+     FROM homeworks h
+     JOIN classes c ON c.class_id = h.class_id
+     JOIN sections s ON s.section_id = h.section_id
+     JOIN subjects sub ON sub.subject_id = h.subject_id
+     LEFT JOIN homework_students hs 
+            ON hs.homework_id = h.homework_id
+
+     WHERE h.teacher_id = ?
+       AND h.school_id = ?
+
+     GROUP BY h.homework_id
+     ORDER BY h.created_at DESC`,
+    [teacher_id, school_id]
+  );
+
+  return rows;
+}
+
+
 

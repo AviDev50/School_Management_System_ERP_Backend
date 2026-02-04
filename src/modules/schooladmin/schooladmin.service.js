@@ -2853,4 +2853,23 @@ export async function deleteStudentHomeworkPermanentService({
   };
 }
 
+export async function getTeacherHomeworksService({
+  teacher_id,
+  school_id
+}) {
+  if (!teacher_id) {
+    throw new Error("Teacher ID missing");
+  }
+
+  if (!school_id) {
+    throw new Error("School ID missing");
+  }
+
+  const data = await schoolAdminModel.getTeacherHomeworks(
+    teacher_id,
+    school_id
+  );
+
+  return data;
+}
 

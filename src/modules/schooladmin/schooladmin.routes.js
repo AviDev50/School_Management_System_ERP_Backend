@@ -78,7 +78,8 @@ import {
   deleteTeacherHomework,
   submitHomework,
   getStudentHomeworkSubjectWise,
-  deleteStudentHomeworkPermanently
+  deleteStudentHomeworkPermanently,
+  getTeacherHomeworks
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { studentUpload } from "../../middlewares/student.multer.js";
@@ -702,6 +703,13 @@ router.delete(
   deleteStudentHomeworkPermanently,
 );
 
+router.get(
+  "/getTeacherHomeworks",
+  authMiddleware,
+  checkPermission("manage_homework"),
+  resolveEntity,
+  getTeacherHomeworks
+);
 
 
 
