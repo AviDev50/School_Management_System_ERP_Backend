@@ -73,12 +73,29 @@ import {
   getAvailableFeesForClass,
   discontinueFee,
   createTeacherHomework,
-  getAllTeacherHomework,
+  getTeacherHomeworkByTeacherId,
   updateTeacherHomework,
   deleteTeacherHomework,
   submitHomework,
   getStudentHomeworkSubjectWise,
-  deleteStudentHomeworkPermanently
+  deleteStudentHomeworkPermanently,
+  // getTeacherHomeworks,
+  getExamTypes,
+  updateExamType,
+  createExamType,
+  deleteExamType,
+  createExam,
+  getExams,
+  updateExam,
+  deleteExam,
+  createExamTimetable,
+  updateExamTimetable,
+  getExamTimetable,
+  deleteExamTimetable,
+  createExamMarks,
+  getExamMarks,
+  updateExamMarks,
+  deleteExamMarks
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { studentUpload } from "../../middlewares/student.multer.js";
@@ -86,7 +103,6 @@ import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
 import { homeworkUpload } from "../../middlewares/homework.multer.js";
-import { resolveEntity } from "../../middlewares/resolventity.js";
 
 const router = express.Router();
 // here we add Student with images
@@ -634,26 +650,27 @@ router.post(
   discontinueFee,
 );
 
+
 router.post(
   "/createTeacherHomework",
   authMiddleware,
-  checkPermission("manage_fees"),
+  checkPermission("teacher_create_homework"),
   homeworkUpload.array("attachment", 5),
   createTeacherHomework,
 );
 
 router.get(
-  "/getAllTeacherHomework",
+  "/getTeacherHomeworkByTeacherId",
   authMiddleware,
-  checkPermission("manage_fees"),
-  getAllTeacherHomework,
+  checkPermission("teacher_create_homework"),
+  getTeacherHomeworkByTeacherId,
 );
 
 //currrently not implementing this because teacher can directly soft delete their homework
 router.put(
   "/updateHomework",
   authMiddleware,
-  checkPermission("manage_fees"),
+  checkPermission("teacher_create_homework"),
   homeworkUpload.array("attachment", 5),
   updateTeacherHomework,
 );
@@ -662,7 +679,7 @@ router.put(
 router.delete(
   "/deleteTeacherHomework",
   authMiddleware,
-  checkPermission("manage_fees"),
+  checkPermission("teacher_create_homework"),
   deleteTeacherHomework,
 );
 
@@ -670,37 +687,152 @@ router.delete(
 router.post(
   "/submitHomework",
   authMiddleware,
-  checkPermission("manage_fees"),
-  resolveEntity,
+  checkPermission("view_hw_from_student"),
   homeworkUpload.fields([
   { name: "attachments", maxCount: 5 }
 ]),
   submitHomework,
 );
 
-router.get(
-  "/submitHomework",
-  authMiddleware,
-  checkPermission("manage_fees"),
-  resolveEntity,
-  submitHomework,
-);
-
+//testing done working well jwt token created from login there we include everything we need
 router.get(
   "/getStudentHomeworkSubjectWise",
   authMiddleware,
-  checkPermission("manage_fees"),
-  resolveEntity,
-  getStudentHomeworkSubjectWise,
+  checkPermission("view_hw_from_student"),
+  getStudentHomeworkSubjectWise, 
 );
 
 router.delete(
   "/deleteStudentHomeworkPermanently",
   authMiddleware,
   checkPermission("manage_fees"),
-  resolveEntity,
   deleteStudentHomeworkPermanently,
 );
+
+// router.get(
+//   "/getTeacherHomeworks",
+//   authMiddleware,
+//   checkPermission("manage_fees"),
+//   // ,
+//   getTeacherHomeworks
+// );
+
+router.get(
+  "/getExamTypes",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  getExamTypes
+);
+
+router.put(
+  "/updateExamType",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  updateExamType
+);
+
+router.delete(
+  "/deleteExamType",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  deleteExamType
+);
+
+router.post(
+  "/createExamType",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  createExamType
+);
+
+router.post(
+  "/createExam",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  createExam
+);
+
+router.get(
+  "/getExams",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  getExams
+);
+
+router.put(
+  "/updateExam",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  updateExam
+);
+
+router.delete(
+  "/deleteExam",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  deleteExam
+);
+
+router.post(
+  "/createExamTimetable",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  createExamTimetable
+);
+
+router.get(
+  "/getExamTimetable",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  getExamTimetable
+);
+
+router.put(
+  "/updateExamTimetable",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  updateExamTimetable
+);
+
+router.delete(
+  "/deleteExamTimetable",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  deleteExamTimetable
+);
+
+router.post(
+  "/createExamMarks",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  createExamMarks
+);
+
+router.get(
+  "/getExamMarks",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  getExamMarks
+);
+
+router.put(
+  "/updateExamMarks",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  updateExamMarks
+);
+
+router.delete(
+  "/deleteExamMarks",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  deleteExamMarks
+);
+
+
+
+
+
 
 
 

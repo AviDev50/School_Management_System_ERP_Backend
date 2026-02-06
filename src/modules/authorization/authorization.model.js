@@ -78,6 +78,48 @@ export async function updateLastLogin(userId, connection = null) {
 //   }
 // }
 
+// authModel.js mein add karo
+
+export async function getStudentByUserId(user_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT student_id, class_id, section_id 
+     FROM students 
+     WHERE user_id = ? AND school_id = ? AND status = 1`,
+    [user_id, school_id]
+  );
+  return rows[0] || null;
+}
+
+export async function getTeacherByUserId(user_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT teacher_id 
+     FROM teachers 
+     WHERE user_id = ? AND school_id = ? AND status = 1`,
+    [user_id, school_id]
+  );
+  return rows[0] || null;
+}
+
+export async function getAccountantByUserId(user_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT accountant_id 
+     FROM accountants 
+     WHERE user_id = ? AND school_id = ? AND status = 1`,
+    [user_id, school_id]
+  );
+  return rows[0] || null;
+}
+
+export async function getSchoolAdminByUserId(user_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT admin_id 
+     FROM school_admins 
+     WHERE user_id = ? AND school_id = ? AND status = 1`,
+    [user_id, school_id]
+  );
+  return rows[0] || null;
+}
+
 // Check if email exists (for registration validation)
 export async function checkEmailExists(user_email, connection = null) {
   const conn = connection || await db.getConnection();

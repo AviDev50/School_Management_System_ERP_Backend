@@ -4,7 +4,7 @@ import superAdmin from "../modules/superadmin/superadmin.routes.js"
 import student from "../modules/student/student.routes.js"
 import teacher from "../modules/teacher/teacher.routes.js"
 import accountant from "../modules/accountant/accountant.routes.js"
-import { authMiddleware,checkRole } from "../middlewares/auth.middleware.js";
+import {authMiddleware} from "../middlewares/auth.middleware.js";
 const router = Router();
 
 //Direct module routes

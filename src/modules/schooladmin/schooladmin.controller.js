@@ -1810,6 +1810,7 @@ export async function getStudentFees(req, res) {
   try {
      const school_id = req.user.school_id;; // this we get From JWT
     const {academic_year,student_id} = req.query;
+    console.log(req.query)
     
     if (!student_id) {
       return res.status(403).json({
@@ -2066,15 +2067,6 @@ export async function createTeacherHomework(req, res) {
   }
 }
 
-export async function getAllTeacherHomework(req, res) {
-  try {
-    const data = await schoolAdminService.getTeacherHomeworks(req);
-    res.json({ success: true, data });
-  } catch (err) {
-    res.status(400).json({ success: false, message: err.message });
-  }
-}
-
 export async function updateTeacherHomework(req, res) {
   try {
     const result = await schoolAdminService.updateHomework(req);
@@ -2142,7 +2134,413 @@ export async function deleteStudentHomeworkPermanently(req, res) {
   });
 }
 
+export async function getTeacherHomeworkByTeacherId(req, res) {
+  const { teacher_id, school_id } = req.user;
+
+  const data =
+    await schoolAdminService.getTeacherHomeworksService({
+      teacher_id, ///comes from relove auth
+      school_id
+    });
+
+  return res.json({
+    success: true,
+    data
+  });
+}
+
+export async function createExamType(req, res) {
+  try {
+    const { school_id } = req.user;
+    const {
+      type_name,
+      description,
+      weightage_percentage,
+      display_order,
+      status
+    } = req.body;
+
+    const data = await schoolAdminService.createExamTypeService({
+      school_id,
+      type_name,
+      description,
+      weightage_percentage,
+      display_order,
+      status
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Exam type created successfully",
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function getExamTypes(req, res) {
+  try {
+    const { school_id } = req.user;
+
+    const data = await schoolAdminService.getExamTypesService({
+      school_id
+    });
+
+    res.json({
+      success: true,
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function updateExamType(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { exam_type_id } = req.params;
+
+    const data = await schoolAdminService.updateExamTypeService({
+      school_id,
+      exam_type_id,
+      ...req.body
+    });
+
+    res.json({
+      success: true,
+      message: "Exam type updated successfully",
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
 
 
+export async function deleteExamType(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { exam_type_id } = req.body;
 
+    await schoolAdminService.deleteExamTypeService({
+      school_id,
+      exam_type_id
+    });
 
+    res.json({
+      success: true,
+      message: "Exam type deleted successfully"
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function createExam(req, res) {
+  try {
+    const { school_id } = req.user;
+
+    const data = await schoolAdminService.createExamService({
+      school_id,
+      ...req.body
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Exam created successfully",
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function getExams(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { academic_year, exam_type_id, status } = req.query;
+
+    const data = await schoolAdminService.getExamsService({
+      school_id,
+      academic_year,
+      exam_type_id,
+      status
+    });
+
+    res.json({
+      success: true,
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function updateExam(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { exam_id } = req.params;
+
+    const data = await schoolAdminService.updateExamService({
+      school_id,
+      exam_id,
+      ...req.body
+    });
+
+    res.json({
+      success: true,
+      message: "Exam updated successfully",
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function deleteExam(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { exam_id } = req.body;
+
+    await schoolAdminService.deleteExamService({
+      school_id,
+      exam_id
+    });
+
+    res.json({
+      success: true,
+      message: "Exam deleted successfully"
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function createExamTimetable(req, res) {
+  try {
+    const { school_id } = req.user;
+
+    const data = await schoolAdminService.createExamTimetableService({
+      school_id,
+      ...req.body
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Exam timetable created successfully",
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function getExamTimetable(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { exam_id, class_id, section_id } = req.query;
+
+    const data = await schoolAdminService.getExamTimetableService({
+      school_id,
+      exam_id,
+      class_id,
+      section_id
+    });
+
+    res.json({
+      success: true,
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function updateExamTimetable(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { timetable_id } = req.params;
+
+    const data = await schoolAdminService.updateExamTimetableService({
+      school_id,
+      timetable_id,
+      ...req.body
+    });
+
+    res.json({
+      success: true,
+      message: "Exam timetable updated successfully",
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function deleteExamTimetable(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { timetable_id } = req.body;
+
+    await schoolAdminService.deleteExamTimetableService({
+      school_id,
+      timetable_id
+    });
+
+    res.json({
+      success: true,
+      message: "Exam timetable deleted successfully"
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function createExamMarks(req, res) {
+  try {
+    const { school_id, user_id } = req.user;
+
+    const data = await schoolAdminService.createExamMarksService({
+      school_id,
+      entered_by: user_id,
+      ...req.body
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Marks entered successfully",
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function getExamMarks(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { exam_id, timetable_id, student_id, class_id, section_id } = req.query;
+
+    const data = await schoolAdminService.getExamMarksService({
+      school_id,
+      exam_id,
+      timetable_id,
+      student_id,
+      class_id,
+      section_id
+    });
+
+    res.json({
+      success: true,
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function updateExamMarks(req, res) {
+  try {
+    const { school_id, user_id } = req.user;
+    const { mark_id } = req.params;
+
+    const data = await schoolAdminService.updateExamMarksService({
+      school_id,
+      mark_id,
+      entered_by: user_id,
+      ...req.body
+    });
+
+    res.json({
+      success: true,
+      message: "Marks updated successfully",
+      data
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
+
+export async function deleteExamMarks(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { mark_id } = req.body;
+
+    await schoolAdminService.deleteExamMarksService({
+      school_id,
+      mark_id
+    });
+
+    res.json({
+      success: true,
+      message: "Marks deleted successfully"
+    });
+
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message
+    });
+  }
+}
