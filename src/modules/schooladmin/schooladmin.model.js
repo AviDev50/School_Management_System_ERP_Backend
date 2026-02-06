@@ -2180,7 +2180,7 @@ export async function findAvailableFeesForClass(school_id, class_id, academic_ye
 }
 
 //Here we Get student basic info
-export async function getStudentInfo(student_id) {
+export async function getStudentInfo(student_id,school_id) {
   const query = `
     SELECT 
       s.student_id,
@@ -2194,10 +2194,10 @@ export async function getStudentInfo(student_id) {
     JOIN users u ON s.user_id = u.user_id
     JOIN classes c ON s.class_id = c.class_id
     JOIN sections sec ON s.section_id = sec.section_id
-    WHERE s.student_id = ? AND s.deleted_at IS NULL
+    WHERE s.student_id = ? AND s.school_id = ? AND s.deleted_at IS NULL
   `;
   
-  const [rows] = await db.query(query, [student_id]);
+  const [rows] = await db.query(query, [student_id,school_id]);
   return rows[0] || null;
 }
 
@@ -2897,5 +2897,422 @@ export async function getTeacherHomeworks(
   return rows;
 }
 
+export async function checkExamTypeExists(school_id, type_name) {
+  const [rows] = await db.query(
+    `SELECT exam_type_id 
+     FROM exam_types 
+     WHERE school_id = ? AND type_name = ?`,
+    [school_id, type_name]
+  );
 
+  return rows.length > 0;
+}
 
+export async function createExamType(data) {
+  const {
+    school_id,
+    type_name,
+    description,
+    weightage_percentage,
+    display_order,
+    status
+  } = data;
+
+  const [result] = await db.query(
+    `INSERT INTO exam_types
+     (school_id, type_name, description, weightage_percentage, display_order, status)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [
+      school_id,
+      type_name,
+      description || null,
+      weightage_percentage || null,
+      display_order || 0,
+      status ?? 1
+    ]
+  );
+
+  return { exam_type_id: result.insertId };
+}
+
+export async function getExamTypesBySchool(school_id) {
+  const [rows] = await db.query(
+    `SELECT exam_type_id, type_name, description,
+            weightage_percentage, display_order, status
+     FROM exam_types
+     WHERE school_id = ?
+     ORDER BY display_order ASC`,
+    [school_id]
+  );
+
+  return rows;
+}
+
+export async function getExamTypeById(exam_type_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT exam_type_id
+     FROM exam_types
+     WHERE exam_type_id = ? AND school_id = ?`,
+    [exam_type_id, school_id]
+  );
+
+  return rows[0];
+}
+
+export async function updateExamType({ school_id, exam_type_id, updateData }) {
+
+  const fields = [];
+  const values = [];
+
+  for (const key in updateData) {
+    fields.push(`${key} = ?`);
+    values.push(updateData[key]);
+  }
+
+  values.push(school_id, exam_type_id);
+
+  const [result] = await db.query(
+    `UPDATE exam_types 
+     SET ${fields.join(", ")}
+     WHERE school_id = ? AND exam_type_id = ?`,
+    values
+  );
+
+  if (result.affectedRows === 0) {
+    throw new Error("Exam type not found or no permission");
+  }
+
+  return result;
+}
+
+export async function deleteExamType(exam_type_id, school_id) {
+  await db.query(
+    `update exam_types set status = 0 , deleted_at = NOW()
+     WHERE exam_type_id = ? AND school_id = ?`,
+    [exam_type_id, school_id]
+  );
+
+  return true;
+}
+
+export async function createExam(data) {
+  const [result] = await db.query(
+    `INSERT INTO exams
+     (school_id, exam_type_id, exam_name, academic_year, start_date, end_date, result_date)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      data.school_id,
+      data.exam_type_id,
+      data.exam_name,
+      data.academic_year,
+      data.start_date,
+      data.end_date,
+      data.result_date
+    ]
+  );
+
+  return { exam_id: result.insertId };
+}
+
+export async function getExams(filters) {
+  let sql = `
+    SELECT e.*, et.type_name
+    FROM exams e
+    JOIN exam_types et ON et.exam_type_id = e.exam_type_id
+    WHERE e.school_id = ?
+  `;
+  const params = [filters.school_id];
+
+  if (filters.academic_year) {
+    sql += " AND e.academic_year = ?";
+    params.push(filters.academic_year);
+  }
+
+  if (filters.exam_type_id) {
+    sql += " AND e.exam_type_id = ?";
+    params.push(filters.exam_type_id);
+  }
+
+  if (filters.status) {
+    sql += " AND e.status = ?";
+    params.push(filters.status);
+  }
+
+  return (await db.query(sql, params))[0];
+}
+
+export async function updateExam({ school_id, exam_id, updateData }) {
+  const fields = [];
+  const values = [];
+
+  for (const key in updateData) {
+    fields.push(`${key} = ?`);
+    values.push(updateData[key]);
+  }
+
+  values.push(school_id, exam_id);
+
+  const [result] = await db.query(
+    `UPDATE exams SET ${fields.join(", ")}
+     WHERE school_id = ? AND exam_id = ?`,
+    values
+  );
+
+  if (result.affectedRows === 0) {
+    throw new Error("Exam not found");
+  }
+
+  return true;
+}
+
+export async function deleteExam({ school_id, exam_id }) {
+  const [result] = await db.query(
+    `UPDATE exams
+     SET status = 'cancelled'
+     WHERE school_id = ? AND exam_id = ?`,
+    [school_id, exam_id]
+  );
+
+  if (result.affectedRows === 0) {
+    throw new Error("Exam not found");
+  }
+
+  return true;
+}
+
+export async function createExamTimetable(data) {
+  const [result] = await db.query(
+    `INSERT INTO exam_timetable
+     (school_id, exam_id, class_id, section_id, subject_id, exam_date, start_time, end_time,
+      room_no, max_marks, min_passing_marks, instructions)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      data.school_id,
+      data.exam_id,
+      data.class_id,
+      data.section_id,
+      data.subject_id,
+      data.exam_date,
+      data.start_time,
+      data.end_time,
+      data.room_no,
+      data.max_marks,
+      data.min_passing_marks,
+      data.instructions
+    ]
+  );
+
+  return { timetable_id: result.insertId };
+}
+
+export async function checkTimetableExists({school_id, exam_id, class_id, section_id, subject_id }) {
+  const [rows] = await db.query(
+    `SELECT 1 FROM exam_timetable
+     WHERE school_id=? AND exam_id=? AND class_id=? AND section_id=? AND subject_id=?
+     LIMIT 1`,
+    [school_id, exam_id, class_id, section_id, subject_id]
+  );
+  return rows.length > 0;
+}
+
+export async function checkTimeOverlap({
+  school_id,
+  exam_id,
+  class_id,
+  section_id,
+  exam_date,
+  start_time,
+  end_time
+}) {
+  const [rows] = await db.query(
+    `SELECT 1 FROM exam_timetable
+     WHERE school_id=? AND exam_id=? AND class_id=? AND section_id=?
+       AND exam_date=? AND status = 1
+       AND (start_time < ? AND end_time > ?)
+     LIMIT 1`,
+    [school_id, exam_id, class_id, section_id, exam_date, end_time, start_time]
+  );
+  return rows.length > 0;
+}
+
+export async function getExamTimetable({ school_id, exam_id, class_id, section_id }) {
+  let sql = `
+    SELECT et.*, s.subject_name
+    FROM exam_timetable et
+    JOIN subjects s ON s.subject_id = et.subject_id
+    JOIN exams e ON e.exam_id = et.exam_id
+    WHERE e.school_id = ?
+  `;
+  const params = [school_id];
+
+  if (exam_id) {
+    sql += " AND et.exam_id = ?";
+    params.push(exam_id);
+  }
+  if (class_id) {
+    sql += " AND et.class_id = ?";
+    params.push(class_id);
+  }
+  if (section_id) {
+    sql += " AND et.section_id = ?";
+    params.push(section_id);
+  }
+
+  return (await db.query(sql, params))[0];
+}
+
+export async function updateExamTimetable({ school_id, timetable_id, updateData }) {
+  const fields = [];
+  const values = [];
+
+  for (const key in updateData) {
+    fields.push(`${key} = ?`);
+    values.push(updateData[key]);
+  }
+
+  values.push(school_id, timetable_id);
+
+  const [result] = await db.query(
+    `UPDATE exam_timetable et
+     JOIN exams e ON e.exam_id = et.exam_id
+     SET ${fields.join(", ")}
+     WHERE e.school_id = ? AND et.timetable_id = ?`,
+    values
+  );
+
+  if (result.affectedRows === 0) {
+    throw new Error("Timetable not found");
+  }
+
+  return true;
+}
+
+export async function deleteExamTimetable({ school_id, timetable_id }) {
+  const [result] = await db.query(
+    `UPDATE exam_timetable 
+     SET status = 0, deleted_at = NOW()
+     WHERE school_id = ? 
+       AND timetable_id = ? 
+       AND status = 1`,
+    [school_id, timetable_id]
+  );
+
+  if (result.affectedRows === 0) {
+    throw new Error("Timetable not found or already deleted");
+  }
+
+  return true;
+}
+
+export async function createExamMarks(data) {
+  const [result] = await db.query(
+    `INSERT INTO exam_marks
+     (school_id, timetable_id, student_id, marks_obtained, is_absent, remarks, entered_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+    [
+      data.school_id,
+      data.timetable_id,
+      data.student_id,
+      data.marks_obtained,
+      data.is_absent,
+      data.remarks,
+      data.entered_by
+    ]
+  );
+
+  return { mark_id: result.insertId };
+}
+
+export async function checkExamMarkExists({school_id, timetable_id, student_id }) {
+  const [rows] = await db.query(
+    `SELECT 1 FROM exam_marks
+     WHERE school_id=? AND timetable_id=? AND student_id=?
+     LIMIT 1`,
+    [school_id, timetable_id, student_id]
+  );
+  return rows.length > 0;
+}
+
+export async function getExamMarks({
+  school_id,
+  exam_id,
+  timetable_id,
+  student_id,
+  class_id,
+  section_id
+}) {
+  let sql = `
+    SELECT em.*, s.student_name, sub.subject_name
+    FROM exam_marks em
+    JOIN exam_timetable et ON et.timetable_id = em.timetable_id
+    JOIN exams e ON e.exam_id = et.exam_id
+    JOIN students s ON s.student_id = em.student_id
+    JOIN subjects sub ON sub.subject_id = et.subject_id
+    WHERE e.school_id = ?
+  `;
+  const params = [school_id];
+
+  if (exam_id) {
+    sql += " AND et.exam_id = ?";
+    params.push(exam_id);
+  }
+  if (timetable_id) {
+    sql += " AND em.timetable_id = ?";
+    params.push(timetable_id);
+  }
+  if (student_id) {
+    sql += " AND em.student_id = ?";
+    params.push(student_id);
+  }
+  if (class_id) {
+    sql += " AND et.class_id = ?";
+    params.push(class_id);
+  }
+  if (section_id) {
+    sql += " AND et.section_id = ?";
+    params.push(section_id);
+  }
+
+  return (await db.query(sql, params))[0];
+}
+
+export async function updateExamMarks({ school_id, mark_id, updateData }) {
+  const fields = [];
+  const values = [];
+
+  for (const key in updateData) {
+    fields.push(`${key} = ?`);
+    values.push(updateData[key]);
+  }
+
+  values.push(school_id, mark_id);
+
+  const [result] = await db.query(
+    `UPDATE exam_marks em
+     JOIN exam_timetable et ON et.timetable_id = em.timetable_id
+     JOIN exams e ON e.exam_id = et.exam_id
+     SET ${fields.join(", ")}
+     WHERE e.school_id = ? AND em.mark_id = ?`,
+    values
+  );
+
+  if (result.affectedRows === 0) {
+    throw new Error("Marks not found");
+  }
+
+  return true;
+}
+
+export async function deleteExamMarks({ school_id, mark_id }) {
+  const [result] = await db.query(
+    `update exam_marks set status = 0, deleted_at = NOW()
+     WHERE school_id = ? AND mark_id = ? AND status = 1`,
+    [school_id,mark_id]
+  );
+
+  if (result.affectedRows === 0) {
+    throw new Error("Marks not found");
+  }
+
+  return true;
+}
