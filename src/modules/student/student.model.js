@@ -1,27 +1,35 @@
 import db from "../../config/db.js";
 
-export async function getStudentById(student_id) {
-  const [rows] = await db.query(
-    `SELECT 
-        s.student_id,
-        s.school_id,
-        s.admission_no,
-        s.gender,
-        s.class_id,
-        s.section_id,
-        s.student_photo,
-        s.aadhar_card,
-        s.father_photo,
-        s.mother_photo,
-        u.name,
-        u.user_email
-     FROM students s
-     JOIN users u ON u.user_id = s.user_id
-     WHERE s.student_id = ?`,
-    [student_id]
-  );
+export async function getStudentById(
+  student_id,
+  school_id,
+  class_id,
+  section_id
+) {
+  const connection = await db.getConnection();
 
-  return rows[0];
+  const query = `
+    SELECT 
+      s.*,
+      u.name,
+      u.user_email
+    FROM students s
+    JOIN users u ON u.user_id = s.user_id
+    WHERE 
+        s.student_id = ?
+        AND s.school_id = ?
+        AND s.class_id = ?
+        AND s.section_id = ?
+  `;
+
+  const [result] = await connection.query(query, [
+    student_id,
+    school_id,
+    class_id,
+    section_id,
+  ]);
+
+  return result;
 }
 
 

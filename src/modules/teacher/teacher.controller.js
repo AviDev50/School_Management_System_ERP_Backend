@@ -70,3 +70,33 @@ export async function getMyNotifications(req, res) {
     });
   }
 }
+
+export async function getTeacherByIdTeacherSide(req, res) {
+  try {
+    const teacher_id = req.user.teacher_id;
+    const school_id = req.user.school_id;
+
+    const data = await teacherService.getTeacherByIdService(
+      teacher_id,
+      school_id,
+      req,
+    );
+
+    if (!data) {
+      return res.status(404).json({
+        success: false,
+        message: "Teacher not found",
+      });
+    }
+
+    return res.json({
+      success: true,
+      data,
+    });
+  } catch (err) {
+    return res.status(400).json({
+      success: false,
+      message: err.message,
+    });
+  }
+}

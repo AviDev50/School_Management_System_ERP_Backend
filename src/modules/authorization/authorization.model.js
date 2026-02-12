@@ -78,8 +78,6 @@ export async function updateLastLogin(userId, connection = null) {
 //   }
 // }
 
-// authModel.js mein add karo
-
 export async function getStudentByUserId(user_id, school_id) {
   const [rows] = await db.query(
     `SELECT student_id, class_id, section_id 
@@ -120,7 +118,7 @@ export async function getSchoolAdminByUserId(user_id, school_id) {
   return rows[0] || null;
 }
 
-// Check if email exists (for registration validation)
+//here we Check if email exists (for registration validation)
 export async function checkEmailExists(user_email, connection = null) {
   const conn = connection || await db.getConnection();
   try {

@@ -31,7 +31,7 @@
 
 // export default router;
 import express from "express";
-import { createSchoolWithAdmin} from "./superadmin.controller.js";
+import {createSchoolWithAdmin,getSchoolAdminProfile} from "./superadmin.controller.js";
 import { verifyToken} from "../authorization/authorization.controller.js";
 
 const router = express.Router();
@@ -41,6 +41,13 @@ router.post(
   // verifyToken,
  // allowRoles("super_admin"),
   createSchoolWithAdmin
+);
+
+router.post(
+  "/getSchoolAdminProfile",
+  // verifyToken,
+ // allowRoles("super_admin"),
+  getSchoolAdminProfile
 );
 
 

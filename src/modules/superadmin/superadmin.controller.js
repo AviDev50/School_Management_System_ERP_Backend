@@ -121,3 +121,24 @@ export async function createSchoolWithAdmin(req, res) {
   }
 }
 
+export async function getSchoolAdminProfile(req, res) {
+  try {
+    const userId = req.user.user_id;      // from JWT
+    const schoolId = req.user.school_id;  // from JWT
+
+    const result = await superAdminService.getSchoolAdminProfileService(
+      userId,
+      schoolId
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
