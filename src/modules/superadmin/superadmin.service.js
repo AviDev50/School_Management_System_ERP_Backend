@@ -94,3 +94,20 @@ export async function login(email, password) {
 
   return { token, user: { user_id: superAdmin.super_admin_id, role: "SUPER_ADMIN" } };
 }
+
+export async function getSchoolAdminProfileService(userId, schoolId) {
+  if (!userId || !schoolId) {
+    throw new Error("Unauthorized access");
+  }
+
+  const profile = await superAdminModel.getSchoolAdminProfile(
+    userId,
+    schoolId
+  );
+
+  if (!profile) {
+    throw new Error("School Admin not found");
+  }
+
+  return profile;
+}

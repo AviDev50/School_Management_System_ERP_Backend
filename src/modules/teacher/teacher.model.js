@@ -2,25 +2,21 @@
 import bcrypt from 'bcrypt';
 import db from "../../config/db.js";
 
-// Get teacher by ID
-export async function getTeacherById(teacherId, schoolId, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function getTeacherById(teacher_id, school_id) {
+  const connection = await db.getConnection();
+  const query = `
+    SELECT 
+      t.*,
+      u.name,
+      u.user_email
+    FROM teachers t
+    JOIN users u ON u.user_id = t.user_id
+    WHERE t.teacher_id = ? AND t.school_id = ?
+  `;
 
-  try {
-    const [teachers] = await conn.query(
-      `SELECT 
-        t.teacher_id, t.user_id, t.qualification, t.experience_years, t.joining_date,
-        u.name, u.user_email
-      FROM teachers t
-      JOIN users u ON t.user_id = u.user_id
-      WHERE t.teacher_id = ? AND t.school_id = ?`,
-      [teacherId, schoolId]
-    );
+  const [result] = await connection.query(query, [teacher_id, school_id]);
 
-    return teachers[0] || null;
-  } finally {
-    if (!connection) conn.release();
-  }
+  return result;
 }
 
 export async function updateTeacher(teacher_id, school_id, data) {

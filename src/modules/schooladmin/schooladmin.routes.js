@@ -67,6 +67,7 @@ import {
   createFee,
   getAllFees,
   getFeeById,
+  collectFeePayment,
   deleteFee,
   getStudentFees,
   getStudentFeesForManualPayment,
@@ -95,7 +96,8 @@ import {
   createExamMarks,
   getExamMarks,
   updateExamMarks,
-  deleteExamMarks
+  deleteExamMarks,
+  getSchoolAdminProfile,
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { studentUpload } from "../../middlewares/student.multer.js";
@@ -113,6 +115,7 @@ const router = express.Router();
 //   studentUpload,
 //   registerStudent
 // );
+
 router.post(
   "/registerStudent",
   authMiddleware,
@@ -161,23 +164,23 @@ router.get(
 );
 
 router.get(
-  "/getStudentById/:student_id",
+  "/getStudentById",
   authMiddleware,
   checkPermission("view_students"),
   getStudentById,
 );
 
 router.get(
-  "/getTeacherById/:teacher_id",
+  "/getTeacherById",
   authMiddleware,
-  checkPermission("view_students"),
+  checkPermission("view_teachers"),
   getTeacherById,
 );
 
 router.get(
-  "/getAccountantById/:accountant_id",
+  "/getAccountantById",
   authMiddleware,
-  checkPermission("view_students"),
+  checkPermission("view_accountants"),
   getAccountantById,
 );
 
@@ -621,12 +624,18 @@ router.delete(
   deleteFee,
 );
 
-//pending not added in server working on it, payment history also added in this , will add in student dashboard
 router.get(
   "/getStudentFees",
   authMiddleware,
   checkPermission("manage_fees"),
   getStudentFees,
+);
+
+router.post(
+  "/collectFeePayment",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  collectFeePayment,
 );
 
 router.get(
@@ -649,7 +658,6 @@ router.post(
   checkPermission("manage_fees"),
   discontinueFee,
 );
-
 
 router.post(
   "/createTeacherHomework",
@@ -683,11 +691,11 @@ router.delete(
   deleteTeacherHomework,
 );
 
-//for student side
+//for student side only
 router.post(
   "/submitHomework",
   authMiddleware,
-  checkPermission("view_hw_from_student"),
+  checkPermission("submit_homework"),
   homeworkUpload.fields([
   { name: "attachments", maxCount: 5 }
 ]),
@@ -827,6 +835,13 @@ router.delete(
   authMiddleware,
   checkPermission("manage_fees"),
   deleteExamMarks
+);
+
+router.get(
+  "/getSchoolAdminProfile",
+  authMiddleware,
+  checkPermission("view_school_profile"),
+  getSchoolAdminProfile
 );
 
 
