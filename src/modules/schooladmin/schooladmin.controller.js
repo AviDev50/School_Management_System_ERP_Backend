@@ -1,4 +1,5 @@
 import * as schoolAdminService from "./schooladmin.service.js";
+import { validationResult, body, param, query } from 'express-validator';
 
 export async function registerTeacher(req, res) {
   try {
@@ -175,13 +176,11 @@ export async function getTotalAccountantsListBySchoolId(req, res) {
 export async function addNewClass(req, res) {
   try {
     const result = await schoolAdminService.addNewClassService(req.body);
-    return res
-      .status(201)
-      .json({
-        success: true,
-        message: "Class added successfully",
-        data: [result],
-      });
+    return res.status(201).json({
+      success: true,
+      message: "Class added successfully",
+      data: [result],
+    });
   } catch (error) {
     return res.status(400).json({ success: false, message: error.message });
   }
@@ -1955,7 +1954,7 @@ export async function collectFeePayment(req, res) {
 
     const {
       student_id,
-      installment_ids, // 🔥 ONLY this is required for fee identity
+      installment_ids, //  ONLY this is required for fee identity
       payment_mode,
       transaction_ref,
       payment_gateway,
@@ -2725,12 +2724,11 @@ export async function deleteExamMarks(req, res) {
 
 export async function getSchoolAdminProfile(req, res) {
   try {
-    const schoolId = req.user.school_id;  
-    console.log(schoolId)
+    const schoolId = req.user.school_id;
+    console.log(schoolId);
 
-    const result = await schoolAdminService.getSchoolAdminProfileService(
-      schoolId
-    );
+    const result =
+      await schoolAdminService.getSchoolAdminProfileService(schoolId);
 
     return res.status(200).json({
       success: true,
@@ -2746,20 +2744,876 @@ export async function getSchoolAdminProfile(req, res) {
 
 export async function getStudentDetailsById(req, res) {
   try {
-    const result = await schoolAdminService.getStudentByIdService(req.query, req);
+    const result = await schoolAdminService.getStudentByIdService(
+      req.query,
+      req,
+    );
 
     return res.status(200).json({
       success: true,
       message: "Student details get successfully",
-      data: result
+      data: result,
     });
-    
   } catch (error) {
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
 
+///////////////////in-app notifications//////////////////////////// 
 
+// ===================================================================
+// VALIDATION RULES
+// ===================================================================
+
+const createNotificationValidation = [
+  body('title')
+    .trim()
+    .notEmpty()
+    .withMessage('Title is required')
+    .isLength({ max: 200 })
+    .withMessage('Title must not exceed 200 characters'),
+  
+  body('description')
+    .trim()
+    .notEmpty()
+    .withMessage('Description is required'),
+  
+  body('targets')
+    .isArray({ min: 1 })
+    .withMessage('At least one target is required'),
+  
+  body('targets.*.target_type')
+    .isIn(['individual', 'class_section', 'class', 'role_based', 'school_wide'])
+    .withMessage('Invalid target type'),
+  
+  body('targets.*.target_user_id')
+    .optional()
+    .isInt()
+    .withMessage('Target user ID must be an integer'),
+  
+  body('targets.*.class_id')
+    .optional()
+    .isInt()
+    .withMessage('Class ID must be an integer'),
+  
+  body('targets.*.section_id')
+    .optional()
+    .isInt()
+    .withMessage('Section ID must be an integer'),
+  
+  body('targets.*.role')
+    .optional()
+    .isIn(['school_admin', 'teacher', 'student', 'accountant', 'parent'])
+    .withMessage('Invalid role'),
+];
+
+const updateNotificationValidation = [
+  param('id')
+    .isInt()
+    .withMessage('Notification ID must be an integer'),
+  
+  body('title')
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage('Title cannot be empty')
+    .isLength({ max: 200 })
+    .withMessage('Title must not exceed 200 characters'),
+  
+  body('description')
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage('Description cannot be empty'),
+  
+  body('status')
+    .optional()
+    .isInt({ min: 0, max: 1 })
+    .withMessage('Status must be 0 or 1'),
+];
+
+const deleteNotificationValidation = [
+  body('notification_ids')
+    .optional()
+    .isArray({ min: 1 })
+    .withMessage('notification_ids must be a non-empty array'),
+  
+  body('notification_ids.*')
+    .optional()
+    .isInt()
+    .withMessage('Each notification_id must be an integer'),
+  
+  body('is_all')
+    .isInt({ min: 0, max: 1 })
+    .withMessage('is_all must be 0 or 1'),
+];
+
+const idParamValidation = [
+  param('id')
+    .isInt()
+    .withMessage('Notification ID must be an integer')
+];
+
+const paginationValidation = [
+  query('page')
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage('Page must be a positive integer'),
+  
+  query('limit')
+    .optional()
+    .isInt({ min: 1, max: 100 })
+    .withMessage('Limit must be between 1 and 100'),
+  
+  query('is_read')
+    .optional()
+    .isIn(['0', '1', 'true', 'false'])
+    .withMessage('is_read must be 0, 1, true, or false'),
+];
+
+export const createNotification = [
+  ...createNotificationValidation,
+  async (req, res) => {
+    try {
+      // Validation check
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const { title, description, targets } = req.body;
+      const school_id = req.user.school_id;
+      const sender_id = req.user.user_id;
+
+      // Validate targets structure
+      for (const target of targets) {
+        const { target_type, target_user_id, class_id, section_id, role } = target;
+        
+        if (target_type === 'individual' && !target_user_id) {
+          return res.status(400).json({
+            success: false,
+            message: 'target_user_id is required for individual target type'
+          });
+        }
+        
+        if (target_type === 'class_section' && (!class_id || !section_id)) {
+          return res.status(400).json({
+            success: false,
+            message: 'class_id and section_id are required for class_section target type'
+          });
+        }
+        
+        if (target_type === 'class' && !class_id) {
+          return res.status(400).json({
+            success: false,
+            message: 'class_id is required for class target type'
+          });
+        }
+        
+        if (target_type === 'role_based' && !role) {
+          return res.status(400).json({
+            success: false,
+            message: 'role is required for role_based target type'
+          });
+        }
+      }
+
+      const result = await schoolAdminService.createNotification({
+        school_id,
+        sender_id,
+        title,
+        description,
+        targets
+      });
+
+      res.status(201).json({
+        success: true,
+        message: 'Notification created successfully',
+        data: result
+      });
+    } catch (error) {
+      console.error('Error in createNotification:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to create notification'
+      });
+    }
+  }
+];
+
+/**
+ * Get all notifications for logged-in user OR single notification by ID
+ * GET /api/notifications/my-notifications
+ * GET /api/notifications/my-notifications?id=123
+ */
+export const getMyNotifications = [
+  ...paginationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const recipient_id = req.user.user_id;
+      const school_id = req.user.school_id;
+      const notification_id = req.query.id ? parseInt(req.query.id) : null;
+
+      // If ID provided, return single notification
+      if (notification_id) {
+        const notification = await schoolAdminService.getNotificationById({
+          notification_id,
+          recipient_id,
+          school_id
+        });
+
+        if (!notification) {
+          return res.status(404).json({
+            success: false,
+            message: 'Notification not found'
+          });
+        }
+
+        return res.status(200).json({
+          success: true,
+          message: 'Notification retrieved successfully',
+          data: notification
+        });
+      }
+
+      // Otherwise return list with unread count
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 20;
+      const is_read = req.query.is_read !== undefined 
+        ? (req.query.is_read === '1' || req.query.is_read === 'true' ? 1 : 0)
+        : undefined;
+
+      const result = await schoolAdminService.getMyNotifications({
+        recipient_id,
+        school_id,
+        page,
+        limit,
+        is_read
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Notifications retrieved successfully',
+        data: {
+          unread_count: result.unread_count,
+          notifications: result.notifications
+        },
+        pagination: result.pagination
+      });
+    } catch (error) {
+      console.error('Error in getMyNotifications:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to retrieve notifications'
+      });
+    }
+  }
+];
+
+export const getUnreadCount = async (req, res) => {
+  try {
+    const recipient_id = req.user.user_id;
+    const school_id = req.user.school_id;
+
+    const count = await schoolAdminService.getUnreadCount({
+      recipient_id,
+      school_id
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Unread count retrieved successfully',
+      data: { unread_count: count }
+    });
+  } catch (error) {
+    console.error('Error in getUnreadCount:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to retrieve unread count'
+    });
+  }
+};
+
+export const getNotificationById = [
+  ...idParamValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const notification_id = parseInt(req.params.id);
+      const recipient_id = req.user.user_id;
+      const school_id = req.user.school_id;
+
+      const notification = await schoolAdminService.getNotificationById({
+        notification_id,
+        recipient_id,
+        school_id
+      });
+
+      if (!notification) {
+        return res.status(404).json({
+          success: false,
+          message: 'Notification not found'
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: 'Notification retrieved successfully',
+        data: notification
+      });
+    } catch (error) {
+      console.error('Error in getNotificationById:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to retrieve notification'
+      });
+    }
+  }
+];
+
+export const markAsRead = [
+  ...idParamValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const notification_id = parseInt(req.params.id);
+      const recipient_id = req.user.user_id;
+
+      const result = await schoolAdminService.markAsRead({
+        notification_id,
+        recipient_id
+      });
+
+      if (!result) {
+        return res.status(404).json({
+          success: false,
+          message: 'Notification not found or already read'
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: 'Notification marked as read'
+      });
+    } catch (error) {
+      console.error('Error in markAsRead:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to mark notification as read'
+      });
+    }
+  }
+];
+
+export const markAllAsRead = async (req, res) => {
+  try {
+    const recipient_id = req.user.user_id;
+    const school_id = req.user.school_id;
+
+    const result = await schoolAdminService.markAllAsRead({
+      recipient_id,
+      school_id
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `${result.affectedRows} notifications marked as read`
+    });
+  } catch (error) {
+    console.error('Error in markAllAsRead:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to mark all notifications as read'
+    });
+  }
+};
+
+export const updateNotification = [
+  ...updateNotificationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const notification_id = parseInt(req.params.id);
+      const school_id = req.user.school_id;
+      const sender_id = req.user.user_id;
+      const { title, description, status } = req.body;
+
+      const result = await schoolAdminService.updateNotification({
+        notification_id,
+        school_id,
+        sender_id,
+        title,
+        description,
+        status
+      });
+
+      if (!result) {
+        return res.status(404).json({
+          success: false,
+          message: 'Notification not found or unauthorized'
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: 'Notification updated successfully'
+      });
+    } catch (error) {
+      console.error('Error in updateNotification:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to update notification'
+      });
+    }
+  }
+];
+
+/**
+ * Soft delete notification(s)
+ * DELETE /api/notifications
+ * Body: { notification_ids: [1,2,3], is_all: 0 } or { is_all: 1 }
+ */
+export const deleteNotification = [
+  ...deleteNotificationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const { notification_ids, is_all } = req.body;
+      const school_id = req.user.school_id;
+      const sender_id = req.user.user_id;
+
+      // Validate: Either is_all=1 OR notification_ids array required
+      if (is_all !== 1 && (!notification_ids || notification_ids.length === 0)) {
+        return res.status(400).json({
+          success: false,
+          message: 'notification_ids array is required when is_all is not 1'
+        });
+      }
+
+      const result = await schoolAdminService.deleteNotification({
+        notification_ids: is_all === 1 ? null : notification_ids,
+        is_all,
+        school_id,
+        sender_id
+      });
+
+      if (result.deletedCount === 0) {
+        return res.status(404).json({
+          success: false,
+          message: 'No notifications found to delete or unauthorized'
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: `${result.deletedCount} notification(s) deleted successfully`,
+        data: { deleted_count: result.deletedCount }
+      });
+    } catch (error) {
+      console.error('Error in deleteNotification:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to delete notification'
+      });
+    }
+  }
+];
+
+export const getNotificationRecipients = [
+  ...idParamValidation,
+  ...paginationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const notification_id = parseInt(req.params.id);
+      const school_id = req.user.school_id;
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 50;
+      const is_read = req.query.is_read !== undefined 
+        ? (req.query.is_read === '1' || req.query.is_read === 'true' ? 1 : 0)
+        : undefined;
+
+      const result = await schoolAdminService.getNotificationRecipients({
+        notification_id,
+        school_id,
+        page,
+        limit,
+        is_read
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Recipients retrieved successfully',
+        data: result.recipients,
+        pagination: result.pagination
+      });
+    } catch (error) {
+      console.error('Error in getNotificationRecipients:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to retrieve recipients'
+      });
+    }
+  }
+];
+
+export const getSentNotifications = [
+  ...paginationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const sender_id = req.user.user_id;
+      const school_id = req.user.school_id;
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 20;
+
+      const result = await schoolAdminService.getSentNotifications({
+        sender_id,
+        school_id,
+        page,
+        limit
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Sent notifications retrieved successfully',
+        data: result.notifications,
+        pagination: result.pagination
+      });
+    } catch (error) {
+      console.error('Error in getSentNotifications:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to retrieve sent notifications'
+      });
+    }
+  }
+];
+
+////////////////////////push-notification/////////////////////////////
+
+// controllers/schoolAdminController.js
+
+// 1. Save Device Token API
+export async function saveDeviceToken(req, res) {
+  const { device_token, device_type } = req.body;
+  const user_id = req.user.user_id;  // Auth se milega
+
+  // Validation
+  if (!device_token) {
+    return res.status(400).json({ success: false, message: 'device_token is required' });
+  }
+  if (!device_type) {
+    return res.status(400).json({ success: false, message: 'device_type is required' });
+  }
+  if (!['android', 'ios', 'web'].includes(device_type)) {
+    return res.status(400).json({ success: false, message: 'device_type must be android, ios, or web' });
+  }
+
+  try {
+    await schoolAdminService.saveDeviceToken(user_id, device_token, device_type);
+    return res.status(200).json({ success: true, message: 'Device token saved successfully' });
+  } catch (error) {
+    console.error('Error saving device token:', error);
+    return res.status(500).json({ success: false, message: 'Failed to save device token' });
+  }
+}
+
+// 2. Subscribe User to Topics API
+export async function subscribeUserToTopics(req, res) {
+  const user_id = req.user.user_id;  // Auth se milega
+
+  try {
+    const topics = await schoolAdminService.subscribeUserToTopics(user_id);
+    return res.status(200).json({ success: true, message: 'User subscribed to topics successfully', topics });
+  } catch (error) {
+    console.error('Error subscribing user to topics:', error);
+    return res.status(500).json({ success: false, message: 'Failed to subscribe user to topics' });
+  }
+}
+
+// // 3. Create Notification with Push API
+// export async function createNotificationWithPush(req, res) {
+//   const { title, description, targets } = req.body;
+//   const school_id = req.user.school_id;  // Auth se milega
+//   const sender_id = req.user.user_id;     // Auth se milega
+
+//   // Validation
+//   if (!title) {
+//     return res.status(400).json({ success: false, message: 'title is required' });
+//   }
+//   if (!description) {
+//     return res.status(400).json({ success: false, message: 'description is required' });
+//   }
+//   if (!targets || !Array.isArray(targets) || targets.length === 0) {
+//     return res.status(400).json({ success: false, message: 'targets is required and must be a non-empty array' });
+//   }
+
+//   // Validate each target
+//   for (const target of targets) {
+//     if (!target.target_type) {
+//       return res.status(400).json({ success: false, message: 'target_type is required in each target' });
+//     }
+//     if (!['individual', 'class_section', 'class', 'role_based', 'school_wide'].includes(target.target_type)) {
+//       return res.status(400).json({ success: false, message: 'Invalid target_type' });
+//     }
+//     if (target.target_type === 'individual' && !target.target_user_id) {
+//       return res.status(400).json({ success: false, message: 'target_user_id is required for individual target_type' });
+//     }
+//     if (target.target_type === 'class_section' && (!target.class_id || !target.section_id)) {
+//       return res.status(400).json({ success: false, message: 'class_id and section_id are required for class_section target_type' });
+//     }
+//     if (target.target_type === 'class' && !target.class_id) {
+//       return res.status(400).json({ success: false, message: 'class_id is required for class target_type' });
+//     }
+//     if (target.target_type === 'role_based' && !target.role) {
+//       return res.status(400).json({ success: false, message: 'role is required for role_based target_type' });
+//     }
+//   }
+
+//   try {
+//     const notification_id = await schoolAdminService.createNotification(school_id, sender_id, title, description, targets);
+//     return res.status(201).json({ success: true, message: 'Notification created and push sent successfully', notification_id });
+//   } catch (error) {
+//     console.error('Error creating notification with push:', error);
+//     return res.status(500).json({ success: false, message: 'Failed to create notification with push' });
+//   }
+// }
+
+//////////////////////role-permissions////////////////////////////////////////////
+
+// Get all permissions grouped by section
+export async function getAllPermissions(req, res) {
+    try {
+        const permissions = await schoolAdminService.getAllPermissions();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Permissions fetched successfully',
+            data: permissions
+        });
+    } catch (error) {
+        console.error('Get all permissions error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch permissions',
+            error: error.message
+        });
+    }
+};
+
+// Get permissions for a specific role
+export async function getRolePermissions(req, res) {
+    try {
+        const { role } = req.params;
+        const { school_id } = req.user; // ← token se
+        console.log(req.user)
+
+        const validRoles = ['school_admin', 'teacher', 'student', 'accountant'];
+        if (!validRoles.includes(role)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid role. Must be one of: school_admin, teacher, student, accountant'
+            });
+        }
+
+        const permissions = await schoolAdminService.getRolePermissions(role, school_id);
+
+        return res.status(200).json({
+            success: true,
+            message: `Permissions for ${role} fetched successfully`,
+            data: {
+                role: role,
+                permissions: permissions
+            }
+        });
+    } catch (error) {
+        console.error('Get role permissions error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch role permissions',
+            error: error.message
+        });
+    }
+};
+
+// Assign multiple permissions to a role
+export async function assignRolePermissions(req, res) {
+    try {
+        const { role, permission_ids } = req.body;
+        const { school_id } = req.user; // ← token se
+
+        if (!role || !permission_ids) {
+            return res.status(400).json({
+                success: false,
+                message: 'Role and permission_ids are required'
+            });
+        }
+
+        const validRoles = ['school_admin', 'teacher', 'student', 'accountant'];
+        if (!validRoles.includes(role)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid role. Must be one of: school_admin, teacher, student, accountant'
+            });
+        }
+
+        if (!Array.isArray(permission_ids) || permission_ids.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'permission_ids must be a non-empty array'
+            });
+        }
+
+        if (!permission_ids.every(id => Number.isInteger(id) && id > 0)) {
+            return res.status(400).json({
+                success: false,
+                message: 'All permission_ids must be valid positive integers'
+            });
+        }
+
+        const result = await schoolAdminService.assignRolePermissions(role, permission_ids, school_id);
+
+        return res.status(200).json({
+            success: true,
+            message: 'Permissions assigned successfully',
+            data: result
+        });
+    } catch (error) {
+        console.error('Assign role permissions error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to assign permissions',
+            error: error.message
+        });
+    }
+};
+
+// Remove single or multiple permissions from a role
+export async function removeRolePermission(req, res) {
+    try {
+        const { role, permission_ids } = req.body;
+        const { school_id } = req.user; // ← token se
+
+        if (!role || !permission_ids) {
+            return res.status(400).json({
+                success: false,
+                message: 'Role and permission_ids are required'
+            });
+        }
+
+        const validRoles = ['school_admin', 'teacher', 'student', 'accountant'];
+        if (!validRoles.includes(role)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid role. Must be one of: school_admin, teacher, student, accountant'
+            });
+        }
+
+        let permissionIds = Array.isArray(permission_ids) ? permission_ids : [permission_ids];
+
+        if (permissionIds.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'permission_ids cannot be empty'
+            });
+        }
+
+        if (!permissionIds.every(id => Number.isInteger(id) && id > 0)) {
+            return res.status(400).json({
+                success: false,
+                message: 'All permission_ids must be valid positive integers'
+            });
+        }
+
+        const result = await schoolAdminService.removeRolePermissions(role, permissionIds, school_id);
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'No permissions found to remove for this role'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: `${result.affectedRows} permission(s) removed successfully`,
+            data: {
+                role: role,
+                removed_count: result.affectedRows,
+                permission_ids: permissionIds
+            }
+        });
+    } catch (error) {
+        console.error('Remove role permission error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to remove permissions',
+            error: error.message
+        });
+    }
+};

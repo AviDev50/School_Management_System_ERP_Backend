@@ -16,6 +16,13 @@ router.get(
   checkPermission("view_students"),
   getStudentDetailsByIdStudentSide,
 );
+router.get(
+  "/getStudentDetailsByIdStudentSide",
+  authMiddleware,
+  checkPermission("view_students"),
+  getStudentDetailsByIdStudentSide,
+);
+
 
 
 

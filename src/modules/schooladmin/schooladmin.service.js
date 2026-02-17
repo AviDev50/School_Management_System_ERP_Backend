@@ -1,15 +1,18 @@
-import fs from "fs";
 import db from "../../config/db.js";
 import bcrypt from "bcrypt";
 import * as schoolAdminModel from "./schooladmin.model.js";
 import { generateReceiptHTML } from "../helper/receiptTemplate.js";
+import pushNotificationService from "../helper/pushNotificationService.js";
 import {
   getFeeByClassAndFeeHead,
   assignFeeToSingleStudent,
   getFeeInstallmentTemplate,
   createStudentInstallmentsFromTemplate,
 } from "../helper/feeHelper.js";
-import { buildUpdateQuery,deleteOldFileIfReplaced } from "../../utils/updateBuilder.js";
+import {
+  buildUpdateQuery,
+  deleteOldFileIfReplaced,
+} from "../../utils/updateBuilder.js";
 
 // Common function for all
 export async function registerUserService(data, connection) {
@@ -770,8 +773,10 @@ export async function updateStudentService(data) {
       data.password = await bcrypt.hash(data.password, 10);
     }
 
-    const { fields: userFields, values: userValues } =
-      buildUpdateQuery(data, userAllowedFields);
+    const { fields: userFields, values: userValues } = buildUpdateQuery(
+      data,
+      userAllowedFields,
+    );
 
     if (userFields.length > 0) {
       await schoolAdminModel.updateUserByStudentId(
@@ -779,7 +784,7 @@ export async function updateStudentService(data) {
         school_id,
         userFields,
         userValues,
-        connection
+        connection,
       );
     }
 
@@ -802,8 +807,10 @@ export async function updateStudentService(data) {
       "mother_photo",
     ];
 
-    const { fields: studentFields, values: studentValues } =
-      buildUpdateQuery(data, studentAllowedFields);
+    const { fields: studentFields, values: studentValues } = buildUpdateQuery(
+      data,
+      studentAllowedFields,
+    );
 
     if (studentFields.length > 0) {
       await schoolAdminModel.updateStudentById(
@@ -811,7 +818,7 @@ export async function updateStudentService(data) {
         school_id,
         studentFields,
         studentValues,
-        connection
+        connection,
       );
     }
 
@@ -851,8 +858,10 @@ export async function updateTeacherService(teacher_id, data, school_id) {
       data.password = await bcrypt.hash(data.password, 10);
     }
 
-    const { fields: userFields, values: userValues } =
-      buildUpdateQuery(data, userAllowedFields);
+    const { fields: userFields, values: userValues } = buildUpdateQuery(
+      data,
+      userAllowedFields,
+    );
 
     if (userFields.length > 0) {
       await schoolAdminModel.updateUserByTeacherId(
@@ -860,25 +869,27 @@ export async function updateTeacherService(teacher_id, data, school_id) {
         school_id,
         userFields,
         userValues,
-        connection
+        connection,
       );
     }
 
     // ===== TEACHER UPDATE =====
-  const teacherAllowedFields = [
-  "qualification",
-  "experience_years",
-  "joining_date",
-  "mobile_number",
-  "address",
-  "father_name",
-  "mother_name",
-  "teacher_photo",
-  "aadhar_card",
-];
+    const teacherAllowedFields = [
+      "qualification",
+      "experience_years",
+      "joining_date",
+      "mobile_number",
+      "address",
+      "father_name",
+      "mother_name",
+      "teacher_photo",
+      "aadhar_card",
+    ];
 
-    const { fields: teacherFields, values: teacherValues } =
-      buildUpdateQuery(data, teacherAllowedFields);
+    const { fields: teacherFields, values: teacherValues } = buildUpdateQuery(
+      data,
+      teacherAllowedFields,
+    );
 
     if (teacherFields.length > 0) {
       await schoolAdminModel.updateTeacherById(
@@ -886,7 +897,7 @@ export async function updateTeacherService(teacher_id, data, school_id) {
         school_id,
         teacherFields,
         teacherValues,
-        connection
+        connection,
       );
     }
 
@@ -928,8 +939,10 @@ export async function updateAccountantService(
       data.password = await bcrypt.hash(data.password, 10);
     }
 
-    const { fields: userFields, values: userValues } =
-      buildUpdateQuery(data, userAllowedFields);
+    const { fields: userFields, values: userValues } = buildUpdateQuery(
+      data,
+      userAllowedFields,
+    );
 
     if (userFields.length > 0) {
       await schoolAdminModel.updateUserByAccountantId(
@@ -937,22 +950,24 @@ export async function updateAccountantService(
         school_id,
         userFields,
         userValues,
-        connection
+        connection,
       );
     }
 
     // ===== ACCOUNTANT UPDATE =====
     const accountantAllowedFields = [
-"qualification",
-"mobile_number",
-"address",
-"father_name",
-"mother_name",
-"experience_years"
+      "qualification",
+      "mobile_number",
+      "address",
+      "father_name",
+      "mother_name",
+      "experience_years",
     ];
 
-    const { fields: accFields, values: accValues } =
-      buildUpdateQuery(data, accountantAllowedFields);
+    const { fields: accFields, values: accValues } = buildUpdateQuery(
+      data,
+      accountantAllowedFields,
+    );
 
     if (accFields.length > 0) {
       await schoolAdminModel.updateAccountantById(
@@ -960,7 +975,7 @@ export async function updateAccountantService(
         school_id,
         accFields,
         accValues,
-        connection
+        connection,
       );
     }
 
@@ -3821,4 +3836,594 @@ export async function getSchoolAdminProfileService(schoolId) {
   }
 
   return profile;
+}
+
+///////////////////in-app notifications////////////////////////////
+
+// ===================================================================
+// NOTIFICATION SERVICE
+// ===================================================================
+
+/**
+ * Create a new notification with targets and recipients , without push notification
+ */
+// export const createNotification = async ({
+//   school_id,
+//   sender_id,
+//   title,
+//   description,
+//   targets,
+// }) => {
+//   const connection = await db.getConnection();
+
+//   try {
+//     await connection.beginTransaction();
+
+//     // 1. Create notification
+//     const notificationId = await schoolAdminModel.createNotification(
+//       connection,
+//       { school_id, sender_id, title, description },
+//     );
+
+//     // 2. Create targets
+//     await schoolAdminModel.createNotificationTargets(connection, {
+//       notification_id: notificationId,
+//       school_id,
+//       targets,
+//     });
+
+//     // 3. Create recipients based on targets
+//     for (const target of targets) {
+//       const recipientIds = await getRecipientsByTarget(connection, {
+//         school_id,
+//         target,
+//       });
+
+//       if (recipientIds.length > 0) {
+//         await schoolAdminModel.createNotificationRecipients(connection, {
+//           notification_id: notificationId,
+//           school_id,
+//           recipient_ids: recipientIds,
+//         });
+//       }
+//     }
+
+//     await connection.commit();
+
+//     return {
+//       notification_id: notificationId,
+//       recipients_count: await schoolAdminModel.getRecipientsCount(
+//         connection,
+//         notificationId,
+//       ),
+//     };
+//   } catch (error) {
+//     await connection.rollback();
+//     throw error;
+//   } finally {
+//     connection.release();
+//   }
+// };
+
+
+//with push notification
+export const createNotification = async ({
+  school_id,
+  sender_id,
+  title,
+  description,
+  targets,
+}) => {
+  const connection = await db.getConnection();
+
+  try {
+    await connection.beginTransaction();
+
+    // 1. Create notification
+    const notificationId = await schoolAdminModel.createNotification(
+      connection,
+      { school_id, sender_id, title, description },
+    );
+
+    // 2. Create targets
+    await schoolAdminModel.createNotificationTargets(connection, {
+      notification_id: notificationId,
+      school_id,
+      targets,
+    });
+
+    // 3. Create recipients based on targets
+    for (const target of targets) {
+      const recipientIds = await getRecipientsByTarget(connection, {
+        school_id,
+        target,
+      });
+
+      if (recipientIds.length > 0) {
+        await schoolAdminModel.createNotificationRecipients(connection, {
+          notification_id: notificationId,
+          school_id,
+          recipient_ids: recipientIds,
+        });
+      }
+    }
+
+    await connection.commit();
+
+    // 4. PUSH NOTIFICATION BHEJO (transaction ke baad)
+    // Transaction commit hone ke baad push bhejenge taaki DB rollback ho to push na jaye
+    try {
+      await sendPushNotifications(school_id, notificationId, title, description, targets);
+    } catch (pushError) {
+      console.error('Push notification error:', pushError);
+      // Push fail ho to bhi notification create ho gayi hai, so don't throw error
+    }
+
+    return {
+      notification_id: notificationId,
+      recipients_count: await schoolAdminModel.getRecipientsCount(
+        connection,
+        notificationId,
+      ),
+    };
+  } catch (error) {
+    await connection.rollback();
+    throw error;
+  } finally {
+    connection.release();
+  }
+}
+
+/**
+ * Get recipients based on target type
+ */
+export const getRecipientsByTarget = async (
+  connection,
+  { school_id, target },
+) => {
+  const { target_type, target_user_id, class_id, section_id, role } = target;
+
+  switch (target_type) {
+    case "individual":
+      return await schoolAdminModel.getIndividualRecipients(connection, {
+        school_id,
+        user_id: target_user_id,
+      });
+
+    case "class_section":
+      return await schoolAdminModel.getClassSectionRecipients(connection, {
+        school_id,
+        class_id,
+        section_id,
+      });
+
+    case "class":
+      return await schoolAdminModel.getClassRecipients(connection, {
+        school_id,
+        class_id,
+      });
+
+    case "role_based":
+      return await schoolAdminModel.getRoleBasedRecipients(connection, {
+        school_id,
+        role,
+      });
+
+    case "school_wide":
+      return await schoolAdminModel.getSchoolWideRecipients(connection, {
+        school_id,
+      });
+
+    default:
+      return [];
+  }
+};
+
+
+/**
+ * Get notifications for logged-in user with pagination
+ */
+export const getMyNotifications = async ({ recipient_id, school_id, page, limit, is_read }) => {
+  const offset = (page - 1) * limit;
+
+  const notifications = await schoolAdminModel.getMyNotifications({
+    recipient_id,
+    school_id,
+    limit,
+    offset,
+    is_read
+  });
+
+  const totalCount = await schoolAdminModel.getMyNotificationsCount({
+    recipient_id,
+    school_id,
+    is_read
+  });
+
+  const unreadCount = await schoolAdminModel.getUnreadCount({
+    recipient_id,
+    school_id
+  });
+
+  return {
+    unread_count: unreadCount,
+    notifications,
+    pagination: {
+      current_page: page,
+      per_page: limit,
+      total_items: totalCount,
+      total_pages: Math.ceil(totalCount / limit)
+    }
+  };
+};
+
+
+/**
+ * Get unread notification count for user
+ */
+export const getUnreadCount = async ({ recipient_id, school_id }) => {
+  return await schoolAdminModel.getUnreadCount({ recipient_id, school_id });
+};
+
+/**
+ * Get single notification by ID for user
+ */
+export const getNotificationById = async ({
+  notification_id,
+  recipient_id,
+  school_id,
+}) => {
+  return await schoolAdminModel.getNotificationById({
+    notification_id,
+    recipient_id,
+    school_id,
+  });
+};
+
+/**
+ * Mark notification as read
+ */
+export const markAsRead = async ({ notification_id, recipient_id }) => {
+  const result = await schoolAdminModel.markAsRead({
+    notification_id,
+    recipient_id,
+  });
+
+  return result.affectedRows > 0;
+};
+
+/**
+ * Mark all notifications as read for user
+ */
+export const markAllAsRead = async ({ recipient_id, school_id }) => {
+  return await schoolAdminModel.markAllAsRead({ recipient_id, school_id });
+};
+
+/**
+ * Update notification (only if sender)
+ */
+export const updateNotification = async ({
+  notification_id,
+  school_id,
+  sender_id,
+  title,
+  description,
+  status,
+}) => {
+  // Check if user is the sender
+  const notification = await schoolAdminModel.getNotificationBySender({
+    notification_id,
+    school_id,
+    sender_id,
+  });
+
+  if (!notification) {
+    return null;
+  }
+
+  const updateData = {};
+  if (title !== undefined) updateData.title = title;
+  if (description !== undefined) updateData.description = description;
+  if (status !== undefined) updateData.status = status;
+
+  if (Object.keys(updateData).length === 0) {
+    return notification;
+  }
+
+  const result = await schoolAdminModel.updateNotification({
+    notification_id,
+    updateData,
+  });
+
+  return result.affectedRows > 0;
+};
+
+/**
+ * Soft delete notification(s) (only if sender)
+ */
+export const deleteNotification = async ({ notification_ids, is_all, school_id, sender_id }) => {
+  if (is_all === 1) {
+    // Delete all notifications by sender
+    const result = await schoolAdminModel.deleteAllNotificationsBySender({
+      school_id,
+      sender_id
+    });
+    return { deletedCount: result.affectedRows };
+  } else {
+    // Delete specific notifications by IDs
+    let deletedCount = 0;
+    
+    for (const notification_id of notification_ids) {
+      // Check if user is the sender
+      const notification = await schoolAdminModel.getNotificationBySender({
+        notification_id,
+        school_id,
+        sender_id
+      });
+
+      if (notification) {
+        const result = await schoolAdminModel.deleteNotification({ notification_id });
+        if (result.affectedRows > 0) {
+          deletedCount++;
+        }
+      }
+    }
+
+    return { deletedCount };
+  }
+};
+
+/**
+ * Get recipients of a notification (admin view)
+ */
+export const getNotificationRecipients = async ({
+  notification_id,
+  school_id,
+  page,
+  limit,
+  is_read,
+}) => {
+  const offset = (page - 1) * limit;
+
+  const recipients = await schoolAdminModel.getNotificationRecipients({
+    notification_id,
+    school_id,
+    limit,
+    offset,
+    is_read,
+  });
+
+  const totalCount = await schoolAdminModel.getNotificationRecipientsCount({
+    notification_id,
+    school_id,
+    is_read,
+  });
+
+  return {
+    recipients,
+    pagination: {
+      current_page: page,
+      per_page: limit,
+      total_items: totalCount,
+      total_pages: Math.ceil(totalCount / limit),
+    },
+  };
+};
+
+/**
+ * Get sent notifications by sender
+ */
+export const getSentNotifications = async ({
+  sender_id,
+  school_id,
+  page,
+  limit,
+}) => {
+  const offset = (page - 1) * limit;
+
+  const notifications = await schoolAdminModel.getSentNotifications({
+    sender_id,
+    school_id,
+    limit,
+    offset,
+  });
+
+  const totalCount = await schoolAdminModel.getSentNotificationsCount({
+    sender_id,
+    school_id,
+  });
+
+  // Add recipients count for each notification
+  for (const notification of notifications) {
+    notification.recipients_count = await schoolAdminModel.getRecipientsCount(
+      null,
+      notification.notification_id,
+    );
+    notification.read_count = await schoolAdminModel.getReadCount(
+      null,
+      notification.notification_id,
+    );
+  }
+
+  return {
+    notifications,
+    pagination: {
+      current_page: page,
+      per_page: limit,
+      total_items: totalCount,
+      total_pages: Math.ceil(totalCount / limit),
+    },
+  };
+};
+
+
+////////////////////////push-notification/////////////////////////////
+// services/schoolAdminService.js
+
+// 1. Save Device Token
+export async function saveDeviceToken(user_id, device_token, device_type) {
+  return await schoolAdminModel.saveDeviceToken(user_id, device_token, device_type);
+}
+
+// 2. Subscribe User to Topics
+export async function subscribeUserToTopics(user_id) {
+  // Get user details
+  const user = await schoolAdminModel.getUserById(user_id);
+  if (!user) {
+    throw new Error('User not found');
+  }
+
+  const topics = [
+    `school_${user.school_id}`,
+    `school_${user.school_id}_role_${user.role}`
+  ];
+
+  // If student, add class/section topics
+  if (user.role === 'student') {
+    const student = await schoolAdminModel.getStudentByUserId(user_id);
+    if (student && student.class_id && student.section_id) {
+      topics.push(`school_${user.school_id}_class_${student.class_id}`);
+      topics.push(`school_${user.school_id}_class_${student.class_id}_section_${student.section_id}`);
+    }
+  }
+
+  // Subscribe to topics
+  await pushNotificationService.subscribeToTopics(user_id, topics);
+
+  return topics;
+}
+
+// // 3. Create Notification with Push
+// export async function createNotificationWithPush(school_id, sender_id, title, description, targets) {
+//   // Insert notification
+//   const notification_id = await schoolAdminModel.createNotificationWithPush(school_id, sender_id, title, description);
+
+//   // Insert targets
+//   for (const target of targets) {
+//     await schoolAdminModel.createNotificationTarget(
+//       school_id,
+//       notification_id,
+//       target.target_type,
+//       target.target_user_id || null,
+//       target.class_id || null,
+//       target.section_id || null,
+//       target.role || null
+//     );
+//   }
+
+//   // Get recipients based on targets
+//   const recipients = await getRecipientsByTargets(school_id, targets);
+
+//   // Insert recipients
+//   for (const recipient_id of recipients) {
+//     await schoolAdminModel.createNotificationRecipient(school_id, notification_id, recipient_id);
+//   }
+
+//   // Send push notifications
+//   await sendPushNotifications(school_id, notification_id, title, description, targets);
+
+//   return notification_id;
+// }
+
+// Helper: Get recipients by targets
+async function getRecipientsByTargets(school_id, targets) {
+  const recipientSet = new Set();
+
+  for (const target of targets) {
+    let users = [];
+
+    if (target.target_type === 'individual') {
+      users = [target.target_user_id];
+    } else if (target.target_type === 'class_section') {
+      users = await schoolAdminModel.getUsersByClassSection(school_id, target.class_id, target.section_id);
+    } else if (target.target_type === 'class') {
+      users = await schoolAdminModel.getUsersByClass(school_id, target.class_id);
+    } else if (target.target_type === 'role_based') {
+      users = await schoolAdminModel.getUsersByRole(school_id, target.role);
+    } else if (target.target_type === 'school_wide') {
+      users = await schoolAdminModel.getUsersBySchool(school_id);
+    }
+
+    users.forEach(user_id => recipientSet.add(user_id));
+  }
+
+  return Array.from(recipientSet);
+}
+
+// Helper: Send push notifications
+async function sendPushNotifications(school_id, notification_id, title, description, targets) {
+  const notification = { notification_id, title, description };
+
+  for (const target of targets) {
+    if (target.target_type === 'individual') {
+      // Token-based
+      await pushNotificationService.sendToUser(target.target_user_id, notification);
+    } else if (target.target_type === 'class_section') {
+      // Topic-based
+      const topic = `school_${school_id}_class_${target.class_id}_section_${target.section_id}`;
+      await pushNotificationService.sendToTopic(topic, notification);
+    } else if (target.target_type === 'class') {
+      const topic = `school_${school_id}_class_${target.class_id}`;
+      await pushNotificationService.sendToTopic(topic, notification);
+    } else if (target.target_type === 'role_based') {
+      const topic = `school_${school_id}_role_${target.role}`;
+      await pushNotificationService.sendToTopic(topic, notification);
+    } else if (target.target_type === 'school_wide') {
+      const topic = `school_${school_id}`;
+      await pushNotificationService.sendToTopic(topic, notification);
+    }
+  }
+}
+
+//////////////////////role-permissions////////////////////////////////////////////
+// Get all permissions grouped by section
+export async function getAllPermissions() {
+    const permissions = await schoolAdminModel.getAllPermissions();
+
+    const grouped = permissions.reduce((acc, perm) => {
+        if (!acc[perm.section]) {
+            acc[perm.section] = [];
+        }
+        acc[perm.section].push({
+            permission_id: perm.permission_id,
+            key: perm.key,
+            description: perm.description
+        });
+        return acc;
+    }, {});
+
+    return grouped;
+}
+
+// Get permissions assigned to a specific role
+export async function getRolePermissions(role, school_id) {
+    const permissions = await schoolAdminModel.getRolePermissions(role, school_id);
+    return permissions;
+}
+
+// Assign multiple permissions to a role
+export async function assignRolePermissions(role, permissionIds, school_id) {
+    const validPermissions = await schoolAdminModel.validatePermissionIds(permissionIds);
+
+    if (validPermissions.length !== permissionIds.length) {
+        throw new Error('Some permission IDs are invalid');
+    }
+
+    // Delete existing permissions for this role and school
+    await schoolAdminModel.deleteAllRolePermissions(role, school_id);
+
+    // Insert new permissions
+    const result = await schoolAdminModel.insertRolePermissions(role, permissionIds, school_id);
+
+    return {
+        role: role,
+        assigned_count: result.affectedRows,
+        permission_ids: permissionIds
+    };
+}
+
+// Remove single or multiple permissions from a role
+export async function removeRolePermissions(role, permissionIds, school_id) {
+    const result = await schoolAdminModel.deleteSpecificRolePermissions(role, permissionIds, school_id);
+    return result;
 }
