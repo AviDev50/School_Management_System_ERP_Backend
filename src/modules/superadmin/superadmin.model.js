@@ -55,3 +55,41 @@ export async function createSchoolAdmin(conn, userId, schoolId) {
     [userId, schoolId]
   );
 }
+
+export async function getSchoolAdminProfile(userId, schoolId) {
+  const [rows] = await db.query(
+    `
+    SELECT 
+      u.user_id,
+      u.name,
+      u.user_email,
+      u.role,
+      u.status AS user_status,
+      
+      sa.admin_id,
+      sa.designation,
+      sa.status AS admin_status,
+
+      s.school_id,
+      s.school_name,
+      s.email AS school_email,
+      s.phone,
+      s.address
+
+    FROM users u
+    INNER JOIN school_admins sa 
+      ON sa.user_id = u.user_id
+    INNER JOIN schools s 
+      ON s.school_id = sa.school_id
+
+    WHERE u.user_id = ?
+      AND u.school_id = ?
+      AND u.role = 'school_admin'
+      AND u.status = 1
+      AND sa.status = 1
+    `,
+    [userId, schoolId]
+  );
+
+  return rows[0];
+}

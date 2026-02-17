@@ -1,11 +1,15 @@
 import db from "../../config/db.js";
 
-export async function findUserByEmailAndSchool(user_email, school_id, connection) {
+export async function findUserByEmailAndSchool(
+  user_email,
+  school_id,
+  connection,
+) {
   const [rows] = await connection.query(
     `SELECT user_id 
      FROM users 
      WHERE user_email = ? AND school_id = ?`,
-    [user_email, school_id]
+    [user_email, school_id],
   );
 
   return rows;
@@ -16,13 +20,7 @@ export async function insertUser(data, connection) {
     `INSERT INTO users
      (school_id, name, user_email, password, role)
      VALUES (?, ?, ?, ?, ?)`,
-    [
-      data.school_id,
-      data.name,
-      data.user_email,
-      data.password,
-      data.role
-    ]
+    [data.school_id, data.name, data.user_email, data.password, data.role],
   );
 
   return result.insertId;
@@ -51,7 +49,7 @@ export async function createStudent(data, connection) {
       data.father_photo,
       data.mother_photo,
       data.religion,
-    ]
+    ],
   );
 
   return result.insertId;
@@ -73,8 +71,8 @@ export async function createTeacher(data, connection) {
       data.experience_years,
       data.joining_date,
       data.teacher_photo,
-      data.aadhar_card
-    ]
+      data.aadhar_card,
+    ],
   );
 
   return result.insertId;
@@ -95,8 +93,8 @@ export async function createAccountant(data, connection) {
       data.experience_years,
       data.address,
       data.accountant_photo,
-      data.aadhar_card
-    ]
+      data.aadhar_card,
+    ],
   );
 
   return result.insertId;
@@ -136,7 +134,7 @@ export async function getStudentsList({ school_id, limit, offset }) {
         AND u.status = 1
       ORDER BY u.created_at DESC
       LIMIT ? OFFSET ?`,
-      [school_id, limit, offset]
+      [school_id, limit, offset],
     );
 
     return rows;
@@ -156,7 +154,7 @@ export async function getTotalStudentsCount(school_id) {
         AND role = 'student'
         AND status = 1
       `,
-      [school_id]
+      [school_id],
     );
 
     return result.total;
@@ -189,7 +187,7 @@ export async function getTeachersList({ school_id, limit, offset }) {
         AND u.status = 1
       ORDER BY u.created_at DESC
       LIMIT ? OFFSET ?`,
-      [school_id, limit, offset]
+      [school_id, limit, offset],
     );
 
     return rows;
@@ -209,7 +207,7 @@ export async function getTotalTeachersCount(school_id) {
         AND role = 'teacher'
         AND status = 1
       `,
-      [school_id]
+      [school_id],
     );
 
     return result.total;
@@ -237,7 +235,7 @@ export async function getAccountantsList({ school_id, limit, offset }) {
         AND u.status = 1
       ORDER BY u.created_at DESC
       LIMIT ? OFFSET ?`,
-      [school_id, limit, offset]
+      [school_id, limit, offset],
     );
 
     return rows;
@@ -257,7 +255,7 @@ export async function getTotalAccountantsCount(school_id) {
         AND role = 'accountant'
         AND status = 1
       `,
-      [school_id]
+      [school_id],
     );
 
     return result.total;
@@ -269,13 +267,13 @@ export async function getTotalAccountantsCount(school_id) {
 export async function createClass(school_id, data) {
   const connection = await db.getConnection();
   try {
-    const { class_name, class_order, class_details} = data;
+    const { class_name, class_order, class_details } = data;
 
     const [result] = await connection.query(
       `INSERT INTO classes 
        (school_id, class_name, class_order, class_details)
        VALUES (?, ?, ?, ?)`,
-      [school_id, class_name, class_order, class_details || null]
+      [school_id, class_name, class_order, class_details || null],
     );
 
     return { class_id: result.insertId };
@@ -303,7 +301,7 @@ export async function updateClass(class_id, school_id, data) {
         status,
         class_id,
         school_id,
-      ]
+      ],
     );
 
     return result.affectedRows;
@@ -326,7 +324,7 @@ export async function getAllClasses(school_id) {
        WHERE school_id = ?
        AND status = 1
        ORDER BY class_order ASC`,
-      [school_id]
+      [school_id],
     );
 
     return rows;
@@ -342,7 +340,7 @@ export async function deleteClass(class_id, school_id) {
       `UPDATE classes 
        SET status = 0
        WHERE class_id = ? AND school_id = ?`,
-      [class_id, school_id]
+      [class_id, school_id],
     );
 
     return result.affectedRows;
@@ -360,7 +358,7 @@ export async function createSection(school_id, data) {
       `INSERT INTO sections 
        (school_id, class_id, section_name, status)
        VALUES (?, ?, ?, ?)`,
-      [school_id, class_id, section_name, status ?? 1]
+      [school_id, class_id, section_name, status ?? 1],
     );
 
     return { section_id: result.insertId };
@@ -380,7 +378,7 @@ export async function updateSection(section_id, school_id, data) {
            class_id = ?
        WHERE section_id = ?
          AND school_id = ?`,
-      [section_name, class_id, section_id, school_id]
+      [section_name, class_id, section_id, school_id],
     );
 
     return result.affectedRows;
@@ -406,7 +404,7 @@ export async function getAllSections(school_id, class_id) {
          AND s.class_id = ?
          AND s.status = 1
        ORDER BY s.section_name ASC`,
-      [school_id, class_id]
+      [school_id, class_id],
     );
 
     return rows;
@@ -422,7 +420,7 @@ export async function deleteSection(section_id, school_id) {
       `UPDATE sections
        SET status = 0
        WHERE section_id = ? AND school_id = ?`,
-      [section_id, school_id]
+      [section_id, school_id],
     );
 
     return result.affectedRows;
@@ -431,16 +429,14 @@ export async function deleteSection(section_id, school_id) {
   }
 }
 
-export async function createSubject(school_id, data) {
+export async function createSubject(school_id, subject_name) {
   const connection = await db.getConnection();
   try {
-    const { subject_name, status } = data;
-
     const [result] = await connection.query(
       `INSERT INTO subjects 
-       (school_id, subject_name, status)
-       VALUES (?, ?, ?)`,
-      [school_id, subject_name, status ?? 1]
+       (school_id, subject_name)
+       VALUES (?, ?)`,
+      [school_id, subject_name],
     );
 
     return { subject_id: result.insertId };
@@ -449,20 +445,31 @@ export async function createSubject(school_id, data) {
   }
 }
 
-export async function updateSubject(subject_id,subject_name, school_id) {
+export async function getSubjectByName(school_id, subject_name) {
+  const query = `
+    SELECT subject_id
+    FROM subjects
+    WHERE school_id = ?
+      AND subject_name = ?
+      AND status = 1
+    LIMIT 1
+  `;
+
+  const [rows] = await db.execute(query, [school_id, subject_name]);
+  return rows.length ? rows[0] : null;
+}
+
+export async function updateSubject(subject_id, subject_name, school_id) {
   const connection = await db.getConnection();
   try {
-    //const { subject_id,subject_name, school_id} = data;
-
     const [result] = await connection.query(
       `UPDATE subjects
        SET subject_name = ?
        WHERE subject_id = ? AND school_id = ?`,
-      [subject_name,subject_id, school_id]
+      [subject_name, subject_id, school_id],
     );
 
     return result.affectedRows;
-
   } finally {
     connection.release();
   }
@@ -479,7 +486,7 @@ export async function getAllSubjects(school_id) {
        FROM subjects
        WHERE school_id = ? AND status = 1
        ORDER BY subject_name ASC`,
-      [school_id]
+      [school_id],
     );
 
     return rows;
@@ -495,7 +502,7 @@ export async function deleteSubject(subject_id, school_id) {
       `UPDATE subjects
        SET status = 0
        WHERE subject_id = ? AND school_id = ?`,
-      [subject_id, school_id]
+      [subject_id, school_id],
     );
 
     return result.affectedRows;
@@ -520,7 +527,7 @@ export async function createTimetable(data) {
       data.teacher_id,
       data.day_of_week,
       data.start_time,
-      data.end_time
+      data.end_time,
     ]);
   } finally {
     connection.release();
@@ -548,7 +555,7 @@ export async function updateTimetable(timetable_id, school_id, data) {
       data.start_time,
       data.end_time,
       timetable_id,
-      school_id
+      school_id,
     ]);
   } finally {
     connection.release();
@@ -558,10 +565,9 @@ export async function updateTimetable(timetable_id, school_id, data) {
 export async function deleteTimetable(timetable_id) {
   const connection = await db.getConnection();
   try {
-    await connection.query(
-      "DELETE FROM timetables WHERE timetable_id = ?",
-      [timetable_id]
-    );
+    await connection.query("DELETE FROM timetables WHERE timetable_id = ?", [
+      timetable_id,
+    ]);
   } finally {
     connection.release();
   }
@@ -617,7 +623,7 @@ export async function getTimetable({ school_id, class_id, section_id }) {
 
       ORDER BY tt.day_of_week, tt.start_time
       `,
-      [school_id, class_id, section_id]
+      [school_id, class_id, section_id],
     );
 
     return rows;
@@ -627,8 +633,8 @@ export async function getTimetable({ school_id, class_id, section_id }) {
 }
 
 export async function getStudentById(student_id, school_id) {
-  const connection = await db.getConnection()
-  
+  const connection = await db.getConnection();
+
   const query = `
     SELECT 
       s.*,
@@ -639,16 +645,13 @@ export async function getStudentById(student_id, school_id) {
     WHERE s.student_id = ? AND s.school_id = ?
   `;
 
-  const [result] = await connection.query(query, [
-    student_id,
-    school_id
-  ]);
+  const [result] = await connection.query(query, [student_id, school_id]);
 
   return result;
 }
 
 export async function getTeacherById(teacher_id, school_id) {
-  const connection = await db.getConnection()
+  const connection = await db.getConnection();
   const query = `
     SELECT 
       t.*,
@@ -659,39 +662,30 @@ export async function getTeacherById(teacher_id, school_id) {
     WHERE t.teacher_id = ? AND t.school_id = ?
   `;
 
-  const [result] = await connection.query(query, [
-    teacher_id,
-    school_id
-  ]);
+  const [result] = await connection.query(query, [teacher_id, school_id]);
 
   return result;
 }
 
 export async function getAccountantById(accountant_id, school_id) {
-  const connection = await db.getConnection()
+  const connection = await db.getConnection();
   const query = `
-    SELECT *
-    FROM accountants
-    WHERE accountant_id = ? AND school_id = ?
+    SELECT 
+      a.*,
+      u.name,
+      u.user_email
+    FROM accountants a
+    JOIN users u ON u.user_id = a.user_id
+    WHERE a.accountant_id = ? AND a.school_id = ?
   `;
 
-  const [result] = await connection.query(query, [
-    accountant_id,
-    school_id
-  ]);
+  const [result] = await connection.query(query, [accountant_id, school_id]);
 
   return result;
 }
 
 export async function insertFee(data) {
-  const {
-    school_id,
-    class_id,
-    fee_type,
-    amount,
-    academic_year,
-    status
-  } = data;
+  const { school_id, class_id, fee_type, amount, academic_year, status } = data;
 
   const sql = `
     INSERT INTO fees
@@ -705,7 +699,7 @@ export async function insertFee(data) {
     fee_type,
     amount,
     academic_year || null,
-    status
+    status,
   ]);
 
   return result;
@@ -717,22 +711,20 @@ export async function getStudentPhotosById(student_id, school_id, connection) {
     `SELECT student_photo, aadhar_card, father_photo, mother_photo
      FROM students
      WHERE student_id = ? AND school_id = ?`,
-    [student_id, school_id]
+    [student_id, school_id],
   );
 
   return rows[0];
 }
 
-export async function updateUserByStudentId(student_id, school_id, data, connection) {
-  const fields = [];
-  const values = [];
-
-  for (const key in data) {
-    fields.push(`${key} = ?`);
-    values.push(data[key]);
-  }
-
-  values.push(student_id, school_id);
+export async function updateUserByStudentId(
+  student_id,
+  school_id,
+  fields,
+  values,
+  connection,
+) {
+  if (fields.length === 0) return;
 
   const sql = `
     UPDATE users u
@@ -741,19 +733,24 @@ export async function updateUserByStudentId(student_id, school_id, data, connect
     WHERE s.student_id = ? AND s.school_id = ?
   `;
 
-  await connection.query(sql, values);
+  await connection.query(sql, [...values, student_id, school_id]);
+  const [result] = await connection.query(sql, [
+    ...values,
+    student_id,
+    school_id,
+  ]);
+
+  console.log("Affected Rows:", result.affectedRows);
 }
 
-export async function updateStudentById(student_id, school_id, data, connection) {
-  const fields = [];
-  const values = [];
-
-  for (const key in data) {
-    fields.push(`${key} = ?`);
-    values.push(data[key]);
-  }
-
-  values.push(student_id, school_id);
+export async function updateStudentById(
+  student_id,
+  school_id,
+  fields,
+  values,
+  connection,
+) {
+  if (fields.length === 0) return;
 
   const sql = `
     UPDATE students
@@ -761,7 +758,14 @@ export async function updateStudentById(student_id, school_id, data, connection)
     WHERE student_id = ? AND school_id = ?
   `;
 
-  await connection.query(sql, values);
+  await connection.query(sql, [...values, student_id, school_id]);
+  const [result] = await connection.query(sql, [
+    ...values,
+    student_id,
+    school_id,
+  ]);
+
+  console.log("Affected Rows:", result.affectedRows);
 }
 
 export async function getTeacherPhotosById(teacher_id, school_id, connection) {
@@ -769,7 +773,7 @@ export async function getTeacherPhotosById(teacher_id, school_id, connection) {
     `SELECT teacher_photo, aadhar_card
      FROM teachers
      WHERE teacher_id = ? AND school_id = ?`,
-    [teacher_id, school_id]
+    [teacher_id, school_id],
   );
   return rows[0];
 }
@@ -777,18 +781,11 @@ export async function getTeacherPhotosById(teacher_id, school_id, connection) {
 export async function updateUserByTeacherId(
   teacher_id,
   school_id,
-  data,
-  connection
+  fields,
+  values,
+  connection,
 ) {
-  const fields = [];
-  const values = [];
-
-  for (const key in data) {
-    fields.push(`${key} = ?`);
-    values.push(data[key]);
-  }
-
-  values.push(teacher_id, school_id);
+  if (fields.length === 0) return;
 
   const sql = `
     UPDATE users u
@@ -797,24 +794,23 @@ export async function updateUserByTeacherId(
     WHERE t.teacher_id = ? AND t.school_id = ?
   `;
 
-  await connection.query(sql, values);
+  const [result] = await connection.query(sql, [
+    ...values,
+    teacher_id,
+    school_id,
+  ]);
+
+  return result;
 }
 
 export async function updateTeacherById(
   teacher_id,
   school_id,
-  data,
-  connection
+  fields,
+  values,
+  connection,
 ) {
-  const fields = [];
-  const values = [];
-
-  for (const key in data) {
-    fields.push(`${key} = ?`);
-    values.push(data[key]);
-  }
-
-  values.push(teacher_id, school_id);
+  if (fields.length === 0) return;
 
   const sql = `
     UPDATE teachers
@@ -822,15 +818,25 @@ export async function updateTeacherById(
     WHERE teacher_id = ? AND school_id = ?
   `;
 
-  await connection.query(sql, values);
+  const [result] = await connection.query(sql, [
+    ...values,
+    teacher_id,
+    school_id,
+  ]);
+
+  return result;
 }
 
-export async function getAccountantPhotosById(accountant_id, school_id, connection) {
+export async function getAccountantPhotosById(
+  accountant_id,
+  school_id,
+  connection,
+) {
   const [rows] = await connection.query(
     `SELECT accountant_photo, aadhar_card
      FROM accountants
      WHERE accountant_id = ? AND school_id = ?`,
-    [accountant_id, school_id]
+    [accountant_id, school_id],
   );
   return rows[0];
 }
@@ -838,18 +844,11 @@ export async function getAccountantPhotosById(accountant_id, school_id, connecti
 export async function updateUserByAccountantId(
   accountant_id,
   school_id,
-  data,
-  connection
+  fields,
+  values,
+  connection,
 ) {
-  const fields = [];
-  const values = [];
-
-  for (const key in data) {
-    fields.push(`${key} = ?`);
-    values.push(data[key]);
-  }
-
-  values.push(accountant_id, school_id);
+  if (fields.length === 0) return;
 
   const sql = `
     UPDATE users u
@@ -858,24 +857,17 @@ export async function updateUserByAccountantId(
     WHERE a.accountant_id = ? AND a.school_id = ?
   `;
 
-  await connection.query(sql, values);
+  await connection.query(sql, [...values, accountant_id, school_id]);
 }
 
 export async function updateAccountantById(
   accountant_id,
   school_id,
-  data,
-  connection
+  fields,
+  values,
+  connection,
 ) {
-  const fields = [];
-  const values = [];
-
-  for (const key in data) {
-    fields.push(`${key} = ?`);
-    values.push(data[key]);
-  }
-
-  values.push(accountant_id, school_id);
+  if (fields.length === 0) return;
 
   const sql = `
     UPDATE accountants
@@ -883,7 +875,7 @@ export async function updateAccountantById(
     WHERE accountant_id = ? AND school_id = ?
   `;
 
-  await connection.query(sql, values);
+  await connection.query(sql, [...values, accountant_id, school_id]);
 }
 
 export async function softDeleteStudent(student_id, school_id, connection) {
@@ -891,17 +883,21 @@ export async function softDeleteStudent(student_id, school_id, connection) {
     `UPDATE students
      SET status = 0
      WHERE student_id = ? AND school_id = ?`,
-    [student_id, school_id]
+    [student_id, school_id],
   );
 }
 
-export async function softDeleteUserByStudentId(student_id, school_id, connection) {
+export async function softDeleteUserByStudentId(
+  student_id,
+  school_id,
+  connection,
+) {
   await connection.query(
     `UPDATE users u
      JOIN students s ON s.user_id = u.user_id
      SET u.status = 0
      WHERE s.student_id = ? AND s.school_id = ?`,
-    [student_id, school_id]
+    [student_id, school_id],
   );
 }
 
@@ -910,40 +906,48 @@ export async function softDeleteTeacher(teacher_id, school_id, connection) {
     `UPDATE teachers
      SET status = 0
      WHERE teacher_id = ? AND school_id = ?`,
-    [teacher_id, school_id]
+    [teacher_id, school_id],
   );
 }
 
-export async function softDeleteUserByTeacherId(teacher_id, school_id, connection) {
+export async function softDeleteUserByTeacherId(
+  teacher_id,
+  school_id,
+  connection,
+) {
   await connection.query(
     `UPDATE users u
      JOIN teachers t ON t.user_id = u.user_id
      SET u.status = 0
      WHERE t.teacher_id = ? AND t.school_id = ?`,
-    [teacher_id, school_id]
+    [teacher_id, school_id],
   );
 }
 
-export async function softDeleteAccountant(accountant_id, school_id, connection) {
+export async function softDeleteAccountant(
+  accountant_id,
+  school_id,
+  connection,
+) {
   await connection.query(
     `UPDATE accountants
      SET status = 0
      WHERE accountant_id = ? AND school_id = ?`,
-    [accountant_id, school_id]
+    [accountant_id, school_id],
   );
 }
 
 export async function softDeleteUserByAccountantId(
   accountant_id,
   school_id,
-  connection
+  connection,
 ) {
   await connection.query(
     `UPDATE users u
      JOIN accountants a ON a.user_id = u.user_id
      SET u.status = 0
      WHERE a.accountant_id = ? AND a.school_id = ?`,
-    [accountant_id, school_id]
+    [accountant_id, school_id],
   );
 }
 
@@ -987,30 +991,25 @@ export async function deleteNotice({ notice_id, school_id }) {
   return result;
 }
 
-export async function createNotice({
-  school_id,
-  title,
-  message
-}) {
+export async function createNotice({ school_id, title, message }) {
   const sql = `
     INSERT INTO notices (school_id, title, message)
     VALUES (?, ?, ?)
   `;
 
-  const [result] = await db.execute(sql, [
-    school_id,
-    title,
-    message
-  ]);
+  const [result] = await db.execute(sql, [school_id, title, message]);
 
   return result;
 }
 
-export async function checkStudentAttendanceExists(student_id, attendance_date) {
+export async function checkStudentAttendanceExists(
+  student_id,
+  attendance_date,
+) {
   const [rows] = await db.query(
     `SELECT attendance_id FROM student_attendance
      WHERE student_id = ? AND attendance_date = ?`,
-    [student_id, attendance_date]
+    [student_id, attendance_date],
   );
   return rows.length > 0;
 }
@@ -1042,7 +1041,7 @@ export async function bulkCreateAttendance(data) {
     section_id,
     attendance_date,
     students,
-    marked_by
+    marked_by,
   } = data;
 
   const connection = await db.getConnection();
@@ -1050,7 +1049,7 @@ export async function bulkCreateAttendance(data) {
   try {
     await connection.beginTransaction();
 
-    const studentIds = students.map(s => s.student_id);
+    const studentIds = students.map((s) => s.student_id);
 
     // 1here we  Get already marked attendance in ONE query
     const [existingRows] = await connection.query(
@@ -1059,10 +1058,10 @@ export async function bulkCreateAttendance(data) {
        WHERE school_id = ?
          AND attendance_date = ?
          AND student_id IN (?)`,
-      [school_id, attendance_date, studentIds]
+      [school_id, attendance_date, studentIds],
     );
 
-    const existingSet = new Set(existingRows.map(r => r.student_id));
+    const existingSet = new Set(existingRows.map((r) => r.student_id));
 
     const successful = [];
     const failed = [];
@@ -1070,12 +1069,11 @@ export async function bulkCreateAttendance(data) {
 
     // here we Insert only new attendance
     for (const student of students) {
-
       if (existingSet.has(student.student_id)) {
         failed.push(student.student_id);
         errors.push({
           student_id: student.student_id,
-          reason: "Attendance already marked"
+          reason: "Attendance already marked",
         });
         continue;
       }
@@ -1094,20 +1092,19 @@ export async function bulkCreateAttendance(data) {
             attendance_date,
             student.status,
             student.remarks || null,
-            marked_by
-          ]
+            marked_by,
+          ],
         );
 
         successful.push({
           student_id: student.student_id,
-          attendance_id: result.insertId
+          attendance_id: result.insertId,
         });
-
       } catch (err) {
         failed.push(student.student_id);
         errors.push({
           student_id: student.student_id,
-          reason: err.message
+          reason: err.message,
         });
       }
     }
@@ -1120,13 +1117,11 @@ export async function bulkCreateAttendance(data) {
       failed: failed.length,
       successfulInserts: successful,
       errors,
-      message: `${successful.length} out of ${students.length} attendance records saved`
+      message: `${successful.length} out of ${students.length} attendance records saved`,
     };
-
   } catch (error) {
     await connection.rollback();
     throw new Error(error.message);
-
   } finally {
     connection.release();
   }
@@ -1138,12 +1133,16 @@ export async function getClassSectionInfo(class_id, section_id) {
      FROM classes c
      JOIN sections s ON s.section_id = ?
      WHERE c.class_id = ?`,
-    [section_id, class_id]
+    [section_id, class_id],
   );
   return rows[0] || null;
 }
 
-export async function getStudentsByClassSection(school_id, class_id, section_id) {
+export async function getStudentsByClassSection(
+  school_id,
+  class_id,
+  section_id,
+) {
   const [rows] = await db.query(
     `SELECT 
       s.student_id,
@@ -1156,25 +1155,20 @@ export async function getStudentsByClassSection(school_id, class_id, section_id)
        AND s.section_id = ?
        AND s.status = 1
      ORDER BY s.roll_no ASC`,
-    [school_id, class_id, section_id]
+    [school_id, class_id, section_id],
   );
   return rows;
 }
 
 export async function bulkUpdateAttendance(data) {
-  const {
-    school_id,
-    attendance_date,
-    students,
-    marked_by
-  } = data;
+  const { school_id, attendance_date, students, marked_by } = data;
 
   const connection = await db.getConnection();
 
   try {
     await connection.beginTransaction();
 
-    const studentIds = students.map(s => s.student_id);
+    const studentIds = students.map((s) => s.student_id);
 
     const [existingRows] = await connection.query(
       `SELECT student_id
@@ -1182,23 +1176,22 @@ export async function bulkUpdateAttendance(data) {
        WHERE school_id = ?
          AND attendance_date = ?
          AND student_id IN (?)`,
-      [school_id, attendance_date, studentIds]
+      [school_id, attendance_date, studentIds],
     );
 
-    const existingSet = new Set(existingRows.map(r => r.student_id));
+    const existingSet = new Set(existingRows.map((r) => r.student_id));
 
     let updated = 0;
     let skipped = 0;
     const errors = [];
 
     for (const student of students) {
-
       // here we check attendance must already exist
       if (!existingSet.has(student.student_id)) {
         skipped++;
         errors.push({
           student_id: student.student_id,
-          reason: "Attendance record not found"
+          reason: "Attendance record not found",
         });
         continue;
       }
@@ -1232,7 +1225,7 @@ export async function bulkUpdateAttendance(data) {
          WHERE school_id = ?
            AND student_id = ?
            AND attendance_date = ?`,
-        [...values, school_id, student.student_id, attendance_date]
+        [...values, school_id, student.student_id, attendance_date],
       );
 
       updated++;
@@ -1245,13 +1238,11 @@ export async function bulkUpdateAttendance(data) {
       updated,
       skipped,
       errors,
-      message: `${updated} attendance records updated successfully`
+      message: `${updated} attendance records updated successfully`,
     };
-
   } catch (error) {
     await connection.rollback();
     throw new Error(error.message);
-
   } finally {
     connection.release();
   }
@@ -1269,7 +1260,7 @@ export async function getAttendanceByDate(class_id, section_id, date) {
      WHERE class_id = ? 
        AND section_id = ? 
        AND attendance_date = ?`,
-    [class_id, section_id, date]
+    [class_id, section_id, date],
   );
   return rows;
 }
@@ -1310,12 +1301,7 @@ export async function updateAttendance(attendance_id, school_id, data) {
     `UPDATE student_attendance
      SET status = ?, remarks = ?
      WHERE attendance_id = ? AND school_id = ?`,
-    [
-      data.status,
-      data.remarks || null,
-      attendance_id,
-      school_id
-    ]
+    [data.status, data.remarks || null, attendance_id, school_id],
   );
 
   return result.affectedRows > 0;
@@ -1325,7 +1311,7 @@ export async function deleteAttendance(attendance_id, school_id) {
   const [result] = await db.query(
     `DELETE FROM student_attendance
      WHERE attendance_id = ? AND school_id = ?`,
-    [attendance_id, school_id]
+    [attendance_id, school_id],
   );
 
   return result.affectedRows > 0;
@@ -1333,13 +1319,13 @@ export async function deleteAttendance(attendance_id, school_id) {
 
 export async function checkTeacherAttendanceExists(
   teacher_id,
-  attendance_date
+  attendance_date,
 ) {
   const [rows] = await db.query(
     `SELECT attendance_id
      FROM teacher_attendance
      WHERE teacher_id = ? AND attendance_date = ?`,
-    [teacher_id, attendance_date]
+    [teacher_id, attendance_date],
   );
   return rows.length > 0;
 }
@@ -1355,8 +1341,8 @@ export async function createTeacherAttendance(data) {
       data.attendance_date,
       data.status,
       data.remarks || null,
-      data.marked_by
-    ]
+      data.marked_by,
+    ],
   );
 
   return { attendance_id: result.insertId };
@@ -1379,37 +1365,25 @@ export async function getTeacherAttendance(school_id, filters) {
       AND ta.attendance_date = ?
   `;
 
-  const params = [
-    school_id,
-    filters.attendance_date
-  ];
+  const params = [school_id, filters.attendance_date];
 
   if (filters.teacher_id) {
-    query += ' AND ta.teacher_id = ?';
+    query += " AND ta.teacher_id = ?";
     params.push(filters.teacher_id);
   }
 
-  query += ' ORDER BY u.name ASC';
+  query += " ORDER BY u.name ASC";
 
   const [rows] = await db.query(query, params);
   return rows;
 }
 
-export async function updateTeacherAttendance(
-  attendance_id,
-  school_id,
-  data
-) {
+export async function updateTeacherAttendance(attendance_id, school_id, data) {
   const [result] = await db.query(
     `UPDATE teacher_attendance
      SET status = ?, remarks = ?
      WHERE attendance_id = ? AND school_id = ?`,
-    [
-      data.status,
-      data.remarks || null,
-      attendance_id,
-      school_id
-    ]
+    [data.status, data.remarks || null, attendance_id, school_id],
   );
 
   return result.affectedRows > 0;
@@ -1419,7 +1393,7 @@ export async function deleteTeacherAttendance(attendance_id, school_id) {
   const [result] = await db.query(
     `DELETE FROM teacher_attendance
      WHERE attendance_id = ? AND school_id = ?`,
-    [attendance_id, school_id]
+    [attendance_id, school_id],
   );
 
   return result.affectedRows > 0;
@@ -1427,13 +1401,13 @@ export async function deleteTeacherAttendance(attendance_id, school_id) {
 
 export async function checkAccountantAttendanceExists(
   accountant_id,
-  attendance_date
+  attendance_date,
 ) {
   const [rows] = await db.query(
     `SELECT attendance_id
      FROM accountant_attendance
      WHERE accountant_id = ? AND attendance_date = ?`,
-    [accountant_id, attendance_date]
+    [accountant_id, attendance_date],
   );
   return rows.length > 0;
 }
@@ -1449,8 +1423,8 @@ export async function createAccountantAttendance(data) {
       data.attendance_date,
       data.status,
       data.remarks || null,
-      data.marked_by
-    ]
+      data.marked_by,
+    ],
   );
 
   return { attendance_id: result.insertId };
@@ -1473,17 +1447,14 @@ export async function getAccountantAttendance(school_id, filters) {
       AND aa.attendance_date = ?
   `;
 
-  const params = [
-    school_id,
-    filters.attendance_date
-  ];
+  const params = [school_id, filters.attendance_date];
 
   if (filters.accountant_id) {
-    query += ' AND aa.accountant_id = ?';
+    query += " AND aa.accountant_id = ?";
     params.push(filters.accountant_id);
   }
 
-  query += ' ORDER BY u.name ASC';
+  query += " ORDER BY u.name ASC";
 
   const [rows] = await db.query(query, params);
   return rows;
@@ -1492,18 +1463,13 @@ export async function getAccountantAttendance(school_id, filters) {
 export async function updateAccountantAttendance(
   attendance_id,
   school_id,
-  data
+  data,
 ) {
   const [result] = await db.query(
     `UPDATE accountant_attendance
      SET status = ?, remarks = ?
      WHERE attendance_id = ? AND school_id = ?`,
-    [
-      data.status,
-      data.remarks || null,
-      attendance_id,
-      school_id
-    ]
+    [data.status, data.remarks || null, attendance_id, school_id],
   );
 
   return result.affectedRows > 0;
@@ -1513,7 +1479,7 @@ export async function deleteAccountantAttendance(attendance_id, school_id) {
   const [result] = await db.query(
     `DELETE FROM accountant_attendance
      WHERE attendance_id = ? AND school_id = ?`,
-    [attendance_id, school_id]
+    [attendance_id, school_id],
   );
 
   return result.affectedRows > 0;
@@ -1525,13 +1491,18 @@ export async function getAllClassListById(school_id) {
      FROM classes
      WHERE school_id = ? AND status = 1
      ORDER BY class_name ASC`,
-    [school_id]
+    [school_id],
   );
 
   return rows;
 }
 
-export async function getStudentsByClassSectionForAttendance(school_id, class_id, section_id, date) {
+export async function getStudentsByClassSectionForAttendance(
+  school_id,
+  class_id,
+  section_id,
+  date,
+) {
   const query = `
     SELECT
       sa.attendance_id,
@@ -1557,7 +1528,12 @@ export async function getStudentsByClassSectionForAttendance(school_id, class_id
     ORDER BY u.name ASC
   `;
 
-  const [students] = await db.query(query, [date, school_id, class_id, section_id]);
+  const [students] = await db.query(query, [
+    date,
+    school_id,
+    class_id,
+    section_id,
+  ]);
   return students;
 }
 
@@ -1567,16 +1543,16 @@ export async function createFeeHead(data) {
       (school_id, head_name, head_code, description, is_mandatory, status)
     VALUES (?, ?, ?, ?, ?, ?)
   `;
-  
+
   const [result] = await db.query(query, [
     data.school_id,
     data.head_name,
     data.head_code || null,
     data.description || null,
     data.is_mandatory || 0,
-    data.status || 1
+    data.status || 1,
   ]);
-  
+
   return result.insertId;
 }
 
@@ -1591,13 +1567,13 @@ export async function findFeeHeadsBySchool(school_id) {
     FROM fee_heads
     WHERE school_id = ? AND deleted_at IS NULL 
   `;
-  
+
   // if (!includeInactive) {
   //   query += ` AND status = 1`;
   // }
-  
+
   query += `ORDER BY head_name ASC`;
-  
+
   const [rows] = await db.query(query, [school_id]);
   return rows;
 }
@@ -1613,45 +1589,53 @@ export async function findFeeHeadById(fee_head_id, school_id) {
     FROM fee_heads
     WHERE fee_head_id = ? AND school_id = ? AND deleted_at IS NULL AND status = 1
   `;
-  
+
   const [rows] = await db.query(query, [fee_head_id, school_id]);
   return rows[0] || null;
 }
 
-export async function feeHeadNameExists(school_id, head_name, excludeId = null) {
+export async function feeHeadNameExists(
+  school_id,
+  head_name,
+  excludeId = null,
+) {
   let query = `
     SELECT fee_head_id 
     FROM fee_heads 
     WHERE school_id = ? AND head_name = ? AND deleted_at IS NULL AND status = 1
   `;
-  
+
   const params = [school_id, head_name];
-  
+
   if (excludeId) {
     query += ` AND fee_head_id != ?`;
     params.push(excludeId);
   }
-  
+
   const [rows] = await db.query(query, params);
   return rows.length > 0;
 }
 
-export async function feeHeadCodeExists(school_id, head_code, excludeId = null) {
+export async function feeHeadCodeExists(
+  school_id,
+  head_code,
+  excludeId = null,
+) {
   if (!head_code) return false;
-  
+
   let query = `
     SELECT fee_head_id 
     FROM fee_heads 
     WHERE school_id = ? AND head_code = ? AND deleted_at IS NULL
   `;
-  
+
   const params = [school_id, head_code];
-  
+
   if (excludeId) {
     query += ` AND fee_head_id != ?`;
     params.push(excludeId);
   }
-  
+
   const [rows] = await db.query(query, params);
   return rows.length > 0;
 }
@@ -1668,7 +1652,7 @@ export async function updateFeeHead(fee_head_id, school_id, data) {
       updated_at = CURRENT_TIMESTAMP
     WHERE fee_head_id = ? AND school_id = ? AND deleted_at IS NULL
   `;
-  
+
   const [result] = await db.query(query, [
     data.head_name,
     data.head_code || null,
@@ -1676,9 +1660,9 @@ export async function updateFeeHead(fee_head_id, school_id, data) {
     data.is_mandatory,
     data.status,
     fee_head_id,
-    school_id
+    school_id,
   ]);
-  
+
   return result.affectedRows > 0;
 }
 
@@ -1688,7 +1672,7 @@ export async function softDeleteFeeHead(fee_head_id, school_id) {
     SET status = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
     WHERE fee_head_id = ? AND school_id = ? AND deleted_at IS NULL
   `;
-  
+
   const [result] = await db.query(query, [fee_head_id, school_id]);
   return result.affectedRows > 0;
 }
@@ -1700,7 +1684,7 @@ export async function isFeeHeadInUse(fee_head_id, school_id) {
     FROM fees 
     WHERE fee_head_id = ? AND school_id = ? AND deleted_at IS NULL
   `;
-  
+
   const [rows] = await db.query(query, [fee_head_id, school_id]);
   return rows[0].count > 0;
 }
@@ -1712,7 +1696,7 @@ export async function createFineRule(data) {
        max_fine_cap, applicable_to, fee_head_id, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `;
-  
+
   const [result] = await db.query(query, [
     data.school_id,
     data.rule_name,
@@ -1720,16 +1704,19 @@ export async function createFineRule(data) {
     data.fine_amount,
     data.grace_period_days || 0,
     data.max_fine_cap || null,
-    data.applicable_to || 'all_fees',
+    data.applicable_to || "all_fees",
     data.fee_head_id || null,
-    data.status || 1
+    data.status || 1,
   ]);
-  
+
   return result.insertId;
 }
 
 //here we get all fine rules for a school
-export async function findFineRulesBySchool(school_id, includeInactive = false) {
+export async function findFineRulesBySchool(
+  school_id,
+  includeInactive = false,
+) {
   let query = `
     SELECT 
       fr.fine_rule_id,
@@ -1747,13 +1734,13 @@ export async function findFineRulesBySchool(school_id, includeInactive = false) 
     LEFT JOIN fee_heads fh ON fr.fee_head_id = fh.fee_head_id
     WHERE fr.school_id = ? AND fr.deleted_at IS NULL
   `;
-  
+
   if (!includeInactive) {
     query += ` AND fr.status = 1`;
   }
-  
+
   query += ` ORDER BY fr.created_at DESC`;
-  
+
   const [rows] = await db.query(query, [school_id]);
   return rows;
 }
@@ -1776,7 +1763,7 @@ export async function findFineRuleById(fine_rule_id, school_id) {
     LEFT JOIN fee_heads fh ON fr.fee_head_id = fh.fee_head_id
     WHERE fr.fine_rule_id = ? AND fr.school_id = ? AND fr.deleted_at IS NULL AND fr.status = 1
   `;
-  
+
   const [rows] = await db.query(query, [fine_rule_id, school_id]);
   return rows[0] || null;
 }
@@ -1798,9 +1785,9 @@ export async function getActiveFineRule(school_id, fee_head_id = null) {
       AND status = 1 
       AND deleted_at IS NULL
   `;
-  
+
   const params = [school_id];
-  
+
   //here we see priority
   // Priority: specific fee_head rule > all_fees rule
   if (fee_head_id) {
@@ -1816,25 +1803,29 @@ export async function getActiveFineRule(school_id, fee_head_id = null) {
     query += ` AND applicable_to = 'all_fees'`;
     query += ` ORDER BY created_at DESC LIMIT 1`;
   }
-  
+
   const [rows] = await db.query(query, params);
   return rows[0] || null;
 }
 
-export async function fineRuleNameExists(school_id, rule_name, excludeId = null) {
+export async function fineRuleNameExists(
+  school_id,
+  rule_name,
+  excludeId = null,
+) {
   let query = `
     SELECT fine_rule_id 
     FROM fine_rules 
     WHERE school_id = ? AND rule_name = ? AND deleted_at IS NULL
   `;
-  
+
   const params = [school_id, rule_name];
-  
+
   if (excludeId) {
     query += ` AND fine_rule_id != ?`;
     params.push(excludeId);
   }
-  
+
   const [rows] = await db.query(query, params);
   return rows.length > 0;
 }
@@ -1853,7 +1844,7 @@ export async function updateFineRule(fine_rule_id, school_id, data) {
       updated_at = CURRENT_TIMESTAMP
     WHERE fine_rule_id = ? AND school_id = ? AND deleted_at IS NULL
   `;
-  
+
   const [result] = await db.query(query, [
     data.rule_name,
     data.fine_type,
@@ -1863,9 +1854,9 @@ export async function updateFineRule(fine_rule_id, school_id, data) {
     data.applicable_to,
     data.fee_head_id || null,
     fine_rule_id,
-    school_id
+    school_id,
   ]);
-  
+
   return result.affectedRows > 0;
 }
 
@@ -1875,7 +1866,7 @@ export async function softDeleteFineRule(fine_rule_id, school_id) {
     SET status = 0, deleted_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP
     WHERE fine_rule_id = ? AND school_id = ? AND deleted_at IS NULL
   `;
-  
+
   const [result] = await db.query(query, [fine_rule_id, school_id]);
   return result.affectedRows > 0;
 }
@@ -1887,7 +1878,7 @@ export async function createFee(data) {
       (school_id, class_id, fee_head_id, base_amount, fee_frequency, academic_year, status)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `;
-  
+
   const [result] = await db.query(query, [
     data.school_id,
     data.class_id,
@@ -1895,9 +1886,9 @@ export async function createFee(data) {
     data.base_amount,
     data.fee_frequency,
     data.academic_year,
-    data.status || 1
+    data.status || 1,
   ]);
-  
+
   return result.insertId;
 }
 
@@ -1922,13 +1913,19 @@ export async function findFeeById(fee_id, school_id) {
     JOIN classes c ON f.class_id = c.class_id
     WHERE f.fee_id = ? AND f.school_id = ? AND f.deleted_at IS NULL AND f.status = 1
   `;
-  
+
   const [rows] = await db.query(query, [fee_id, school_id]);
   return rows[0] || null;
 }
 
 //here we  Check if fee already exists (duplicate check)
-export async function feeExists(school_id, class_id, fee_head_id, academic_year, excludeId = null) {
+export async function feeExists(
+  school_id,
+  class_id,
+  fee_head_id,
+  academic_year,
+  excludeId = null,
+) {
   let query = `
     SELECT fee_id 
     FROM fees 
@@ -1938,14 +1935,14 @@ export async function feeExists(school_id, class_id, fee_head_id, academic_year,
       AND academic_year = ? 
       AND deleted_at IS NULL
   `;
-  
+
   const params = [school_id, class_id, fee_head_id, academic_year];
-  
+
   if (excludeId) {
     query += ` AND fee_id != ?`;
     params.push(excludeId);
   }
-  
+
   const [rows] = await db.query(query, params);
   return rows.length > 0;
 }
@@ -1971,31 +1968,31 @@ export async function findFeesBySchool(school_id, filters = {}) {
     JOIN classes c ON f.class_id = c.class_id
     WHERE f.school_id = ? AND f.deleted_at IS NULL
   `;
-  
+
   const params = [school_id];
-  
+
   if (filters.class_id) {
     query += ` AND f.class_id = ?`;
     params.push(filters.class_id);
   }
-  
+
   if (filters.academic_year) {
     query += ` AND f.academic_year = ?`;
     params.push(filters.academic_year);
   }
-  
+
   if (filters.fee_head_id) {
     query += ` AND f.fee_head_id = ?`;
     params.push(filters.fee_head_id);
   }
-  
+
   if (filters.status !== undefined) {
     query += ` AND f.status = ?`;
     params.push(filters.status);
   }
-  
+
   query += ` ORDER BY f.created_at DESC`;
-  
+
   const [rows] = await db.query(query, params);
   return rows;
 }
@@ -2009,7 +2006,7 @@ export async function softDeleteFee(fee_id, school_id) {
       deleted_at = NOW()
     WHERE fee_id = ? AND school_id = ? AND deleted_at IS NULL
   `;
-  
+
   const [result] = await db.query(query, [fee_id, school_id]);
   return result.affectedRows > 0;
 }
@@ -2021,7 +2018,7 @@ export async function isFeeAssigned(fee_id) {
     FROM student_fees 
     WHERE fee_id = ? AND  deleted_at IS NULL
   `;
-  
+
   const [rows] = await db.query(query, [fee_id]);
   return rows[0].count > 0;
 }
@@ -2031,20 +2028,20 @@ export async function isFeeAssigned(fee_id) {
 //Here we Bulk create installments
 export async function createInstallments(installments) {
   if (installments.length === 0) return;
-  
+
   const query = `
     INSERT INTO fee_installments 
       (fee_id, installment_no, amount, due_date)
     VALUES ?
   `;
-  
-  const values = installments.map(inst => [
+
+  const values = installments.map((inst) => [
     inst.fee_id,
     inst.installment_no,
     inst.amount,
-    inst.due_date
+    inst.due_date,
   ]);
-  
+
   const [result] = await db.query(query, [values]);
   return result.affectedRows;
 }
@@ -2063,7 +2060,7 @@ export async function findInstallmentsByFeeId(fee_id) {
     WHERE fee_id = ? AND deleted_at IS NULL
     ORDER BY installment_no ASC
   `;
-  
+
   const [rows] = await db.query(query, [fee_id]);
   return rows;
 }
@@ -2075,7 +2072,7 @@ export async function deleteInstallmentsByFeeId(fee_id) {
     SET deleted_at = CURRENT_TIMESTAMP
     WHERE fee_id = ?
   `;
-  
+
   const [result] = await db.query(query, [fee_id]);
   return result.affectedRows;
 }
@@ -2083,7 +2080,13 @@ export async function deleteInstallmentsByFeeId(fee_id) {
 //********************creating studentfee here**************************************
 
 //Here we Assign fee to all students in a class
-export async function assignFeeToStudents(fee_id, school_id, class_id, academic_year, total_amount) {
+export async function assignFeeToStudents(
+  fee_id,
+  school_id,
+  class_id,
+  academic_year,
+  total_amount,
+) {
   const query = `
     INSERT INTO student_fees 
       (student_id, fee_id, academic_year, class_id, assigned_amount, status)
@@ -2100,16 +2103,16 @@ export async function assignFeeToStudents(fee_id, school_id, class_id, academic_
       AND s.status = 1
       AND s.deleted_at IS NULL
   `;
-  
+
   const [result] = await db.query(query, [
     fee_id,
     academic_year,
     class_id,
     total_amount,
     school_id,
-    class_id
+    class_id,
   ]);
-  
+
   return result.affectedRows;
 }
 
@@ -2119,7 +2122,7 @@ export async function findStudentFeesByFeeId(fee_id) {
     FROM student_fees
     WHERE fee_id = ? AND deleted_at IS NULL
   `;
-  
+
   const [rows] = await db.query(query, [fee_id]);
   return rows;
 }
@@ -2129,21 +2132,21 @@ export async function findStudentFeesByFeeId(fee_id) {
 //Here we Bulk create student installments
 export async function createStudentInstallments(installments) {
   if (installments.length === 0) return;
-  
+
   const query = `
     INSERT INTO student_fee_installments 
       (student_fee_id, installment_no, amount, due_date, status)
     VALUES ?
   `;
-  
-  const values = installments.map(inst => [
+
+  const values = installments.map((inst) => [
     inst.student_fee_id,
     inst.installment_no,
     inst.amount,
     inst.due_date,
-    'pending'
+    "pending",
   ]);
-  
+
   const [result] = await db.query(query, [values]);
   return result.affectedRows;
 }
@@ -2151,7 +2154,11 @@ export async function createStudentInstallments(installments) {
 //***************Here we creating student view fee model here********************************
 
 // Get available fees for class new created for new flow
-export async function findAvailableFeesForClass(school_id, class_id, academic_year) {
+export async function findAvailableFeesForClass(
+  school_id,
+  class_id,
+  academic_year,
+) {
   const query = `
     SELECT 
       f.fee_id,
@@ -2174,13 +2181,13 @@ export async function findAvailableFeesForClass(school_id, class_id, academic_ye
       AND fh.deleted_at IS NULL
     ORDER BY fh.is_mandatory DESC, fh.head_name ASC
   `;
-  
+
   const [rows] = await db.query(query, [school_id, class_id, academic_year]);
   return rows;
 }
 
 //Here we Get student basic info
-export async function getStudentInfo(student_id,school_id) {
+export async function getStudentInfo(student_id, school_id) {
   const query = `
     SELECT 
       s.student_id,
@@ -2196,13 +2203,18 @@ export async function getStudentInfo(student_id,school_id) {
     JOIN sections sec ON s.section_id = sec.section_id
     WHERE s.student_id = ? AND s.school_id = ? AND s.deleted_at IS NULL
   `;
-  
-  const [rows] = await db.query(query, [student_id,school_id]);
+
+  const [rows] = await db.query(query, [student_id, school_id]);
   return rows[0] || null;
 }
 
 //Here we Get student's assigned fees with details
-export async function getStudentFees(class_id,section_id,student_id, academic_year = null) {
+export async function getStudentFees(
+  class_id,
+  section_id,
+  student_id,
+  academic_year = null,
+) {
   let query = `
     SELECT 
       sf.id as student_fee_id,
@@ -2227,16 +2239,16 @@ export async function getStudentFees(class_id,section_id,student_id, academic_ye
     JOIN classes c ON sf.class_id = c.class_id
     WHERE s.class_id = ? AND s.section_id = ? AND sf.student_id = ? AND sf.deleted_at IS NULL
   `;
-  
-  const params = [class_id,section_id,student_id];
-  
+
+  const params = [class_id, section_id, student_id];
+
   if (academic_year) {
     query += ` AND sf.academic_year = ?`;
     params.push(academic_year);
   }
-  
+
   query += ` ORDER BY sf.academic_year DESC, fh.head_name ASC`;
-  
+
   const [rows] = await db.query(query, params);
   return rows;
 }
@@ -2257,7 +2269,7 @@ export async function getStudentFeeInstallments(student_fee_id) {
     WHERE student_fee_id = ? AND deleted_at IS NULL
     ORDER BY installment_no ASC
   `;
-  
+
   const [rows] = await db.query(query, [student_fee_id]);
   return rows;
 }
@@ -2284,21 +2296,31 @@ export async function getStudentPaymentHistory(student_id, limit = 10) {
     ORDER BY p.paid_on DESC
     LIMIT ?
   `;
-  
+
   const [rows] = await db.query(query, [student_id, limit]);
   return rows;
 }
 
 // here we Get student fees (here we reuse student view logic)
-export async function getStudentFeesForAccountant(class_id,section_id,student_id,school_id) {
+export async function getStudentFeesForAccountant(
+  class_id,
+  section_id,
+  student_id,
+  school_id,
+) {
   // here we validate student belongs to this school
   const query = `
     SELECT student_id, school_id
     FROM students
     WHERE class_id = ? AND section_id =? AND student_id = ? AND school_id = ? AND deleted_at IS NULL
   `;
-  
-  const [rows] = await db.query(query, [class_id,section_id,student_id,school_id]);
+
+  const [rows] = await db.query(query, [
+    class_id,
+    section_id,
+    student_id,
+    school_id,
+  ]);
   return rows[0] || null;
 }
 
@@ -2311,7 +2333,7 @@ export async function createOfflinePayment(data) {
        amount, fine_amount, payment_mode, status, remarks, payment_gateway)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual')
   `;
-  
+
   const [result] = await db.query(query, [
     data.school_id,
     data.student_id,
@@ -2320,14 +2342,17 @@ export async function createOfflinePayment(data) {
     data.amount,
     data.fine_amount || 0,
     data.payment_mode,
-    data.status ?? 'success', // Cash = immediate success
-    data.remarks ?? null
+    data.status ?? "success", // Cash = immediate success
+    data.remarks ?? null,
   ]);
-  
+
   return result.insertId;
 }
 
-export async function getInstallmentWithFeeDetails(student_fee_installment_id, school_id) {
+export async function getInstallmentWithFeeDetails(
+  student_fee_installment_id,
+  school_id,
+) {
   const query = `
     SELECT 
       sfi.id,
@@ -2350,13 +2375,15 @@ export async function getInstallmentWithFeeDetails(student_fee_installment_id, s
       AND f.school_id = ?
       AND sfi.deleted_at IS NULL
   `;
-  
+
   const [rows] = await db.query(query, [student_fee_installment_id, school_id]);
   return rows[0] || null;
 }
 
 //Here we do  Update installment status
-export async function updateInstallmentStatusOffline(student_fee_installment_id) {
+export async function updateInstallmentStatusOffline(
+  student_fee_installment_id,
+) {
   const query = `
     UPDATE student_fee_installments 
     SET 
@@ -2365,13 +2392,16 @@ export async function updateInstallmentStatusOffline(student_fee_installment_id)
       updated_at = CURRENT_TIMESTAMP
     WHERE id = ?
   `;
-  
+
   const [result] = await db.query(query, [student_fee_installment_id]);
   return result.affectedRows > 0;
 }
 
 //Here we Update student_fees paid amount
-export async function updateStudentFeePaidAmountOffline(student_fee_id, amount) {
+export async function updateStudentFeePaidAmountOffline(
+  student_fee_id,
+  amount,
+) {
   const query = `
     UPDATE student_fees 
     SET 
@@ -2384,26 +2414,31 @@ export async function updateStudentFeePaidAmountOffline(student_fee_id, amount) 
       updated_at = CURRENT_TIMESTAMP
     WHERE id = ?
   `;
-  
-  const [result] = await db.query(query, [amount, amount, amount, student_fee_id]);
+
+  const [result] = await db.query(query, [
+    amount,
+    amount,
+    amount,
+    student_fee_id,
+  ]);
   return result.affectedRows > 0;
 }
 
 //here we Generate receipt number
 export async function generateReceiptNumber(school_id) {
   const year = new Date().getFullYear();
-  
+
   const query = `
     SELECT COUNT(*) as count 
     FROM payments 
     WHERE school_id = ? 
       AND YEAR(created_at) = ?
   `;
-  
+
   const [rows] = await db.query(query, [school_id, year]);
   const count = rows[0].count + 1;
-  
-  return `RCP/${year}/${String(count).padStart(6, '0')}`;
+
+  return `RCP/${year}/${String(count).padStart(6, "0")}`;
 }
 
 // here we get payment details for receipt
@@ -2458,7 +2493,7 @@ export async function getPaymentReceiptData(payment_id) {
     
     WHERE p.payment_id = ? AND p.deleted_at IS NULL
   `;
-  
+
   const [rows] = await db.query(query, [payment_id]);
   return rows[0] || null;
 }
@@ -2468,12 +2503,12 @@ export async function getReceiptNumber(payment_id) {
   //here we Check if receipt number already exists in a receipts table
   // Or generate based on payment_id and date
   const data = await getPaymentReceiptData(payment_id);
-  
+
   if (!data) return null;
-  
+
   const year = new Date(data.paid_on).getFullYear();
-  const paddedId = String(payment_id).padStart(6, '0');
-  
+  const paddedId = String(payment_id).padStart(6, "0");
+
   return `RCP/${year}/${paddedId}`;
 }
 
@@ -2481,7 +2516,7 @@ export async function getStudentBasicCheck(
   school_id,
   student_id,
   class_id,
-  section_id
+  section_id,
 ) {
   const [rows] = await db.query(
     `
@@ -2494,16 +2529,13 @@ export async function getStudentBasicCheck(
       AND s.section_id = ?
       AND s.status = 1
     `,
-    [school_id, student_id, class_id, section_id]
+    [school_id, student_id, class_id, section_id],
   );
 
   return rows[0];
 }
 
-export async function getStudentInstallments(
-  student_id,
-  academic_year
-) {
+export async function getStudentInstallments(student_id, academic_year) {
   const [rows] = await db.query(
     `
     SELECT
@@ -2524,25 +2556,24 @@ export async function getStudentInstallments(
       AND sfi.deleted_at IS NULL
     ORDER BY sfi.due_date ASC
     `,
-    [student_id, academic_year]
+    [student_id, academic_year],
   );
 
   return rows;
 }
 
-
 //////////////////////here fee dicontinues service****************************************
 
 export async function getStudentFeeById(
-    student_fee_id,
-    student_id,
-    connection = null
+  student_fee_id,
+  student_id,
+  connection = null,
 ) {
-    const conn = connection || await db.getConnection();
+  const conn = connection || (await db.getConnection());
 
-    try {
-        const [rows] = await conn.query(
-            `
+  try {
+    const [rows] = await conn.query(
+      `
             SELECT 
                 sf.id,
                 sf.student_id,
@@ -2565,27 +2596,26 @@ export async function getStudentFeeById(
               AND sf.student_id = ?
               AND sf.deleted_at IS NULL
             `,
-            [student_fee_id, student_id]
-        );
+      [student_fee_id, student_id],
+    );
 
-        return rows.length ? rows[0] : null;
-
-    } finally {
-        if (!connection) conn.release();
-    }
+    return rows.length ? rows[0] : null;
+  } finally {
+    if (!connection) conn.release();
+  }
 }
 
- //here we Get all installments of a student fee
+//here we Get all installments of a student fee
 
 export async function getInstallmentsByStudentFeeId(
-    student_fee_id,
-    connection = null
+  student_fee_id,
+  connection = null,
 ) {
-    const conn = connection || await db.getConnection();
+  const conn = connection || (await db.getConnection());
 
-    try {
-        const [rows] = await conn.query(
-            `
+  try {
+    const [rows] = await conn.query(
+      `
             SELECT 
                 id,
                 student_fee_id,
@@ -2599,28 +2629,27 @@ export async function getInstallmentsByStudentFeeId(
               AND deleted_at IS NULL
             ORDER BY installment_no ASC
             `,
-            [student_fee_id]
-        );
+      [student_fee_id],
+    );
 
-        return rows;
-
-    } finally {
-        if (!connection) conn.release();
-    }
+    return rows;
+  } finally {
+    if (!connection) conn.release();
+  }
 }
 
- //here we do status waived  pending / overdue installments from discontinue date
+//here we do status waived  pending / overdue installments from discontinue date
 //here we waived only those unpaid installments which are comes after discontinue date
 export async function waiveInstallments(
-    student_fee_id,
-    discontinued_on,
-    connection = null
+  student_fee_id,
+  discontinued_on,
+  connection = null,
 ) {
-    const conn = connection || await db.getConnection();
+  const conn = connection || (await db.getConnection());
 
-    try {
-        const [result] = await conn.query(
-            `
+  try {
+    const [result] = await conn.query(
+      `
             UPDATE student_fee_installments
             SET 
                 status = 'waived',
@@ -2630,31 +2659,22 @@ export async function waiveInstallments(
               AND due_date >= ?
               AND deleted_at IS NULL
             `,
-            [student_fee_id, discontinued_on]
-        );
+      [student_fee_id, discontinued_on],
+    );
 
-        return result.affectedRows;
-
-    } finally {
-        if (!connection) conn.release();
-    }
+    return result.affectedRows;
+  } finally {
+    if (!connection) conn.release();
+  }
 }
 
-export async function discontinueStudentFee(
-    data,
-    connection = null
-) {
-    const conn = connection || await db.getConnection();
-    const {
-        student_fee_id,
-        discontinued_on,
-        discontinue_reason,
-        status
-    } = data;
+export async function discontinueStudentFee(data, connection = null) {
+  const conn = connection || (await db.getConnection());
+  const { student_fee_id, discontinued_on, discontinue_reason, status } = data;
 
-    try {
-        const [result] = await conn.query(
-            `
+  try {
+    const [result] = await conn.query(
+      `
             UPDATE student_fees
             SET
                 discontinued_on = ?,
@@ -2663,19 +2683,13 @@ export async function discontinueStudentFee(
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = ?
             `,
-            [
-                discontinued_on,
-                discontinue_reason,
-                status,
-                student_fee_id
-            ]
-        );
+      [discontinued_on, discontinue_reason, status, student_fee_id],
+    );
 
-        return result.affectedRows;
-
-    } finally {
-        if (!connection) conn.release();
-    }
+    return result.affectedRows;
+  } finally {
+    if (!connection) conn.release();
+  }
 }
 
 // ***************************************models/teacherHomework.model.js*******************************
@@ -2694,8 +2708,8 @@ export async function insertHomework(data, connection) {
       data.title,
       data.description,
       data.due_date,
-      JSON.stringify(data.attachment)
-    ]
+      JSON.stringify(data.attachment),
+    ],
   );
 
   return result.insertId;
@@ -2705,7 +2719,7 @@ export async function getStudentsByClassSections(
   class_id,
   section_id,
   school_id,
-  connection
+  connection,
 ) {
   const [rows] = await connection.query(
     `SELECT student_id
@@ -2714,7 +2728,7 @@ export async function getStudentsByClassSections(
        AND section_id = ?
        AND school_id = ?
        AND status = 1`,
-    [class_id, section_id, school_id]
+    [class_id, section_id, school_id],
   );
 
   return rows;
@@ -2730,16 +2744,16 @@ export async function insertHomeworkStudents(values, connection) {
   await connection.query(
     `INSERT INTO homework_students (homework_id, student_id)
      VALUES ${placeholders}`,
-    flatValues
+    flatValues,
   );
 }
 
-export async function getByTeacher(teacher_id,school_id) {
+export async function getByTeacher(teacher_id, school_id) {
   const [rows] = await db.query(
     `SELECT * FROM homeworks
      WHERE teacher_id = ? AND school_id = ? AND status = 1
      ORDER BY created_at DESC`,
-    [teacher_id, school_id]
+    [teacher_id, school_id],
   );
 
   return rows;
@@ -2765,7 +2779,7 @@ export async function updateHomework(homework_id, body, attachments) {
 
   await db.query(
     `UPDATE homework SET ${fields.join(", ")} WHERE homework_id = ?`,
-    values
+    values,
   );
 
   return true;
@@ -2776,7 +2790,7 @@ export async function softDeleteHomework(homework_id) {
     `UPDATE homeworks 
      SET status = 0 
      WHERE homework_id = ?`,
-    [homework_id]
+    [homework_id],
   );
 }
 
@@ -2785,15 +2799,11 @@ export async function softDeleteHomeworkStudents(homework_id) {
     `UPDATE homework_students 
      SET is_active = 0 
      WHERE homework_id = ?`,
-    [homework_id]
+    [homework_id],
   );
 }
 
-export async function getHomeworkStudent(
-  homework_id,
-  student_id,
-  school_id
-) {
+export async function getHomeworkStudent(homework_id, student_id, school_id) {
   const [rows] = await db.query(
     `SELECT hs.*
      FROM homework_students hs
@@ -2801,7 +2811,7 @@ export async function getHomeworkStudent(
      WHERE hs.homework_id = ?
        AND hs.student_id = ?
        AND h.school_id = ?`,
-    [homework_id, student_id, school_id]
+    [homework_id, student_id, school_id],
   );
 
   return rows[0];
@@ -2810,19 +2820,16 @@ export async function getHomeworkStudent(
 export async function submitHomework({ homework_id, student_id, attachments }) {
   await db.query(
     `UPDATE homework_students
-     SET submission_files = ?,
+     SET submission_file = ?,
          status = 'submitted',
          submitted_at = NOW()
      WHERE homework_id = ?
        AND student_id = ?`,
-    [JSON.stringify(attachments), homework_id, student_id]
+    [JSON.stringify(attachments), homework_id, student_id],
   );
 }
 
-export async function getStudentHomeworkSubjectWise(
-  student_id,
-  school_id
-) {
+export async function getStudentHomeworkSubjectWise(student_id, school_id) {
   const [rows] = await db.query(
     `SELECT 
         sub.subject_id,
@@ -2831,24 +2838,22 @@ export async function getStudentHomeworkSubjectWise(
         h.title,
         h.description,
         h.due_date,
+        h.attachment,
         hs.status,
         hs.submitted_at
      FROM homework_students hs
      JOIN homeworks h ON h.homework_id = hs.homework_id
      JOIN subjects sub ON sub.subject_id = h.subject_id
      WHERE hs.student_id = ?
-       AND h.school_id = ?
+       AND h.school_id = ? AND hs.is_active = 1
      ORDER BY sub.subject_name, h.due_date DESC`,
-    [student_id, school_id]
+    [student_id, school_id],
   );
 
   return rows;
 }
 
-export async function permanentDeleteStudentHomework(
-  homework_id,
-  student_id
-) {
+export async function permanentDeleteStudentHomework(homework_id, student_id) {
   await db.query(
     `UPDATE homework_students
      SET submission_file = NULL,
@@ -2856,14 +2861,11 @@ export async function permanentDeleteStudentHomework(
          status = 'assigned'
      WHERE homework_id = ?
        AND student_id = ?`,
-    [homework_id, student_id]
+    [homework_id, student_id],
   );
 }
 
-export async function getTeacherHomeworks(
-  teacher_id,
-  school_id
-) {
+export async function getTeacherHomeworks(teacher_id, school_id) {
   const [rows] = await db.query(
     `SELECT 
         h.homework_id,
@@ -2871,7 +2873,7 @@ export async function getTeacherHomeworks(
         h.description,
         h.due_date,
         h.created_at,
-
+        h.attachment,
         c.class_name,
         s.section_name,
         sub.subject_name,
@@ -2891,7 +2893,7 @@ export async function getTeacherHomeworks(
 
      GROUP BY h.homework_id
      ORDER BY h.created_at DESC`,
-    [teacher_id, school_id]
+    [teacher_id, school_id],
   );
 
   return rows;
@@ -2902,7 +2904,7 @@ export async function checkExamTypeExists(school_id, type_name) {
     `SELECT exam_type_id 
      FROM exam_types 
      WHERE school_id = ? AND type_name = ?`,
-    [school_id, type_name]
+    [school_id, type_name],
   );
 
   return rows.length > 0;
@@ -2915,7 +2917,7 @@ export async function createExamType(data) {
     description,
     weightage_percentage,
     display_order,
-    status
+    status,
   } = data;
 
   const [result] = await db.query(
@@ -2928,8 +2930,8 @@ export async function createExamType(data) {
       description || null,
       weightage_percentage || null,
       display_order || 0,
-      status ?? 1
-    ]
+      status ?? 1,
+    ],
   );
 
   return { exam_type_id: result.insertId };
@@ -2942,7 +2944,7 @@ export async function getExamTypesBySchool(school_id) {
      FROM exam_types
      WHERE school_id = ?
      ORDER BY display_order ASC`,
-    [school_id]
+    [school_id],
   );
 
   return rows;
@@ -2953,14 +2955,13 @@ export async function getExamTypeById(exam_type_id, school_id) {
     `SELECT exam_type_id
      FROM exam_types
      WHERE exam_type_id = ? AND school_id = ?`,
-    [exam_type_id, school_id]
+    [exam_type_id, school_id],
   );
 
   return rows[0];
 }
 
 export async function updateExamType({ school_id, exam_type_id, updateData }) {
-
   const fields = [];
   const values = [];
 
@@ -2975,7 +2976,7 @@ export async function updateExamType({ school_id, exam_type_id, updateData }) {
     `UPDATE exam_types 
      SET ${fields.join(", ")}
      WHERE school_id = ? AND exam_type_id = ?`,
-    values
+    values,
   );
 
   if (result.affectedRows === 0) {
@@ -2989,7 +2990,7 @@ export async function deleteExamType(exam_type_id, school_id) {
   await db.query(
     `update exam_types set status = 0 , deleted_at = NOW()
      WHERE exam_type_id = ? AND school_id = ?`,
-    [exam_type_id, school_id]
+    [exam_type_id, school_id],
   );
 
   return true;
@@ -3007,8 +3008,8 @@ export async function createExam(data) {
       data.academic_year,
       data.start_date,
       data.end_date,
-      data.result_date
-    ]
+      data.result_date,
+    ],
   );
 
   return { exam_id: result.insertId };
@@ -3055,7 +3056,7 @@ export async function updateExam({ school_id, exam_id, updateData }) {
   const [result] = await db.query(
     `UPDATE exams SET ${fields.join(", ")}
      WHERE school_id = ? AND exam_id = ?`,
-    values
+    values,
   );
 
   if (result.affectedRows === 0) {
@@ -3070,7 +3071,7 @@ export async function deleteExam({ school_id, exam_id }) {
     `UPDATE exams
      SET status = 'cancelled'
      WHERE school_id = ? AND exam_id = ?`,
-    [school_id, exam_id]
+    [school_id, exam_id],
   );
 
   if (result.affectedRows === 0) {
@@ -3098,19 +3099,25 @@ export async function createExamTimetable(data) {
       data.room_no,
       data.max_marks,
       data.min_passing_marks,
-      data.instructions
-    ]
+      data.instructions,
+    ],
   );
 
   return { timetable_id: result.insertId };
 }
 
-export async function checkTimetableExists({school_id, exam_id, class_id, section_id, subject_id }) {
+export async function checkTimetableExists({
+  school_id,
+  exam_id,
+  class_id,
+  section_id,
+  subject_id,
+}) {
   const [rows] = await db.query(
     `SELECT 1 FROM exam_timetable
      WHERE school_id=? AND exam_id=? AND class_id=? AND section_id=? AND subject_id=?
      LIMIT 1`,
-    [school_id, exam_id, class_id, section_id, subject_id]
+    [school_id, exam_id, class_id, section_id, subject_id],
   );
   return rows.length > 0;
 }
@@ -3122,7 +3129,7 @@ export async function checkTimeOverlap({
   section_id,
   exam_date,
   start_time,
-  end_time
+  end_time,
 }) {
   const [rows] = await db.query(
     `SELECT 1 FROM exam_timetable
@@ -3130,12 +3137,17 @@ export async function checkTimeOverlap({
        AND exam_date=? AND status = 1
        AND (start_time < ? AND end_time > ?)
      LIMIT 1`,
-    [school_id, exam_id, class_id, section_id, exam_date, end_time, start_time]
+    [school_id, exam_id, class_id, section_id, exam_date, end_time, start_time],
   );
   return rows.length > 0;
 }
 
-export async function getExamTimetable({ school_id, exam_id, class_id, section_id }) {
+export async function getExamTimetable({
+  school_id,
+  exam_id,
+  class_id,
+  section_id,
+}) {
   let sql = `
     SELECT et.*, s.subject_name
     FROM exam_timetable et
@@ -3161,7 +3173,11 @@ export async function getExamTimetable({ school_id, exam_id, class_id, section_i
   return (await db.query(sql, params))[0];
 }
 
-export async function updateExamTimetable({ school_id, timetable_id, updateData }) {
+export async function updateExamTimetable({
+  school_id,
+  timetable_id,
+  updateData,
+}) {
   const fields = [];
   const values = [];
 
@@ -3177,7 +3193,7 @@ export async function updateExamTimetable({ school_id, timetable_id, updateData 
      JOIN exams e ON e.exam_id = et.exam_id
      SET ${fields.join(", ")}
      WHERE e.school_id = ? AND et.timetable_id = ?`,
-    values
+    values,
   );
 
   if (result.affectedRows === 0) {
@@ -3194,7 +3210,7 @@ export async function deleteExamTimetable({ school_id, timetable_id }) {
      WHERE school_id = ? 
        AND timetable_id = ? 
        AND status = 1`,
-    [school_id, timetable_id]
+    [school_id, timetable_id],
   );
 
   if (result.affectedRows === 0) {
@@ -3216,19 +3232,23 @@ export async function createExamMarks(data) {
       data.marks_obtained,
       data.is_absent,
       data.remarks,
-      data.entered_by
-    ]
+      data.entered_by,
+    ],
   );
 
   return { mark_id: result.insertId };
 }
 
-export async function checkExamMarkExists({school_id, timetable_id, student_id }) {
+export async function checkExamMarkExists({
+  school_id,
+  timetable_id,
+  student_id,
+}) {
   const [rows] = await db.query(
     `SELECT 1 FROM exam_marks
      WHERE school_id=? AND timetable_id=? AND student_id=?
      LIMIT 1`,
-    [school_id, timetable_id, student_id]
+    [school_id, timetable_id, student_id],
   );
   return rows.length > 0;
 }
@@ -3239,7 +3259,7 @@ export async function getExamMarks({
   timetable_id,
   student_id,
   class_id,
-  section_id
+  section_id,
 }) {
   let sql = `
     SELECT em.*, s.student_name, sub.subject_name
@@ -3293,7 +3313,7 @@ export async function updateExamMarks({ school_id, mark_id, updateData }) {
      JOIN exams e ON e.exam_id = et.exam_id
      SET ${fields.join(", ")}
      WHERE e.school_id = ? AND em.mark_id = ?`,
-    values
+    values,
   );
 
   if (result.affectedRows === 0) {
@@ -3307,7 +3327,7 @@ export async function deleteExamMarks({ school_id, mark_id }) {
   const [result] = await db.query(
     `update exam_marks set status = 0, deleted_at = NOW()
      WHERE school_id = ? AND mark_id = ? AND status = 1`,
-    [school_id,mark_id]
+    [school_id, mark_id],
   );
 
   if (result.affectedRows === 0) {
@@ -3315,4 +3335,830 @@ export async function deleteExamMarks({ school_id, mark_id }) {
   }
 
   return true;
+}
+
+export async function getSchoolAdminProfile(schoolId) {
+  const [rows] = await db.query(
+    `
+    SELECT 
+      u.user_id,
+      u.name,
+      u.user_email,
+      u.role,
+      u.status AS user_status,
+      
+      sa.admin_id,
+      sa.status AS admin_status,
+
+      s.school_id,
+      s.school_name AS school_
+      s.email AS school_email,
+      s.phone AS school_phone_number,
+      s.address AS school_Address
+
+    FROM users u
+    INNER JOIN school_admins sa 
+      ON sa.user_id = u.user_id
+    INNER JOIN schools s 
+      ON s.school_id = sa.school_id
+
+    WHERE u.school_id = ?
+      AND u.role = 'school_admin'
+      AND u.status = 1
+      AND sa.status = 1
+    `,
+    [schoolId],
+  );
+
+  return rows[0];
+}
+
+///////////////////in-app notifications//////////////////////////// //////////////////////////////////////////
+
+// ===================================================================
+// NOTIFICATION MODEL - DATABASE QUERIES
+// ===================================================================
+
+/**
+ * Create a notification
+ */
+
+//working for in-app
+export const createNotification = async (
+  connection,
+  { school_id, sender_id, title, description },
+) => {
+  const query = `
+    INSERT INTO notifications (school_id, sender_id, title, description)
+    VALUES (?, ?, ?, ?)
+  `;
+
+  const [result] = await connection.query(query, [
+    school_id,
+    sender_id,
+    title,
+    description,
+  ]);
+  return result.insertId;
+};
+
+//for in-app and push both 
+// export const createNotification = async (
+//   school_id,
+//   sender_id,
+//   title,
+//   description
+// ) => {
+//   const query = `
+//     INSERT INTO notifications (school_id, sender_id, title, description)
+//     VALUES (?, ?, ?, ?)
+//   `;
+
+//   const [result] = await db.query(query, [
+//     school_id,
+//     sender_id,
+//     title,
+//     description,
+//   ]);
+//   return result.insertId;
+// };
+
+/**
+ * Create notification targets
+ */
+export const createNotificationTargets = async (
+  connection,
+  { notification_id, school_id, targets },
+) => {
+  const values = targets.map((target) => [
+    school_id,
+    notification_id,
+    target.target_type,
+    target.target_user_id || null,
+    target.class_id || null,
+    target.section_id || null,
+    target.role || null,
+  ]);
+
+  const query = `
+    INSERT INTO notification_targets 
+    (school_id, notification_id, target_type, target_user_id, class_id, section_id, role)
+    VALUES ?
+  `;
+
+  const [result] = await connection.query(query, [values]);
+  return result;
+};
+
+/**
+ * Create notification recipients in bulk
+ */
+export const createNotificationRecipients = async (
+  connection,
+  { notification_id, school_id, recipient_ids },
+) => {
+  if (recipient_ids.length === 0) return;
+
+  const values = recipient_ids.map((recipient_id) => [
+    school_id,
+    notification_id,
+    recipient_id,
+  ]);
+
+  const query = `
+    INSERT IGNORE INTO notification_recipients 
+    (school_id, notification_id, recipient_id)
+    VALUES ?
+  `;
+
+  const [result] = await connection.query(query, [values]);
+  return result;
+};
+
+// ===================================================================
+// GET RECIPIENTS BY TARGET TYPE
+// ===================================================================
+
+/**
+ * Get individual recipient
+ */
+export const getIndividualRecipients = async (
+  connection,
+  { school_id, user_id },
+) => {
+  const query = `
+    SELECT user_id
+    FROM users
+    WHERE school_id = ? AND user_id = ? AND status = 1
+  `;
+
+  const [rows] = await connection.query(query, [school_id, user_id]);
+  return rows.map((row) => row.user_id);
+};
+
+/**
+ * Get recipients by class and section
+ */
+export const getClassSectionRecipients = async (
+  connection,
+  { school_id, class_id, section_id },
+) => {
+  const query = `
+    SELECT user_id
+    FROM students
+    WHERE school_id = ? 
+      AND class_id = ? 
+      AND section_id = ?
+      AND status = 1
+      AND deleted_at IS NULL
+  `;
+
+  const [rows] = await connection.query(query, [
+    school_id,
+    class_id,
+    section_id,
+  ]);
+  return rows.map((row) => row.user_id);
+};
+
+/**
+ * Get recipients by class (all sections)
+ */
+export const getClassRecipients = async (
+  connection,
+  { school_id, class_id },
+) => {
+  const query = `
+    SELECT user_id
+    FROM students
+    WHERE school_id = ? 
+      AND class_id = ?
+      AND status = 1
+      AND deleted_at IS NULL
+  `;
+
+  const [rows] = await connection.query(query, [school_id, class_id]);
+  return rows.map((row) => row.user_id);
+};
+
+/**
+ * Get recipients by role
+ */
+export const getRoleBasedRecipients = async (
+  connection,
+  { school_id, role },
+) => {
+  const query = `
+    SELECT user_id
+    FROM users
+    WHERE school_id = ? 
+      AND role = ?
+      AND status = 1
+  `;
+
+  const [rows] = await connection.query(query, [school_id, role]);
+  return rows.map((row) => row.user_id);
+};
+
+/**
+ * Get all users in school (school-wide)
+ */
+export const getSchoolWideRecipients = async (connection, { school_id }) => {
+  const query = `
+    SELECT user_id
+    FROM users
+    WHERE school_id = ? AND status = 1
+  `;
+
+  const [rows] = await connection.query(query, [school_id]);
+  return rows.map((row) => row.user_id);
+};
+
+// ===================================================================
+// GET NOTIFICATIONS FOR USER
+// ===================================================================
+
+/**
+ * Get notifications for logged-in user
+ */
+export const getMyNotifications = async ({
+  recipient_id,
+  school_id,
+  limit,
+  offset,
+  is_read,
+}) => {
+  let query = `
+    SELECT 
+      n.notification_id,
+      n.title,
+      n.description,
+      n.created_at,
+      n.status,
+      nr.is_read,
+      nr.read_at,
+      u.name AS sender_name,
+      u.role AS sender_role,
+       u.user_email AS sender_email
+    FROM notification_recipients nr
+    INNER JOIN notifications n ON nr.notification_id = n.notification_id
+    INNER JOIN users u ON n.sender_id = u.user_id
+    WHERE nr.recipient_id = ? 
+      AND nr.school_id = ?
+      AND n.deleted_at IS NULL
+      AND n.status = 1
+  `;
+
+  const params = [recipient_id, school_id];
+
+  if (is_read !== undefined) {
+    query += ` AND nr.is_read = ?`;
+    params.push(is_read);
+  }
+
+  query += ` ORDER BY n.created_at DESC LIMIT ? OFFSET ?`;
+  params.push(limit, offset);
+
+  const [rows] = await db.query(query, params);
+  return rows;
+};
+
+/**
+ * Get total count of notifications for user
+ */
+export const getMyNotificationsCount = async ({
+  recipient_id,
+  school_id,
+  is_read,
+}) => {
+  let query = `
+    SELECT COUNT(*) AS total
+    FROM notification_recipients nr
+    INNER JOIN notifications n ON nr.notification_id = n.notification_id
+    WHERE nr.recipient_id = ? 
+      AND nr.school_id = ?
+      AND n.deleted_at IS NULL
+      AND n.status = 1
+  `;
+
+  const params = [recipient_id, school_id];
+
+  if (is_read !== undefined) {
+    query += ` AND nr.is_read = ?`;
+    params.push(is_read);
+  }
+
+  const [rows] = await db.query(query, params);
+  return rows[0].total;
+};
+
+/**
+ * Get unread notification count
+ */
+export const getUnreadCount = async ({ recipient_id, school_id }) => {
+  const query = `
+    SELECT COUNT(*) AS unread_count
+    FROM notification_recipients nr
+    INNER JOIN notifications n ON nr.notification_id = n.notification_id
+    WHERE nr.recipient_id = ? 
+      AND nr.school_id = ?
+      AND nr.is_read = 0
+      AND n.deleted_at IS NULL
+      AND n.status = 1
+  `;
+
+  const [rows] = await db.query(query, [recipient_id, school_id]);
+  return rows[0].unread_count;
+};
+
+/**
+ * Get single notification by ID for user
+ */
+export const getNotificationById = async ({
+  notification_id,
+  recipient_id,
+  school_id,
+}) => {
+  const query = `
+    SELECT 
+      n.notification_id,
+      n.title,
+      n.description,
+      n.created_at,
+      n.status,
+      nr.is_read,
+      nr.read_at,
+      u.name AS sender_name,
+      u.role AS sender_role,
+      u.user_email AS sender_email
+    FROM notification_recipients nr
+    INNER JOIN notifications n ON nr.notification_id = n.notification_id
+    INNER JOIN users u ON n.sender_id = u.user_id
+    WHERE n.notification_id = ?
+      AND nr.recipient_id = ?
+      AND nr.school_id = ?
+      AND n.deleted_at IS NULL
+  `;
+
+  const [rows] = await db.query(query, [
+    notification_id,
+    recipient_id,
+    school_id,
+  ]);
+  return rows[0] || null;
+};
+
+// ===================================================================
+// MARK AS READ
+// ===================================================================
+
+/**
+ * Mark notification as read
+ */
+export const markAsRead = async ({ notification_id, recipient_id }) => {
+  const query = `
+    UPDATE notification_recipients
+    SET is_read = 1, read_at = CURRENT_TIMESTAMP
+    WHERE notification_id = ? 
+      AND recipient_id = ?
+      AND is_read = 0
+  `;
+
+  const [result] = await db.query(query, [notification_id, recipient_id]);
+  return result;
+};
+
+/**
+ * Mark all notifications as read
+ */
+export const markAllAsRead = async ({ recipient_id, school_id }) => {
+  const query = `
+    UPDATE notification_recipients
+    SET is_read = 1, read_at = CURRENT_TIMESTAMP
+    WHERE recipient_id = ? 
+      AND school_id = ?
+      AND is_read = 0
+  `;
+
+  const [result] = await db.query(query, [recipient_id, school_id]);
+  return result;
+};
+
+// ===================================================================
+// UPDATE & DELETE NOTIFICATIONS
+// ===================================================================
+
+/**
+ * Soft delete all notifications by sender
+ */
+export const deleteAllNotificationsBySender = async ({ school_id, sender_id }) => {
+  const query = `
+    UPDATE notifications
+    SET deleted_at = CURRENT_TIMESTAMP
+    WHERE school_id = ?
+      AND sender_id = ?
+      AND deleted_at IS NULL
+  `;
+
+  const [result] = await db.query(query, [school_id, sender_id]);
+  return result;
+};
+
+/**
+ * Get notification by sender (for authorization)
+ */
+export const getNotificationBySender = async ({
+  notification_id,
+  school_id,
+  sender_id,
+}) => {
+  const query = `
+    SELECT notification_id
+    FROM notifications
+    WHERE notification_id = ?
+      AND school_id = ?
+      AND sender_id = ?
+      AND deleted_at IS NULL
+  `;
+
+  const [rows] = await db.query(query, [notification_id, school_id, sender_id]);
+  return rows[0] || null;
+};
+
+/**
+ * Update notification
+ */
+export const updateNotification = async ({ notification_id, updateData }) => {
+  const fields = Object.keys(updateData)
+    .map((key) => `${key} = ?`)
+    .join(", ");
+
+  const values = Object.values(updateData);
+  values.push(notification_id);
+
+  const query = `
+    UPDATE notifications
+    SET ${fields}
+    WHERE notification_id = ?
+  `;
+
+  const [result] = await db.query(query, values);
+  return result;
+};
+
+/**
+ * Soft delete notification
+ */
+export const deleteNotification = async ({ notification_id }) => {
+  const query = `
+    UPDATE notifications
+    SET deleted_at = CURRENT_TIMESTAMP
+    WHERE notification_id = ?
+  `;
+
+  const [result] = await db.query(query, [notification_id]);
+  return result;
+};
+
+// ===================================================================
+// GET NOTIFICATION RECIPIENTS (ADMIN VIEW)
+// ===================================================================
+
+/**
+ * Get recipients of a notification
+ */
+export const getNotificationRecipients = async ({
+  notification_id,
+  school_id,
+  limit,
+  offset,
+  is_read,
+}) => {
+  let query = `
+    SELECT 
+      u.user_id,
+      u.name,
+      u.user_email,
+      u.role,
+      nr.is_read,
+      nr.read_at,
+      nr.created_at AS sent_at
+    FROM notification_recipients nr
+    INNER JOIN users u ON nr.recipient_id = u.user_id
+    WHERE nr.notification_id = ?
+      AND nr.school_id = ?
+  `;
+
+  const params = [notification_id, school_id];
+
+  if (is_read !== undefined) {
+    query += ` AND nr.is_read = ?`;
+    params.push(is_read);
+  }
+
+  query += ` ORDER BY nr.is_read ASC, u.name ASC LIMIT ? OFFSET ?`;
+  params.push(limit, offset);
+
+  const [rows] = await db.query(query, params);
+  return rows;
+};
+
+/**
+ * Get recipients count
+ */
+export const getNotificationRecipientsCount = async ({
+  notification_id,
+  school_id,
+  is_read,
+}) => {
+  let query = `
+    SELECT COUNT(*) AS total
+    FROM notification_recipients
+    WHERE notification_id = ?
+      AND school_id = ?
+  `;
+
+  const params = [notification_id, school_id];
+
+  if (is_read !== undefined) {
+    query += ` AND is_read = ?`;
+    params.push(is_read);
+  }
+
+  const [rows] = await db.query(query, params);
+  return rows[0].total;
+};
+
+/**
+ * Get total recipients count for a notification
+ */
+export const getRecipientsCount = async (connection, notification_id) => {
+  const query = `
+    SELECT COUNT(*) AS count
+    FROM notification_recipients
+    WHERE notification_id = ?
+  `;
+
+  const conn = connection || db;
+  const [rows] = await conn.query(query, [notification_id]);
+  return rows[0].count;
+};
+
+/**
+ * Get read count for a notification
+ */
+export const getReadCount = async (connection, notification_id) => {
+  const query = `
+    SELECT COUNT(*) AS count
+    FROM notification_recipients
+    WHERE notification_id = ? AND is_read = 1
+  `;
+
+  const conn = connection || db;
+  const [rows] = await conn.query(query, [notification_id]);
+  return rows[0].count;
+};
+
+// ===================================================================
+// GET SENT NOTIFICATIONS
+// ===================================================================
+
+/**
+ * Get sent notifications by sender
+ */
+export const getSentNotifications = async ({
+  sender_id,
+  school_id,
+  limit,
+  offset,
+}) => {
+  const query = `
+    SELECT 
+      n.notification_id,
+      n.title,
+      n.description,
+      n.status,
+      n.created_at,
+      n.updated_at
+    FROM notifications n
+    WHERE n.sender_id = ?
+      AND n.school_id = ?
+      AND n.deleted_at IS NULL
+    ORDER BY n.created_at DESC
+    LIMIT ? OFFSET ?
+  `;
+
+  const [rows] = await db.query(query, [sender_id, school_id, limit, offset]);
+  return rows;
+};
+
+/**
+ * Get sent notifications count
+ */
+export const getSentNotificationsCount = async ({ sender_id, school_id }) => {
+  const query = `
+    SELECT COUNT(*) AS total
+    FROM notifications
+    WHERE sender_id = ?
+      AND school_id = ?
+      AND deleted_at IS NULL
+  `;
+
+  const [rows] = await db.query(query, [sender_id, school_id]);
+  return rows[0].total;
+};
+
+
+////////////////////////push-notification/////////////////////////////
+
+// Save device token
+export async function saveDeviceToken(user_id, device_token, device_type) {
+  const query = `
+    INSERT INTO device_tokens (user_id, device_token, device_type) 
+    VALUES (?, ?, ?)
+    ON DUPLICATE KEY UPDATE 
+      is_active = 1, 
+      updated_at = CURRENT_TIMESTAMP
+  `;
+  const [result] = await db.query(query, [user_id, device_token, device_type]);
+  return result;
+}
+
+// Get user by ID
+export async function getUserById(user_id) {
+  const query = 'SELECT * FROM users WHERE user_id = ? AND status = 1';
+  const [rows] = await db.query(query, [user_id]);
+  return rows[0];
+}
+
+// Get student by user ID
+export async function getStudentByUserId(user_id) {
+  const query = 'SELECT * FROM students WHERE user_id = ? AND status = 1';
+  const [rows] = await db.query(query, [user_id]);
+  return rows[0];
+}
+
+// // Create notification
+// export async function createNotification(school_id, sender_id, title, description) {
+//   const query = 'INSERT INTO notifications (school_id, sender_id, title, description) VALUES (?, ?, ?, ?)';
+//   const [result] = await db.query(query, [school_id, sender_id, title, description]);
+//   return result.insertId;
+// }
+
+// Create notification target
+export async function createNotificationTarget(school_id, notification_id, target_type, target_user_id, class_id, section_id, role) {
+  const query = `
+    INSERT INTO notification_targets 
+    (school_id, notification_id, target_type, target_user_id, class_id, section_id, role) 
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+  `;
+  const [result] = await db.query(query, [school_id, notification_id, target_type, target_user_id, class_id, section_id, role]);
+  return result;
+}
+
+// Create notification recipient
+export async function createNotificationRecipient(school_id, notification_id, recipient_id) {
+  const query = 'INSERT INTO notification_recipients (school_id, notification_id, recipient_id) VALUES (?, ?, ?)';
+  const [result] = await db.query(query, [school_id, notification_id, recipient_id]);
+  return result;
+}
+
+// Get users by class and section
+export async function getUsersByClassSection(school_id, class_id, section_id) {
+  const query = `
+    SELECT u.user_id 
+    FROM users u
+    INNER JOIN students s ON u.user_id = s.user_id
+    WHERE u.school_id = ? AND s.class_id = ? AND s.section_id = ? AND u.status = 1 AND s.status = 1
+  `;
+  const [rows] = await db.query(query, [school_id, class_id, section_id]);
+  return rows.map(r => r.user_id);
+}
+
+// Get users by class
+export async function getUsersByClass(school_id, class_id) {
+  const query = `
+    SELECT u.user_id 
+    FROM users u
+    INNER JOIN students s ON u.user_id = s.user_id
+    WHERE u.school_id = ? AND s.class_id = ? AND u.status = 1 AND s.status = 1
+  `;
+  const [rows] = await db.query(query, [school_id, class_id]);
+  return rows.map(r => r.user_id);
+}
+
+// Get users by role
+export async function getUsersByRole(school_id, role) {
+  const query = 'SELECT user_id FROM users WHERE school_id = ? AND role = ? AND status = 1';
+  const [rows] = await db.query(query, [school_id, role]);
+  return rows.map(r => r.user_id);
+}
+
+// Get all users by school
+export async function getUsersBySchool(school_id) {
+  const query = 'SELECT user_id FROM users WHERE school_id = ? AND status = 1';
+  const [rows] = await db.query(query, [school_id]);
+  return rows.map(r => r.user_id);
+}
+
+// Get user device tokens
+export async function getUserDeviceTokens(user_id) {
+  const query = 'SELECT device_token FROM device_tokens WHERE user_id = ? AND is_active = 1';
+  const [rows] = await db.query(query, [user_id]);
+  return rows.map(r => r.device_token);
+}
+
+// Deactivate device tokens
+export async function deactivateDeviceTokens(tokens) {
+  if (tokens.length === 0) return;
+  const query = 'UPDATE device_tokens SET is_active = 0 WHERE device_token IN (?)';
+  const [result] = await db.query(query, [tokens]);
+  return result;
+}
+
+// Create notification with push
+export async function createNotificationWithPush(school_id, sender_id, title, description) {
+  const query = 'INSERT INTO notifications (school_id, sender_id, title, description) VALUES (?, ?, ?, ?)';
+  const [result] = await db.query(query, [school_id, sender_id, title, description]);
+  return result.insertId;
+}
+
+//////////////////////role-permissions////////////////////////////////////////////
+// Get all permissions
+export async function getAllPermissions() {
+    const query = `
+        SELECT permission_id, section, \`key\`, description 
+        FROM permissions 
+        ORDER BY section, permission_id
+    `;
+
+    const [rows] = await db.query(query);
+    return rows;
+}
+
+// Get permissions for a specific role and school
+export async function getRolePermissions(role, school_id) {
+  console.log(role,school_id)
+    const query = `
+        SELECT 
+            p.permission_id,
+            p.section,
+            p.\`key\`,
+            p.description
+        FROM role_permissions rp
+        INNER JOIN permissions p ON rp.permission_id = p.permission_id
+        WHERE rp.role = ? AND rp.school_id = ?
+        ORDER BY p.section, p.permission_id
+    `;
+
+    const [rows] = await db.query(query, [role, school_id]);
+    return rows;
+}
+
+// Validate if permission IDs exist
+export async function validatePermissionIds(permissionIds) {
+    const placeholders = permissionIds.map(() => '?').join(',');
+    const query = `
+        SELECT permission_id 
+        FROM permissions 
+        WHERE permission_id IN (${placeholders})
+    `;
+
+    const [rows] = await db.query(query, permissionIds);
+    return rows;
+}
+
+// Delete ALL permissions for a role and school (used in assign)
+export async function deleteAllRolePermissions(role, school_id) {
+    const query = `
+        DELETE FROM role_permissions 
+        WHERE role = ? AND school_id = ?
+    `;
+
+    const [result] = await db.query(query, [role, school_id]);
+    return result;
+}
+
+// Delete SPECIFIC permissions for a role and school (used in remove)
+export async function deleteSpecificRolePermissions(role, permissionIds, school_id) {
+    const placeholders = permissionIds.map(() => '?').join(',');
+    const query = `
+        DELETE FROM role_permissions 
+        WHERE role = ? AND school_id = ? AND permission_id IN (${placeholders})
+    `;
+
+    const [result] = await db.query(query, [role, school_id, ...permissionIds]);
+    return result;
+}
+
+// Insert multiple permissions for a role and school
+export async function insertRolePermissions(role, permissionIds, school_id) {
+    const values = permissionIds.map(id => [school_id, role, id]);
+    const query = `
+        INSERT INTO role_permissions (school_id, role, permission_id) 
+        VALUES ?
+    `;
+
+    const [result] = await db.query(query, [values]);
+    return result;
 }

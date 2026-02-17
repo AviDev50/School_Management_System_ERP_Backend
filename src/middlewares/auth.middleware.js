@@ -1,6 +1,3 @@
-// middlewares/auth.middleware.js
-import jwt from 'jsonwebtoken';
-
 // old Middleware - for protects routes
 // export function authMiddleware(req, res, next) {
 //   try {
@@ -60,6 +57,8 @@ import jwt from 'jsonwebtoken';
 //     });
 //   }
 // }
+
+import jwt from 'jsonwebtoken';
 
 //new middlware
 export function authMiddleware(req, res, next) {

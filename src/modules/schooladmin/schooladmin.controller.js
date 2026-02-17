@@ -1,4 +1,5 @@
 import * as schoolAdminService from "./schooladmin.service.js";
+import { validationResult, body, param, query } from 'express-validator';
 
 export async function registerTeacher(req, res) {
   try {
@@ -14,18 +15,18 @@ export async function registerTeacher(req, res) {
     const result = await schoolAdminService.registerTeacherService({
       ...req.body,
       ...photos,
-      school_id
+      school_id,
     });
 
     return res.status(201).json({
       success: true,
       message: "Teacher registered successfully",
-      data: result
+      data: result,
     });
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -46,18 +47,18 @@ export async function registerStudent(req, res) {
     const result = await schoolAdminService.registerStudentService({
       ...req.body,
       ...photos,
-      school_id
+      school_id,
     });
 
     return res.status(201).json({
       success: true,
       message: "Student registered successfully",
-      data: result
+      data: result,
     });
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -75,106 +76,123 @@ export async function registerAccountant(req, res) {
     const result = await schoolAdminService.registerAccountantService({
       ...req.body,
       ...photos,
-      school_id
+      school_id,
     });
 
     return res.status(201).json({
       success: true,
       message: "Accountant registered successfully",
-      data: result
+      data: result,
     });
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
 
 export async function getTotalStudentsListBySchoolId(req, res) {
   try {
-    const school_id = req.user.school_id;  // come from Auth middleware se milega
-    const { page, limit } = req.query; 
-    
-    const result = await schoolAdminService.getTotalStudentsListService({
-      school_id,
-      page,
-      limit
-    },req);
-    
+    const school_id = req.user.school_id; // come from Auth middleware se milega
+    const { page, limit } = req.query;
+
+    const result = await schoolAdminService.getTotalStudentsListService(
+      {
+        school_id,
+        page,
+        limit,
+      },
+      req,
+    );
+
     if (!result.success) {
       return res.status(400).json(result);
     }
-    
+
     return res.status(200).json(result);
   } catch (error) {
-    return res.status(500).json({ 
-      success: false, 
-      message: error.message 
+    return res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 }
 
 export async function getTotalTeachersListBySchoolId(req, res) {
   try {
-    const school_id = req.user.school_id; 
-    const { page, limit } = req.query;     
-    
-    const result = await schoolAdminService.getTotalTeachersListService({
-      school_id,
-      page,
-      limit
-    },req);
-    
+    const school_id = req.user.school_id;
+    const { page, limit } = req.query;
+
+    const result = await schoolAdminService.getTotalTeachersListService(
+      {
+        school_id,
+        page,
+        limit,
+      },
+      req,
+    );
+
     if (!result.success) {
       return res.status(400).json(result);
     }
-    
-    return res.status(200).json(result); 
+
+    return res.status(200).json(result);
   } catch (error) {
-    return res.status(500).json({ 
-      success: false, 
-      message: error.message 
+    return res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 }
 
 export async function getTotalAccountantsListBySchoolId(req, res) {
   try {
-    const school_id = req.user.school_id;  
-    const { page, limit } = req.query;  
-    
-    const result = await schoolAdminService.getTotalAccountantsListService({
-      school_id,
-      page,
-      limit
-    },req);
-    
+    const school_id = req.user.school_id;
+    const { page, limit } = req.query;
+
+    const result = await schoolAdminService.getTotalAccountantsListService(
+      {
+        school_id,
+        page,
+        limit,
+      },
+      req,
+    );
+
     if (!result.success) {
       return res.status(400).json(result);
     }
-    
-    return res.status(200).json(result); 
+
+    return res.status(200).json(result);
   } catch (error) {
-    return res.status(500).json({ 
-      success: false, 
-      message: error.message 
+    return res.status(500).json({
+      success: false,
+      message: error.message,
     });
   }
 }
 
-export async function addNewClass(req,res) {
-  try{const result = await schoolAdminService.addNewClassService(req.body);
-  return res.status(201).json({success:true,message:"Class added successfully",data:[result]})
-} catch(error){
-  return res.status(400).json({success: false, message: error.message});
-}
+export async function addNewClass(req, res) {
+  try {
+    const result = await schoolAdminService.addNewClassService(req.body);
+    return res.status(201).json({
+      success: true,
+      message: "Class added successfully",
+      data: [result],
+    });
+  } catch (error) {
+    return res.status(400).json({ success: false, message: error.message });
+  }
 }
 
 export async function createClass(req, res) {
   try {
     const school_id = req.user.school_id;
-    const result = await schoolAdminService.createClassService(school_id, req.body);
+    const result = await schoolAdminService.createClassService(
+      school_id,
+      req.body,
+    );
 
     res.json({
       success: true,
@@ -189,11 +207,11 @@ export async function createClass(req, res) {
   }
 }
 
-export async function updateClass(req, res) { 
+export async function updateClass(req, res) {
   try {
     const { class_id } = req.body;
     const school_id = req.user.school_id;
-    console.log(req.body)
+    console.log(req.body);
 
     await schoolAdminService.updateClassService(class_id, school_id, req.body);
 
@@ -231,7 +249,7 @@ export async function deleteClass(req, res) {
   try {
     const { class_id } = req.body;
     const school_id = req.user.school_id;
-    console.log(req.body)
+    console.log(req.body);
 
     await schoolAdminService.deleteClassService(class_id, school_id);
 
@@ -251,7 +269,10 @@ export async function createSection(req, res) {
   try {
     const school_id = req.user.school_id;
 
-    const result = await schoolAdminService.createSectionService(school_id, req.body);
+    const result = await schoolAdminService.createSectionService(
+      school_id,
+      req.body,
+    );
 
     res.json({
       success: true,
@@ -281,7 +302,7 @@ export async function updateSection(req, res) {
     const updated = await schoolAdminService.updateSectionService(
       section_id,
       school_id,
-      { class_id, section_name }
+      { class_id, section_name },
     );
 
     if (!updated) {
@@ -308,7 +329,10 @@ export async function getAllSections(req, res) {
     const school_id = req.user.school_id;
     const { class_id } = req.query;
 
-    const sections = await schoolAdminService.getAllSectionsService(school_id, class_id);
+    const sections = await schoolAdminService.getAllSectionsService(
+      school_id,
+      class_id,
+    );
 
     res.json({
       success: true,
@@ -344,16 +368,27 @@ export async function deleteSection(req, res) {
 export async function createSubject(req, res) {
   try {
     const school_id = req.user.school_id;
+    const { subject_name } = req.body;
 
-    const result = await schoolAdminService.createSubjectService(school_id, req.body);
+    if (!subject_name) {
+      return res.status(400).json({
+        success: false,
+        message: "subject_name is required",
+      });
+    }
 
-    res.json({
+    const result = await schoolAdminService.createSubjectService(
+      school_id,
+      subject_name,
+    );
+
+    return res.status(201).json({
       success: true,
       message: "Subject created successfully",
       data: result,
     });
   } catch (error) {
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       message: error.message,
     });
@@ -362,17 +397,26 @@ export async function createSubject(req, res) {
 
 export async function updateSubject(req, res) {
   try {
-    const { subject_id, subject_name} = req.body;
-
     const school_id = req.user.school_id;
+    const { subject_id, subject_name } = req.body;
 
-    await schoolAdminService.updateSubjectService(subject_id,subject_name,school_id);
+    if (!subject_id) {
+      return res.status(400).json({
+        success: false,
+        message: "subject_id is required",
+      });
+    }
+
+    await schoolAdminService.updateSubjectService(
+      subject_id,
+      subject_name,
+      school_id,
+    );
 
     res.json({
       success: true,
       message: "Subject updated successfully",
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -391,7 +435,6 @@ export async function getAllSubjects(req, res) {
       success: true,
       data: subjects,
     });
-
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -402,8 +445,15 @@ export async function getAllSubjects(req, res) {
 
 export async function deleteSubject(req, res) {
   try {
-    const { subject_id } = req.body;
     const school_id = req.user.school_id;
+    const { subject_id } = req.body;
+
+    if (!subject_id) {
+      return res.status(400).json({
+        success: false,
+        message: "subject_id is required",
+      });
+    }
 
     await schoolAdminService.deleteSubjectService(subject_id, school_id);
 
@@ -411,7 +461,6 @@ export async function deleteSubject(req, res) {
       success: true,
       message: "Subject deleted successfully",
     });
-    
   } catch (error) {
     res.status(500).json({
       success: false,
@@ -480,7 +529,7 @@ export async function updateTimetable(req, res) {
       teacher_id,
       day_of_week,
       start_time,
-      end_time
+      end_time,
     } = req.body;
 
     if (!timetable_id) {
@@ -490,11 +539,13 @@ export async function updateTimetable(req, res) {
       });
     }
 
-    await schoolAdminService.updateTimetableService(
-      timetable_id,
-      school_id,
-      { subject_id, teacher_id, day_of_week, start_time, end_time }
-    );
+    await schoolAdminService.updateTimetableService(timetable_id, school_id, {
+      subject_id,
+      teacher_id,
+      day_of_week,
+      start_time,
+      end_time,
+    });
 
     res.json({
       success: true,
@@ -519,10 +570,10 @@ export async function deleteTimetable(req, res) {
 
 export async function getTimetable(req, res) {
   try {
-    const school_id = req.user.school_id; 
-    const { class_id, section_id} = req.query;
-     console.log("PARAMS:", req.params);
-     console.log("SCHOOL ID:", school_id);
+    const school_id = req.user.school_id;
+    const { class_id, section_id } = req.query;
+    console.log("PARAMS:", req.params);
+    console.log("SCHOOL ID:", school_id);
 
     if (!class_id || !section_id) {
       return res.status(400).json({
@@ -534,7 +585,7 @@ export async function getTimetable(req, res) {
     const data = await schoolAdminService.getTimetable(
       school_id,
       class_id,
-      section_id
+      section_id,
     );
 
     res.json({
@@ -551,97 +602,96 @@ export async function getTimetable(req, res) {
 
 export async function getStudentById(req, res) {
   try {
-    const { student_id } = req.params;
+    const { student_id } = req.query;
     const school_id = req.user.school_id;
-       if (!student_id) {
+    if (!student_id) {
       return res.status(400).json({
         success: false,
-        message: "student_id must be a valid positive number"
+        message: "student_id must be a valid positive number",
       });
     }
 
     const data = await schoolAdminService.getStudentByIdService(
       student_id,
       school_id,
-      req
+      req,
     );
 
     if (!data) {
       return res.status(404).json({
         success: false,
-        message: "Student not found"
+        message: "Student not found",
       });
     }
 
     return res.json({
       success: true,
-      data
+      data,
     });
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
 
 export async function getTeacherById(req, res) {
   try {
-    const { teacher_id } = req.params;
+    const { teacher_id } = req.query;
     const school_id = req.user.school_id;
 
     const data = await schoolAdminService.getTeacherByIdService(
       teacher_id,
       school_id,
-      req
+      req,
     );
 
     if (!data) {
       return res.status(404).json({
         success: false,
-        message: "Teacher not found"
+        message: "Teacher not found",
       });
     }
 
     return res.json({
       success: true,
-      data
+      data,
     });
-
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
 
 export async function getAccountantById(req, res) {
   try {
-    const { accountant_id } = req.params;
+    const { accountant_id } = req.query;
     const school_id = req.user.school_id;
 
     const data = await schoolAdminService.getAccountantByIdService(
       accountant_id,
       school_id,
-      req
+      req,
     );
 
     if (!data) {
       return res.status(404).json({
         success: false,
-        message: "Accountant not found"
+        message: "Accountant not found",
       });
     }
 
     return res.json({
       success: true,
-      data
+      data,
     });
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -650,12 +700,11 @@ export async function updateStudent(req, res) {
   try {
     const school_id = req.user.school_id;
     const { student_id } = req.body;
-    console.log(req.body)
 
     if (!student_id) {
       return res.status(400).json({
         success: false,
-        message: "student_id is required"
+        message: "student_id is required",
       });
     }
 
@@ -677,19 +726,18 @@ export async function updateStudent(req, res) {
     const result = await schoolAdminService.updateStudentService({
       ...req.body,
       ...photos,
-      school_id
+      school_id,
     });
 
     return res.json({
       success: true,
       message: "Student updated successfully",
-      data: result
+      data: result,
     });
-
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -697,12 +745,12 @@ export async function updateStudent(req, res) {
 export async function updateTeacher(req, res) {
   try {
     const school_id = req.user.school_id;
-      const { teacher_id } = req.body;
+    const { teacher_id } = req.body;
 
     if (!teacher_id) {
       return res.status(400).json({
         success: false,
-        message: "teacher_id is required"
+        message: "teacher_id is required",
       });
     }
 
@@ -718,19 +766,18 @@ export async function updateTeacher(req, res) {
     const result = await schoolAdminService.updateTeacherService(
       teacher_id,
       { ...req.body, ...photos },
-      school_id
+      school_id,
     );
 
     return res.json({
       success: true,
       message: "Teacher updated successfully",
-      data: result
+      data: result,
     });
-
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -738,12 +785,12 @@ export async function updateTeacher(req, res) {
 export async function updateAccountant(req, res) {
   try {
     const school_id = req.user.school_id;
-    const {accountant_id} = req.body
+    const { accountant_id } = req.body;
 
     if (!accountant_id) {
       return res.status(400).json({
         success: false,
-        message: "accountant_id is required"
+        message: "accountant_id is required",
       });
     }
 
@@ -759,19 +806,18 @@ export async function updateAccountant(req, res) {
     const result = await schoolAdminService.updateAccountantService(
       accountant_id,
       { ...req.body, ...photos },
-      school_id
+      school_id,
     );
 
     return res.json({
       success: true,
       message: "Accountant updated successfully",
-      data: result
+      data: result,
     });
-
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -784,7 +830,7 @@ export async function deleteStudentById(req, res) {
     if (!student_id) {
       return res.status(400).json({
         success: false,
-        message: "student_id is required"
+        message: "student_id is required",
       });
     }
 
@@ -792,13 +838,12 @@ export async function deleteStudentById(req, res) {
 
     return res.json({
       success: true,
-      message: "Student deleted successfully"
+      message: "Student deleted successfully",
     });
-
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -811,7 +856,7 @@ export async function deleteTeacherById(req, res) {
     if (!teacher_id) {
       return res.status(400).json({
         success: false,
-        message: "teacher_id is required"
+        message: "teacher_id is required",
       });
     }
 
@@ -819,13 +864,12 @@ export async function deleteTeacherById(req, res) {
 
     return res.json({
       success: true,
-      message: "Teacher deleted successfully"
+      message: "Teacher deleted successfully",
     });
-
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -838,7 +882,7 @@ export async function deleteAccountantById(req, res) {
     if (!accountant_id) {
       return res.status(400).json({
         success: false,
-        message: "accountant_id is required"
+        message: "accountant_id is required",
       });
     }
 
@@ -846,13 +890,12 @@ export async function deleteAccountantById(req, res) {
 
     return res.json({
       success: true,
-      message: "Accountant deleted successfully"
+      message: "Accountant deleted successfully",
     });
-
   } catch (err) {
     return res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -863,7 +906,7 @@ export async function createNotice(req, res) {
 
     const result = await schoolAdminService.createNoticeService(
       school_id,
-      req.body
+      req.body,
     );
 
     res.status(201).json({
@@ -904,7 +947,7 @@ export async function getNoticeById(req, res) {
 
     const data = await schoolAdminService.getNoticeByIdService(
       notice_id,
-      school_id
+      school_id,
     );
 
     res.json({
@@ -927,7 +970,7 @@ export async function updateNotice(req, res) {
     await schoolAdminService.updateNoticeService(
       notice_id,
       school_id,
-      req.body
+      req.body,
     );
 
     res.json({
@@ -985,11 +1028,11 @@ export async function createAllStudentAttendance(req, res) {
   try {
     const school_id = req.user.school_id;
     const user_id = req.user.user_id;
-    
+
     const result = await schoolAdminService.createBulkAttendanceService(
       school_id,
       req.body,
-      user_id
+      user_id,
     );
 
     res.json({
@@ -999,14 +1042,13 @@ export async function createAllStudentAttendance(req, res) {
         total: result.total,
         successful: result.successful,
         failed: result.failed,
-        errors: result.errors
-      }
+        errors: result.errors,
+      },
     });
-    
   } catch (error) {
-    res.status(400).json({ 
-      success: false, 
-      message: error.message 
+    res.status(400).json({
+      success: false,
+      message: error.message,
     });
   }
 }
@@ -1019,7 +1061,7 @@ export async function updateAllStudentAttendance(req, res) {
     const result = await schoolAdminService.updateBulkAttendanceService(
       school_id,
       req.body,
-      user_id
+      user_id,
     );
 
     return res.json({
@@ -1029,14 +1071,13 @@ export async function updateAllStudentAttendance(req, res) {
         total: result.total,
         updated: result.updated,
         skipped: result.skipped,
-        errors: result.errors
-      }
+        errors: result.errors,
+      },
     });
-
   } catch (error) {
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1049,18 +1090,17 @@ export async function getAttendanceMarkingSheet(req, res) {
     const result = await schoolAdminService.getStudentsListService(
       school_id,
       class_id,
-      section_id
+      section_id,
     );
 
     res.json({
       success: true,
-      data: result
+      data: result,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1087,12 +1127,12 @@ export async function updateStudentAttendanceByAttendanceId(req, res) {
     const result = await schoolAdminService.updateStudentAttendanceService(
       attendance_id,
       school_id,
-      req.body
+      req.body,
     );
 
     res.json({
       success: true,
-      message: "Attendance updated successfully"
+      message: "Attendance updated successfully",
     });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1104,11 +1144,14 @@ export async function deleteStudentAttendance(req, res) {
     const school_id = req.user.school_id;
     const { attendance_id } = req.body;
 
-    await schoolAdminService.deleteStudentAttendanceService(attendance_id, school_id);
+    await schoolAdminService.deleteStudentAttendanceService(
+      attendance_id,
+      school_id,
+    );
 
     res.json({
       success: true,
-      message: "Attendance deleted successfully"
+      message: "Attendance deleted successfully",
     });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1120,17 +1163,16 @@ export async function createTeacherAttendance(req, res) {
     const school_id = req.user.school_id;
     const user_id = req.user.user_id;
 
-    const result =
-      await schoolAdminService.createTeacherAttendanceService(
-        school_id,
-        req.body,
-        user_id
-      );
+    const result = await schoolAdminService.createTeacherAttendanceService(
+      school_id,
+      req.body,
+      user_id,
+    );
 
     res.json({
       success: true,
       message: "Teacher attendance marked successfully",
-      data: result
+      data: result,
     });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1143,17 +1185,17 @@ export async function getTeacherAttendance(req, res) {
 
     const data = await schoolAdminService.getTeacherAttendanceService(
       school_id,
-      req.query
+      req.query,
     );
 
     res.json({
       success: true,
-      data
+      data,
     });
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1166,12 +1208,12 @@ export async function updateTeacherAttendance(req, res) {
     await schoolAdminService.updateTeacherAttendanceService(
       attendance_id,
       school_id,
-      req.body
+      req.body,
     );
 
     res.json({
       success: true,
-      message: "Teacher attendance updated successfully"
+      message: "Teacher attendance updated successfully",
     });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1185,12 +1227,12 @@ export async function deleteTeacherAttendance(req, res) {
 
     await schoolAdminService.deleteTeacherAttendanceService(
       attendance_id,
-      school_id
+      school_id,
     );
 
     res.json({
       success: true,
-      message: "Teacher attendance deleted successfully"
+      message: "Teacher attendance deleted successfully",
     });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1202,17 +1244,16 @@ export async function createAccountantAttendance(req, res) {
     const school_id = req.user.school_id;
     const marked_by = req.user.user_id;
 
-    const result =
-      await schoolAdminService.createAccountantAttendanceService(
-        school_id,
-        req.body,
-        marked_by
-      );
+    const result = await schoolAdminService.createAccountantAttendanceService(
+      school_id,
+      req.body,
+      marked_by,
+    );
 
     res.json({
       success: true,
       message: "Accountant attendance marked successfully",
-      data: result
+      data: result,
     });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1223,11 +1264,10 @@ export async function getAccountantAttendance(req, res) {
   try {
     const school_id = req.user.school_id;
 
-    const result =
-      await schoolAdminService.getAccountantAttendanceService(
-        school_id,
-        req.query
-      );
+    const result = await schoolAdminService.getAccountantAttendanceService(
+      school_id,
+      req.query,
+    );
 
     res.json({ success: true, data: result });
   } catch (error) {
@@ -1239,16 +1279,16 @@ export async function updateAccountantAttendance(req, res) {
   try {
     const school_id = req.user.school_id;
     const { attendance_id } = req.body;
-c
+    c;
     await schoolAdminService.updateAccountantAttendanceService(
       attendance_id,
       school_id,
-      req.body
+      req.body,
     );
 
     res.json({
       success: true,
-      message: "Accountant attendance updated successfully"
+      message: "Accountant attendance updated successfully",
     });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1262,12 +1302,12 @@ export async function deleteAccountantAttendance(req, res) {
 
     await schoolAdminService.deleteAccountantAttendanceService(
       attendance_id,
-      school_id
+      school_id,
     );
 
     res.json({
       success: true,
-      message: "Accountant attendance deleted successfully"
+      message: "Accountant attendance deleted successfully",
     });
   } catch (error) {
     res.status(400).json({ success: false, message: error.message });
@@ -1278,8 +1318,7 @@ export async function getAllClassList(req, res) {
   try {
     const school_id = req.user.school_id;
 
-    const classes =
-      await schoolAdminService.getAllClassListService(school_id);
+    const classes = await schoolAdminService.getAllClassListService(school_id);
 
     res.status(200).json({
       success: true,
@@ -1297,11 +1336,11 @@ export async function getAllStudentAttendanceByClassSection(req, res) {
   try {
     const school_id = req.user.school_id;
     const { class_id, section_id, date } = req.query;
-    
+
     if (!class_id || !section_id) {
       return res.status(400).json({
         success: false,
-        message: 'Class ID and Section ID are required'
+        message: "Class ID and Section ID are required",
       });
     }
 
@@ -1309,19 +1348,18 @@ export async function getAllStudentAttendanceByClassSection(req, res) {
       school_id,
       class_id,
       section_id,
-      date
+      date,
     );
 
     res.json({
       success: true,
-      message: 'Students fetched successfully',
-      data: result
+      message: "Students fetched successfully",
+      data: result,
     });
-    
   } catch (error) {
-    res.status(400).json({ 
-      success: false, 
-      message: error.message 
+    res.status(400).json({
+      success: false,
+      message: error.message,
     });
   }
 }
@@ -1330,23 +1368,22 @@ export async function createFeeHead(req, res) {
   try {
     const school_id = req.user.school_id;
     const data = { ...req.body, school_id };
-    
+
     const result = await schoolAdminService.createFeeHeadService(data);
-    
+
     return res.status(201).json({
       success: true,
       message: result.message,
       data: {
-        fee_head_id: result.fee_head_id
-      }
+        fee_head_id: result.fee_head_id,
+      },
     });
-    
   } catch (error) {
-    console.error('Create Fee Head Error:', error.message);
-    
+    console.error("Create Fee Head Error:", error.message);
+
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1355,20 +1392,19 @@ export async function getAllFeeHeads(req, res) {
   try {
     const school_id = req.user.school_id;
     //const includeInactive = req.query.include_inactive === 'true';
-    
+
     const result = await schoolAdminService.getFeeHeadsService(school_id);
-    
+
     return res.status(200).json({
       success: true,
-      data: result
+      data: result,
     });
-    
   } catch (error) {
-    console.error('Get Fee Heads Error:', error.message);
-    
+    console.error("Get Fee Heads Error:", error.message);
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch fee heads'
+      message: "Failed to fetch fee heads",
     });
   }
 }
@@ -1376,35 +1412,37 @@ export async function getAllFeeHeads(req, res) {
 export async function getFeeHeadById(req, res) {
   try {
     const school_id = req.user.school_id;
-    const {fee_head_id} = req.query
-    
+    const { fee_head_id } = req.query;
+
     if (isNaN(fee_head_id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid fee head ID'
+        message: "Invalid fee head ID",
       });
     }
-    
-    const feeHead = await schoolAdminService.getFeeHeadByIdService(fee_head_id, school_id);
-    
+
+    const feeHead = await schoolAdminService.getFeeHeadByIdService(
+      fee_head_id,
+      school_id,
+    );
+
     return res.status(200).json({
       success: true,
-      data: feeHead
+      data: feeHead,
     });
-    
   } catch (error) {
-    console.error('Get Fee Head Error:', error.message);
-    
-    if (error.message === 'Fee head not found') {
+    console.error("Get Fee Head Error:", error.message);
+
+    if (error.message === "Fee head not found") {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch fee head'
+      message: "Failed to fetch fee head",
     });
   }
 }
@@ -1412,39 +1450,38 @@ export async function getFeeHeadById(req, res) {
 export async function updateFeeHead(req, res) {
   try {
     const school_id = req.user.school_id;
-     const {fee_head_id} = req.body
-    
+    const { fee_head_id } = req.body;
+
     if (isNaN(fee_head_id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid fee head ID'
+        message: "Invalid fee head ID",
       });
     }
-    
+
     const result = await schoolAdminService.updateFeeHeadService(
       fee_head_id,
       school_id,
-      req.body
+      req.body,
     );
-    
+
     return res.status(200).json({
       success: true,
-      message: result.message
+      message: result.message,
     });
-    
   } catch (error) {
-    console.error('Update Fee Head Error:', error.message);
-    
-    if (error.message === 'Fee head not found') {
+    console.error("Update Fee Head Error:", error.message);
+
+    if (error.message === "Fee head not found") {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1452,35 +1489,37 @@ export async function updateFeeHead(req, res) {
 export async function deleteFeeHead(req, res) {
   try {
     const school_id = req.user.school_id;
-    const {fee_head_id} = req.body
-    
+    const { fee_head_id } = req.body;
+
     if (isNaN(fee_head_id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid fee head ID'
+        message: "Invalid fee head ID",
       });
     }
-    
-    const result = await schoolAdminService.deleteFeeHeadService(fee_head_id, school_id);
-    
+
+    const result = await schoolAdminService.deleteFeeHeadService(
+      fee_head_id,
+      school_id,
+    );
+
     return res.status(200).json({
       success: true,
-      message: result.message
+      message: result.message,
     });
-    
   } catch (error) {
-    console.error('Delete Fee Head Error:', error.message);
-    
-    if (error.message === 'Fee head not found') {
+    console.error("Delete Fee Head Error:", error.message);
+
+    if (error.message === "Fee head not found") {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1489,23 +1528,22 @@ export async function createFineRule(req, res) {
   try {
     const school_id = req.user.school_id;
     const data = { ...req.body, school_id };
-    
+
     const result = await schoolAdminService.createFineRuleService(data);
-    
+
     return res.status(201).json({
       success: true,
       message: result.message,
       data: {
-        fine_rule_id: result.fine_rule_id
-      }
+        fine_rule_id: result.fine_rule_id,
+      },
     });
-    
   } catch (error) {
-    console.error('Create Fine Rule Error:', error.message);
-    
+    console.error("Create Fine Rule Error:", error.message);
+
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1513,21 +1551,23 @@ export async function createFineRule(req, res) {
 export async function getAllFineRules(req, res) {
   try {
     const school_id = req.user.school_id;
-    const includeInactive = req.query.include_inactive === 'true';
-    
-    const result = await schoolAdminService.getFineRulesService(school_id, includeInactive);
-    
+    const includeInactive = req.query.include_inactive === "true";
+
+    const result = await schoolAdminService.getFineRulesService(
+      school_id,
+      includeInactive,
+    );
+
     return res.status(200).json({
       success: true,
-      data: result
+      data: result,
     });
-    
   } catch (error) {
-    console.error('Get Fine Rules Error:', error.message);
-    
+    console.error("Get Fine Rules Error:", error.message);
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch fine rules'
+      message: "Failed to fetch fine rules",
     });
   }
 }
@@ -1535,35 +1575,37 @@ export async function getAllFineRules(req, res) {
 export async function getFineRuleById(req, res) {
   try {
     const school_id = req.user.school_id;
-    const {fine_rule_id} = req.query
-    
+    const { fine_rule_id } = req.query;
+
     if (isNaN(fine_rule_id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid fine rule ID'
+        message: "Invalid fine rule ID",
       });
     }
-    
-    const fineRule = await schoolAdminService.getFineRuleByIdService(fine_rule_id, school_id);
-    
+
+    const fineRule = await schoolAdminService.getFineRuleByIdService(
+      fine_rule_id,
+      school_id,
+    );
+
     return res.status(200).json({
       success: true,
-      data: fineRule
+      data: fineRule,
     });
-    
   } catch (error) {
-    console.error('Get Fine Rule Error:', error.message);
-    
-    if (error.message === 'Fine rule not found') {
+    console.error("Get Fine Rule Error:", error.message);
+
+    if (error.message === "Fine rule not found") {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch fine rule'
+      message: "Failed to fetch fine rule",
     });
   }
 }
@@ -1571,39 +1613,38 @@ export async function getFineRuleById(req, res) {
 export async function updateFineRule(req, res) {
   try {
     const school_id = req.user.school_id;
-    const {fine_rule_id} = req.body
-    
+    const { fine_rule_id } = req.body;
+
     if (isNaN(fine_rule_id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid fine rule ID'
+        message: "Invalid fine rule ID",
       });
     }
-    
+
     const result = await schoolAdminService.updateFineRuleService(
       fine_rule_id,
       school_id,
-      req.body
+      req.body,
     );
-    
+
     return res.status(200).json({
       success: true,
-      message: result.message
+      message: result.message,
     });
-    
   } catch (error) {
-    console.error('Update Fine Rule Error:', error.message);
-    
-    if (error.message === 'Fine rule not found') {
+    console.error("Update Fine Rule Error:", error.message);
+
+    if (error.message === "Fine rule not found") {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1611,35 +1652,37 @@ export async function updateFineRule(req, res) {
 export async function deleteFineRule(req, res) {
   try {
     const school_id = req.user.school_id;
-    const {fine_rule_id} = req.body
-    
+    const { fine_rule_id } = req.body;
+
     if (isNaN(fine_rule_id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid fine rule ID'
+        message: "Invalid fine rule ID",
       });
     }
-    
-    const result = await schoolAdminService.deleteFineRuleService(fine_rule_id, school_id);
-    
+
+    const result = await schoolAdminService.deleteFineRuleService(
+      fine_rule_id,
+      school_id,
+    );
+
     return res.status(200).json({
       success: true,
-      message: result.message
+      message: result.message,
     });
-    
   } catch (error) {
-    console.error('Delete Fine Rule Error:', error.message);
-    
-    if (error.message === 'Fine rule not found') {
+    console.error("Delete Fine Rule Error:", error.message);
+
+    if (error.message === "Fine rule not found") {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1649,24 +1692,23 @@ export async function createFee(req, res) {
   try {
     const school_id = req.user.school_id;
     const data = { ...req.body, school_id };
-    
+
     const result = await schoolAdminService.createFeeService(data);
-    
+
     return res.status(201).json({
       success: true,
       message: result.message,
       data: {
         fee_id: result.fee_id,
-        installments_created: result.installments_created
-      }
+        installments_created: result.installments_created,
+      },
     });
-    
   } catch (error) {
-    console.error('Create Fee Error:', error.message);
-    
+    console.error("Create Fee Error:", error.message);
+
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1677,23 +1719,25 @@ export async function getAllFees(req, res) {
     const filters = {
       class_id: req.query.class_id ? parseInt(req.query.class_id) : undefined,
       academic_year: req.query.academic_year,
-      fee_head_id: req.query.fee_head_id ? parseInt(req.query.fee_head_id) : undefined,
-      status: req.query.status !== undefined ? parseInt(req.query.status) : undefined
+      fee_head_id: req.query.fee_head_id
+        ? parseInt(req.query.fee_head_id)
+        : undefined,
+      status:
+        req.query.status !== undefined ? parseInt(req.query.status) : undefined,
     };
-    
-    const result = await feeService.getFeesService(school_id, filters);
-    
+
+    const result = await schoolAdminService.getFeesService(school_id, filters);
+
     return res.status(200).json({
       success: true,
-      data: result
+      data: result,
     });
-    
   } catch (error) {
-    console.error('Get Fees Error:', error.message);
-    
+    console.error("Get Fees Error:", error.message);
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch fees'
+      message: "Failed to fetch fees",
     });
   }
 }
@@ -1701,35 +1745,34 @@ export async function getAllFees(req, res) {
 export async function getFeeById(req, res) {
   try {
     const school_id = req.user.school_id;
-    const fee_id = parseInt(req.params.id);
-    
+    const fee_id = parseInt(req.query.id);
+
     if (isNaN(fee_id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid fee ID'
+        message: "Invalid fee ID",
       });
     }
-    
+
     const fee = await schoolAdminService.getFeeByIdService(fee_id, school_id);
-    
+
     return res.status(200).json({
       success: true,
-      data: fee
+      data: fee,
     });
-    
   } catch (error) {
-    console.error('Get Fee Error:', error.message);
-    
-    if (error.message === 'Fee not found') {
+    console.error("Get Fee Error:", error.message);
+
+    if (error.message === "Fee not found") {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch fee'
+      message: "Failed to fetch fee",
     });
   }
 }
@@ -1738,68 +1781,65 @@ export async function getAvailableFeesForClass(req, res) {
   try {
     const school_id = req.user.school_id;
     const { class_id, academic_year } = req.query;
-    
+
     if (!class_id || !academic_year) {
       return res.status(400).json({
         success: false,
-        message: 'class_id and academic_year are required'
+        message: "class_id and academic_year are required",
       });
     }
-    
+
     const result = await schoolAdminService.getAvailableFeesForClassService(
       school_id,
       parseInt(class_id),
-      academic_year
+      academic_year,
     );
-    
+
     return res.status(200).json({
       success: true,
-      data: result
+      data: result,
     });
-    
   } catch (error) {
-    console.error('Get Available Fees Error:', error.message);
-    
+    console.error("Get Available Fees Error:", error.message);
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch available fees'
+      message: "Failed to fetch available fees",
     });
   }
 }
 
-
 export async function deleteFee(req, res) {
   try {
     const school_id = req.user.school_id;
-    const {fee_id} = req.body
-    
+    const { fee_id } = req.body;
+
     if (isNaN(fee_id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid fee ID'
+        message: "Invalid fee ID",
       });
     }
-    
+
     const result = await schoolAdminService.deleteFeeService(fee_id, school_id);
-    
+
     return res.status(200).json({
       success: true,
-      message: result.message
+      message: result.message,
     });
-    
   } catch (error) {
-    console.error('Delete Fee Error:', error.message);
-    
-    if (error.message === 'Fee not found') {
+    console.error("Delete Fee Error:", error.message);
+
+    if (error.message === "Fee not found") {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -1808,42 +1848,173 @@ export async function deleteFee(req, res) {
 
 export async function getStudentFees(req, res) {
   try {
-     const school_id = req.user.school_id;; // this we get From JWT
-    const {academic_year,student_id} = req.query;
-    console.log(req.query)
-    
+    const school_id = req.user.school_id; // this we get From JWT
+    const { academic_year, student_id } = req.query;
+    console.log(req.query);
+
     if (!student_id) {
       return res.status(403).json({
         success: false,
-        message: 'Access denied. Student ID not found.'
+        message: "Access denied. Student ID not found.",
       });
     }
-    
-    const result = await schoolAdminService.getStudentFeesService(student_id, academic_year,school_id);
-    
+
+    const result = await schoolAdminService.getStudentFeesService(
+      student_id,
+      academic_year,
+      school_id,
+    );
+
     return res.status(200).json({
       success: true,
-      data: result
+      data: result,
     });
-    
   } catch (error) {
-    console.error('Get Student Fees Error:', error.message);
-    
-    if (error.message === 'Student not found') {
+    console.error("Get Student Fees Error:", error.message);
+
+    if (error.message === "Student not found") {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch fees'
+      message: "Failed to fetch fees",
     });
   }
 }
 
+//cl version
+// export async function collectFeePayment(req, res) {
+//   try {
+//     const school_id = req.user.school_id; // this comes From JWT
+//     // const accountant_id = req.user.user_id; // Who is collecting payment not adding currently
+
+//     const {
+//       student_id,
+//       student_fee_id,
+//       installment_ids, //here we send Array of installment IDs to pay
+//       payment_mode,
+//       transaction_ref,
+//       payment_gateway,
+//       remarks
+//     } = req.body;
+
+//     // Validation
+//     if (!student_id || !student_fee_id || !installment_ids || installment_ids.length === 0) {
+//       return res.status(400).json({
+//         success: false,
+//         message: 'Student ID, Fee ID and Installment IDs are required'
+//       });
+//     }
+
+//     if (!payment_mode) {
+//       return res.status(400).json({
+//         success: false,
+//         message: 'Payment mode is required'
+//       });
+//     }
+
+//     const result = await schoolAdminService.collectFeePaymentService({
+//       school_id,
+//       student_id,
+//       student_fee_id,
+//       installment_ids,
+//       payment_mode,
+//       transaction_ref,
+//       payment_gateway,
+//       remarks
+//       //accountant_id
+//     });
+
+//     return res.status(200).json({
+//       success: true,
+//       message: 'Payment collected successfully',
+//       data: result
+//     });
+
+//   } catch (error) {
+//     console.error('Fee Payment Error:', error.message);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: error.message || 'Failed to collect payment'
+//     });
+//   }
+// }
+
 //here we  Get all students for dropdown, currently not using in manual fee submit
+
+//ch version
+export async function collectFeePayment(req, res) {
+  try {
+    const school_id = req.user.school_id; // JWT se aa raha hai
+
+    const {
+      student_id,
+      installment_ids, //  ONLY this is required for fee identity
+      payment_mode,
+      transaction_ref,
+      payment_gateway,
+      remarks,
+    } = req.body;
+
+    /* ===========================
+       Validation (UPDATED)
+    ============================ */
+
+    if (!student_id) {
+      return res.status(400).json({
+        success: false,
+        message: "Student ID is required",
+      });
+    }
+
+    if (!Array.isArray(installment_ids) || installment_ids.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "At least one installment is required",
+      });
+    }
+
+    if (!payment_mode) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment mode is required",
+      });
+    }
+
+    /* ===========================
+       Service Call
+    ============================ */
+
+    const result = await schoolAdminService.collectFeePaymentService({
+      school_id,
+      student_id,
+      installment_ids,
+      payment_mode,
+      transaction_ref,
+      payment_gateway,
+      remarks,
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: "Payment collected successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Fee Payment Error:", error.message);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to collect payment",
+    });
+  }
+}
+
 export async function getAllStudents(school_id) {
   const query = `
     SELECT 
@@ -1862,7 +2033,7 @@ export async function getAllStudents(school_id) {
       AND s.deleted_at IS NULL
     ORDER BY c.class_order ASC, c.class_name ASC, sec.section_name ASC, u.name ASC
   `;
-  
+
   const [rows] = await db.query(query, [school_id]);
   return rows;
 }
@@ -1872,37 +2043,38 @@ export async function getStudentFeesForAccountant(req, res) {
   try {
     const school_id = req.user.school_id;
     const student_id = parseInt(req.params.student_id);
-    
+
     if (isNaN(student_id)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid student ID'
+        message: "Invalid student ID",
       });
     }
-    
+
     const result = await schoolAdminService.getStudentFeesForAccountantService(
-      student_id, 
-      school_id
+      student_id,
+      school_id,
     );
-    
+
     return res.status(200).json({
       success: true,
-      data: result
+      data: result,
     });
-    
   } catch (error) {
-    console.error('Get Student Fees Error:', error.message);
-    
-    if (error.message === 'Student not found or does not belong to this school') {
+    console.error("Get Student Fees Error:", error.message);
+
+    if (
+      error.message === "Student not found or does not belong to this school"
+    ) {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch student fees'
+      message: "Failed to fetch student fees",
     });
   }
 }
@@ -1910,40 +2082,41 @@ export async function getStudentFeesForAccountant(req, res) {
 export async function getStudentFeesForManualPayment(req, res) {
   try {
     const school_id = req.user.school_id;
- const { class_id, section_id, student_id } = req.query;
+    const { class_id, section_id, student_id } = req.query;
 
-if (!class_id || !section_id || !student_id) {
-  return res.status(400).json({
-    success: false,
-    message: 'class_id, section_id and student_id are required'
-  });
-}
+    if (!class_id || !section_id || !student_id) {
+      return res.status(400).json({
+        success: false,
+        message: "class_id, section_id and student_id are required",
+      });
+    }
 
     const result = await schoolAdminService.getStudentFeesForAccountantService(
       class_id,
       section_id,
-      student_id, 
-      school_id
+      student_id,
+      school_id,
     );
-    
+
     return res.status(200).json({
       success: true,
-      data: result
+      data: result,
     });
-    
   } catch (error) {
-    console.error('Get Student Fees Error:', error.message);
-    
-    if (error.message === 'Student not found or does not belong to this school') {
+    console.error("Get Student Fees Error:", error.message);
+
+    if (
+      error.message === "Student not found or does not belong to this school"
+    ) {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
-    
+
     return res.status(500).json({
       success: false,
-      message: 'Failed to fetch student fees'
+      message: "Failed to fetch student fees",
     });
   }
 }
@@ -1952,26 +2125,42 @@ export async function recordOfflinePayment(req, res) {
   try {
     const school_id = req.user.school_id;
     const data = { ...req.body };
-    console.log(req.body)
-    
-    if (!data.student_id || !data.student_fee_installment_id || 
-        !data.amount || !data.payment_mode) {
+    console.log(req.body);
+
+    if (
+      !data.student_id ||
+      !data.student_fee_installment_id ||
+      !data.amount ||
+      !data.payment_mode
+    ) {
       return res.status(400).json({
         success: false,
-        message: 'student_id, student_fee_installment_id, amount, and payment_mode are required'
+        message:
+          "student_id, student_fee_installment_id, amount, and payment_mode are required",
       });
     }
-    
-    const validModes = ['online','offline','cash','cheque','bank_transfer','dd'];
+
+    const validModes = [
+      "online",
+      "offline",
+      "cash",
+      "cheque",
+      "bank_transfer",
+      "dd",
+    ];
     if (!validModes.includes(data.payment_mode)) {
       return res.status(400).json({
         success: false,
-        message: 'Invalid payment mode. Must be: cash, cheque, dd, or bank_transfer'
+        message:
+          "Invalid payment mode. Must be: cash, cheque, dd, or bank_transfer",
       });
     }
-    
-    const result = await schoolAdminService.recordOfflinePaymentService(school_id, data);
-    
+
+    const result = await schoolAdminService.recordOfflinePaymentService(
+      school_id,
+      data,
+    );
+
     return res.status(201).json({
       success: true,
       message: result.message,
@@ -1979,16 +2168,15 @@ export async function recordOfflinePayment(req, res) {
         payment_id: result.payment_id,
         receipt_number: result.receipt_number,
         amount: result.amount,
-        status: result.status
-      }
+        status: result.status,
+      },
     });
-    
   } catch (error) {
-    console.error('Record Offline Payment Error:', error.message);
-    
+    console.error("Record Offline Payment Error:", error.message);
+
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2004,58 +2192,57 @@ export async function getStudentMonthlyFees(req, res) {
       student_id,
       class_id,
       section_id,
-      academic_year
+      academic_year,
     });
 
     res.json({
       success: true,
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
 
 export async function discontinueFee(req, res) {
-    try {
-        const {
-            student_id,
-            student_fee_id,
-            discontinued_on,
-            discontinue_reason
-        } = req.body;
+  try {
+    const { student_id, student_fee_id, discontinued_on, discontinue_reason } =
+      req.body;
 
-        if (!student_id || !student_fee_id || !discontinued_on || !discontinue_reason) {
-            return res.status(400).json({
-                success: false,
-                message: 'Required fields missing'
-            });
-        }
-
-        const data = {
-            student_id,
-            student_fee_id,
-            school_id: req.user.school_id,
-            performed_by: req.user.user_id,
-            discontinued_on,
-            discontinue_reason
-        };
-
-        const result = await schoolAdminService.discontinueFeeService(data);
-
-        return res.status(result.success ? 200 : 400).json(result);
-
-    } catch (error) {
-        console.error('Discontinue fee controller error:', error);
-        return res.status(500).json({
-            success: false,
-            message: 'Internal server error'
-        });
+    if (
+      !student_id ||
+      !student_fee_id ||
+      !discontinued_on ||
+      !discontinue_reason
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Required fields missing",
+      });
     }
+
+    const data = {
+      student_id,
+      student_fee_id,
+      school_id: req.user.school_id,
+      performed_by: req.user.user_id,
+      discontinued_on,
+      discontinue_reason,
+    };
+
+    const result = await schoolAdminService.discontinueFeeService(data);
+
+    return res.status(result.success ? 200 : 400).json(result);
+  } catch (error) {
+    console.error("Discontinue fee controller error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
 }
 
 export async function createTeacherHomework(req, res) {
@@ -2091,12 +2278,12 @@ export async function submitHomework(req, res) {
     res.status(200).json({
       success: true,
       message: "Homework submitted successfully",
-      data: result
+      data: result,
     });
   } catch (err) {
     res.status(400).json({
       success: false,
-      message: err.message
+      message: err.message,
     });
   }
 }
@@ -2104,48 +2291,54 @@ export async function submitHomework(req, res) {
 export async function getStudentHomeworkSubjectWise(req, res) {
   const { student_id, school_id } = req.user;
 
-  const data =
-    await schoolAdminService.getStudentHomeworkSubjectWiseService({
-      student_id,
-      school_id
-    });
+  const baseUrl = `${req.protocol}://${req.get("host")}`;
+
+  const data = await schoolAdminService.getStudentHomeworkSubjectWiseService({
+    student_id,
+    school_id,
+    baseUrl,
+  });
 
   return res.json({
     success: true,
-    data
+    data,
   });
 }
 
 export async function deleteStudentHomeworkPermanently(req, res) {
   const { homework_id } = req.body;
-  const { student_id, school_id } = req.user;
+  const { school_id } = req.user;
 
-  const result =
-    await schoolAdminService.deleteStudentHomeworkPermanentService({
+  const result = await schoolAdminService.deleteStudentHomeworkPermanentService(
+    {
       homework_id,
       student_id,
-      school_id
-    });
+      school_id,
+    },
+  );
 
   return res.json({
     success: true,
     message: "Homework submission permanently deleted",
-    data: result
+    data: result,
   });
 }
 
 export async function getTeacherHomeworkByTeacherId(req, res) {
-  const { teacher_id, school_id } = req.user;
+  const { school_id } = req.user;
+  const { teacher_id } = req.query;
 
-  const data =
-    await schoolAdminService.getTeacherHomeworksService({
-      teacher_id, ///comes from relove auth
-      school_id
-    });
+  const baseUrl = `${req.protocol}://${req.get("host")}`;
+
+  const data = await schoolAdminService.getTeacherHomeworksService({
+    teacher_id,
+    school_id,
+    baseUrl,
+  });
 
   return res.json({
     success: true,
-    data
+    data,
   });
 }
 
@@ -2157,7 +2350,7 @@ export async function createExamType(req, res) {
       description,
       weightage_percentage,
       display_order,
-      status
+      status,
     } = req.body;
 
     const data = await schoolAdminService.createExamTypeService({
@@ -2166,19 +2359,18 @@ export async function createExamType(req, res) {
       description,
       weightage_percentage,
       display_order,
-      status
+      status,
     });
 
     res.status(201).json({
       success: true,
       message: "Exam type created successfully",
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2188,18 +2380,17 @@ export async function getExamTypes(req, res) {
     const { school_id } = req.user;
 
     const data = await schoolAdminService.getExamTypesService({
-      school_id
+      school_id,
     });
 
     res.json({
       success: true,
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2212,23 +2403,21 @@ export async function updateExamType(req, res) {
     const data = await schoolAdminService.updateExamTypeService({
       school_id,
       exam_type_id,
-      ...req.body
+      ...req.body,
     });
 
     res.json({
       success: true,
       message: "Exam type updated successfully",
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
-
 
 export async function deleteExamType(req, res) {
   try {
@@ -2237,18 +2426,17 @@ export async function deleteExamType(req, res) {
 
     await schoolAdminService.deleteExamTypeService({
       school_id,
-      exam_type_id
+      exam_type_id,
     });
 
     res.json({
       success: true,
-      message: "Exam type deleted successfully"
+      message: "Exam type deleted successfully",
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2259,19 +2447,18 @@ export async function createExam(req, res) {
 
     const data = await schoolAdminService.createExamService({
       school_id,
-      ...req.body
+      ...req.body,
     });
 
     res.status(201).json({
       success: true,
       message: "Exam created successfully",
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2285,18 +2472,17 @@ export async function getExams(req, res) {
       school_id,
       academic_year,
       exam_type_id,
-      status
+      status,
     });
 
     res.json({
       success: true,
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2309,19 +2495,18 @@ export async function updateExam(req, res) {
     const data = await schoolAdminService.updateExamService({
       school_id,
       exam_id,
-      ...req.body
+      ...req.body,
     });
 
     res.json({
       success: true,
       message: "Exam updated successfully",
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2333,18 +2518,17 @@ export async function deleteExam(req, res) {
 
     await schoolAdminService.deleteExamService({
       school_id,
-      exam_id
+      exam_id,
     });
 
     res.json({
       success: true,
-      message: "Exam deleted successfully"
+      message: "Exam deleted successfully",
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2355,19 +2539,18 @@ export async function createExamTimetable(req, res) {
 
     const data = await schoolAdminService.createExamTimetableService({
       school_id,
-      ...req.body
+      ...req.body,
     });
 
     res.status(201).json({
       success: true,
       message: "Exam timetable created successfully",
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2381,18 +2564,17 @@ export async function getExamTimetable(req, res) {
       school_id,
       exam_id,
       class_id,
-      section_id
+      section_id,
     });
 
     res.json({
       success: true,
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2405,19 +2587,18 @@ export async function updateExamTimetable(req, res) {
     const data = await schoolAdminService.updateExamTimetableService({
       school_id,
       timetable_id,
-      ...req.body
+      ...req.body,
     });
 
     res.json({
       success: true,
       message: "Exam timetable updated successfully",
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2429,18 +2610,17 @@ export async function deleteExamTimetable(req, res) {
 
     await schoolAdminService.deleteExamTimetableService({
       school_id,
-      timetable_id
+      timetable_id,
     });
 
     res.json({
       success: true,
-      message: "Exam timetable deleted successfully"
+      message: "Exam timetable deleted successfully",
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2452,19 +2632,18 @@ export async function createExamMarks(req, res) {
     const data = await schoolAdminService.createExamMarksService({
       school_id,
       entered_by: user_id,
-      ...req.body
+      ...req.body,
     });
 
     res.status(201).json({
       success: true,
       message: "Marks entered successfully",
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2472,7 +2651,8 @@ export async function createExamMarks(req, res) {
 export async function getExamMarks(req, res) {
   try {
     const { school_id } = req.user;
-    const { exam_id, timetable_id, student_id, class_id, section_id } = req.query;
+    const { exam_id, timetable_id, student_id, class_id, section_id } =
+      req.query;
 
     const data = await schoolAdminService.getExamMarksService({
       school_id,
@@ -2480,18 +2660,17 @@ export async function getExamMarks(req, res) {
       timetable_id,
       student_id,
       class_id,
-      section_id
+      section_id,
     });
 
     res.json({
       success: true,
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2505,19 +2684,18 @@ export async function updateExamMarks(req, res) {
       school_id,
       mark_id,
       entered_by: user_id,
-      ...req.body
+      ...req.body,
     });
 
     res.json({
       success: true,
       message: "Marks updated successfully",
-      data
+      data,
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
@@ -2529,18 +2707,913 @@ export async function deleteExamMarks(req, res) {
 
     await schoolAdminService.deleteExamMarksService({
       school_id,
-      mark_id
+      mark_id,
     });
 
     res.json({
       success: true,
-      message: "Marks deleted successfully"
+      message: "Marks deleted successfully",
     });
-
   } catch (error) {
     res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
   }
 }
+
+export async function getSchoolAdminProfile(req, res) {
+  try {
+    const schoolId = req.user.school_id;
+    console.log(schoolId);
+
+    const result =
+      await schoolAdminService.getSchoolAdminProfileService(schoolId);
+
+    return res.status(200).json({
+      success: true,
+      data: result,
+    });
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+export async function getStudentDetailsById(req, res) {
+  try {
+    const result = await schoolAdminService.getStudentByIdService(
+      req.query,
+      req,
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Student details get successfully",
+      data: result,
+    });
+  } catch (error) {
+    return res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+///////////////////in-app notifications//////////////////////////// 
+
+// ===================================================================
+// VALIDATION RULES
+// ===================================================================
+
+const createNotificationValidation = [
+  body('title')
+    .trim()
+    .notEmpty()
+    .withMessage('Title is required')
+    .isLength({ max: 200 })
+    .withMessage('Title must not exceed 200 characters'),
+  
+  body('description')
+    .trim()
+    .notEmpty()
+    .withMessage('Description is required'),
+  
+  body('targets')
+    .isArray({ min: 1 })
+    .withMessage('At least one target is required'),
+  
+  body('targets.*.target_type')
+    .isIn(['individual', 'class_section', 'class', 'role_based', 'school_wide'])
+    .withMessage('Invalid target type'),
+  
+  body('targets.*.target_user_id')
+    .optional()
+    .isInt()
+    .withMessage('Target user ID must be an integer'),
+  
+  body('targets.*.class_id')
+    .optional()
+    .isInt()
+    .withMessage('Class ID must be an integer'),
+  
+  body('targets.*.section_id')
+    .optional()
+    .isInt()
+    .withMessage('Section ID must be an integer'),
+  
+  body('targets.*.role')
+    .optional()
+    .isIn(['school_admin', 'teacher', 'student', 'accountant', 'parent'])
+    .withMessage('Invalid role'),
+];
+
+const updateNotificationValidation = [
+  param('id')
+    .isInt()
+    .withMessage('Notification ID must be an integer'),
+  
+  body('title')
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage('Title cannot be empty')
+    .isLength({ max: 200 })
+    .withMessage('Title must not exceed 200 characters'),
+  
+  body('description')
+    .optional()
+    .trim()
+    .notEmpty()
+    .withMessage('Description cannot be empty'),
+  
+  body('status')
+    .optional()
+    .isInt({ min: 0, max: 1 })
+    .withMessage('Status must be 0 or 1'),
+];
+
+const deleteNotificationValidation = [
+  body('notification_ids')
+    .optional()
+    .isArray({ min: 1 })
+    .withMessage('notification_ids must be a non-empty array'),
+  
+  body('notification_ids.*')
+    .optional()
+    .isInt()
+    .withMessage('Each notification_id must be an integer'),
+  
+  body('is_all')
+    .isInt({ min: 0, max: 1 })
+    .withMessage('is_all must be 0 or 1'),
+];
+
+const idParamValidation = [
+  param('id')
+    .isInt()
+    .withMessage('Notification ID must be an integer')
+];
+
+const paginationValidation = [
+  query('page')
+    .optional()
+    .isInt({ min: 1 })
+    .withMessage('Page must be a positive integer'),
+  
+  query('limit')
+    .optional()
+    .isInt({ min: 1, max: 100 })
+    .withMessage('Limit must be between 1 and 100'),
+  
+  query('is_read')
+    .optional()
+    .isIn(['0', '1', 'true', 'false'])
+    .withMessage('is_read must be 0, 1, true, or false'),
+];
+
+export const createNotification = [
+  ...createNotificationValidation,
+  async (req, res) => {
+    try {
+      // Validation check
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const { title, description, targets } = req.body;
+      const school_id = req.user.school_id;
+      const sender_id = req.user.user_id;
+
+      // Validate targets structure
+      for (const target of targets) {
+        const { target_type, target_user_id, class_id, section_id, role } = target;
+        
+        if (target_type === 'individual' && !target_user_id) {
+          return res.status(400).json({
+            success: false,
+            message: 'target_user_id is required for individual target type'
+          });
+        }
+        
+        if (target_type === 'class_section' && (!class_id || !section_id)) {
+          return res.status(400).json({
+            success: false,
+            message: 'class_id and section_id are required for class_section target type'
+          });
+        }
+        
+        if (target_type === 'class' && !class_id) {
+          return res.status(400).json({
+            success: false,
+            message: 'class_id is required for class target type'
+          });
+        }
+        
+        if (target_type === 'role_based' && !role) {
+          return res.status(400).json({
+            success: false,
+            message: 'role is required for role_based target type'
+          });
+        }
+      }
+
+      const result = await schoolAdminService.createNotification({
+        school_id,
+        sender_id,
+        title,
+        description,
+        targets
+      });
+
+      res.status(201).json({
+        success: true,
+        message: 'Notification created successfully',
+        data: result
+      });
+    } catch (error) {
+      console.error('Error in createNotification:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to create notification'
+      });
+    }
+  }
+];
+
+/**
+ * Get all notifications for logged-in user OR single notification by ID
+ * GET /api/notifications/my-notifications
+ * GET /api/notifications/my-notifications?id=123
+ */
+export const getMyNotifications = [
+  ...paginationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const recipient_id = req.user.user_id;
+      const school_id = req.user.school_id;
+      const notification_id = req.query.id ? parseInt(req.query.id) : null;
+
+      // If ID provided, return single notification
+      if (notification_id) {
+        const notification = await schoolAdminService.getNotificationById({
+          notification_id,
+          recipient_id,
+          school_id
+        });
+
+        if (!notification) {
+          return res.status(404).json({
+            success: false,
+            message: 'Notification not found'
+          });
+        }
+
+        return res.status(200).json({
+          success: true,
+          message: 'Notification retrieved successfully',
+          data: notification
+        });
+      }
+
+      // Otherwise return list with unread count
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 20;
+      const is_read = req.query.is_read !== undefined 
+        ? (req.query.is_read === '1' || req.query.is_read === 'true' ? 1 : 0)
+        : undefined;
+
+      const result = await schoolAdminService.getMyNotifications({
+        recipient_id,
+        school_id,
+        page,
+        limit,
+        is_read
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Notifications retrieved successfully',
+        data: {
+          unread_count: result.unread_count,
+          notifications: result.notifications
+        },
+        pagination: result.pagination
+      });
+    } catch (error) {
+      console.error('Error in getMyNotifications:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to retrieve notifications'
+      });
+    }
+  }
+];
+
+export const getUnreadCount = async (req, res) => {
+  try {
+    const recipient_id = req.user.user_id;
+    const school_id = req.user.school_id;
+
+    const count = await schoolAdminService.getUnreadCount({
+      recipient_id,
+      school_id
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Unread count retrieved successfully',
+      data: { unread_count: count }
+    });
+  } catch (error) {
+    console.error('Error in getUnreadCount:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to retrieve unread count'
+    });
+  }
+};
+
+export const getNotificationById = [
+  ...idParamValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const notification_id = parseInt(req.params.id);
+      const recipient_id = req.user.user_id;
+      const school_id = req.user.school_id;
+
+      const notification = await schoolAdminService.getNotificationById({
+        notification_id,
+        recipient_id,
+        school_id
+      });
+
+      if (!notification) {
+        return res.status(404).json({
+          success: false,
+          message: 'Notification not found'
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: 'Notification retrieved successfully',
+        data: notification
+      });
+    } catch (error) {
+      console.error('Error in getNotificationById:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to retrieve notification'
+      });
+    }
+  }
+];
+
+export const markAsRead = [
+  ...idParamValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const notification_id = parseInt(req.params.id);
+      const recipient_id = req.user.user_id;
+
+      const result = await schoolAdminService.markAsRead({
+        notification_id,
+        recipient_id
+      });
+
+      if (!result) {
+        return res.status(404).json({
+          success: false,
+          message: 'Notification not found or already read'
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: 'Notification marked as read'
+      });
+    } catch (error) {
+      console.error('Error in markAsRead:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to mark notification as read'
+      });
+    }
+  }
+];
+
+export const markAllAsRead = async (req, res) => {
+  try {
+    const recipient_id = req.user.user_id;
+    const school_id = req.user.school_id;
+
+    const result = await schoolAdminService.markAllAsRead({
+      recipient_id,
+      school_id
+    });
+
+    res.status(200).json({
+      success: true,
+      message: `${result.affectedRows} notifications marked as read`
+    });
+  } catch (error) {
+    console.error('Error in markAllAsRead:', error);
+    res.status(500).json({
+      success: false,
+      message: error.message || 'Failed to mark all notifications as read'
+    });
+  }
+};
+
+export const updateNotification = [
+  ...updateNotificationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const notification_id = parseInt(req.params.id);
+      const school_id = req.user.school_id;
+      const sender_id = req.user.user_id;
+      const { title, description, status } = req.body;
+
+      const result = await schoolAdminService.updateNotification({
+        notification_id,
+        school_id,
+        sender_id,
+        title,
+        description,
+        status
+      });
+
+      if (!result) {
+        return res.status(404).json({
+          success: false,
+          message: 'Notification not found or unauthorized'
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: 'Notification updated successfully'
+      });
+    } catch (error) {
+      console.error('Error in updateNotification:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to update notification'
+      });
+    }
+  }
+];
+
+/**
+ * Soft delete notification(s)
+ * DELETE /api/notifications
+ * Body: { notification_ids: [1,2,3], is_all: 0 } or { is_all: 1 }
+ */
+export const deleteNotification = [
+  ...deleteNotificationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const { notification_ids, is_all } = req.body;
+      const school_id = req.user.school_id;
+      const sender_id = req.user.user_id;
+
+      // Validate: Either is_all=1 OR notification_ids array required
+      if (is_all !== 1 && (!notification_ids || notification_ids.length === 0)) {
+        return res.status(400).json({
+          success: false,
+          message: 'notification_ids array is required when is_all is not 1'
+        });
+      }
+
+      const result = await schoolAdminService.deleteNotification({
+        notification_ids: is_all === 1 ? null : notification_ids,
+        is_all,
+        school_id,
+        sender_id
+      });
+
+      if (result.deletedCount === 0) {
+        return res.status(404).json({
+          success: false,
+          message: 'No notifications found to delete or unauthorized'
+        });
+      }
+
+      res.status(200).json({
+        success: true,
+        message: `${result.deletedCount} notification(s) deleted successfully`,
+        data: { deleted_count: result.deletedCount }
+      });
+    } catch (error) {
+      console.error('Error in deleteNotification:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to delete notification'
+      });
+    }
+  }
+];
+
+export const getNotificationRecipients = [
+  ...idParamValidation,
+  ...paginationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const notification_id = parseInt(req.params.id);
+      const school_id = req.user.school_id;
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 50;
+      const is_read = req.query.is_read !== undefined 
+        ? (req.query.is_read === '1' || req.query.is_read === 'true' ? 1 : 0)
+        : undefined;
+
+      const result = await schoolAdminService.getNotificationRecipients({
+        notification_id,
+        school_id,
+        page,
+        limit,
+        is_read
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Recipients retrieved successfully',
+        data: result.recipients,
+        pagination: result.pagination
+      });
+    } catch (error) {
+      console.error('Error in getNotificationRecipients:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to retrieve recipients'
+      });
+    }
+  }
+];
+
+export const getSentNotifications = [
+  ...paginationValidation,
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const sender_id = req.user.user_id;
+      const school_id = req.user.school_id;
+      const page = parseInt(req.query.page) || 1;
+      const limit = parseInt(req.query.limit) || 20;
+
+      const result = await schoolAdminService.getSentNotifications({
+        sender_id,
+        school_id,
+        page,
+        limit
+      });
+
+      res.status(200).json({
+        success: true,
+        message: 'Sent notifications retrieved successfully',
+        data: result.notifications,
+        pagination: result.pagination
+      });
+    } catch (error) {
+      console.error('Error in getSentNotifications:', error);
+      res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to retrieve sent notifications'
+      });
+    }
+  }
+];
+
+////////////////////////push-notification/////////////////////////////
+
+// controllers/schoolAdminController.js
+
+// 1. Save Device Token API
+export async function saveDeviceToken(req, res) {
+  const { device_token, device_type } = req.body;
+  const user_id = req.user.user_id;  // Auth se milega
+
+  // Validation
+  if (!device_token) {
+    return res.status(400).json({ success: false, message: 'device_token is required' });
+  }
+  if (!device_type) {
+    return res.status(400).json({ success: false, message: 'device_type is required' });
+  }
+  if (!['android', 'ios', 'web'].includes(device_type)) {
+    return res.status(400).json({ success: false, message: 'device_type must be android, ios, or web' });
+  }
+
+  try {
+    await schoolAdminService.saveDeviceToken(user_id, device_token, device_type);
+    return res.status(200).json({ success: true, message: 'Device token saved successfully' });
+  } catch (error) {
+    console.error('Error saving device token:', error);
+    return res.status(500).json({ success: false, message: 'Failed to save device token' });
+  }
+}
+
+// 2. Subscribe User to Topics API
+export async function subscribeUserToTopics(req, res) {
+  const user_id = req.user.user_id;  // Auth se milega
+
+  try {
+    const topics = await schoolAdminService.subscribeUserToTopics(user_id);
+    return res.status(200).json({ success: true, message: 'User subscribed to topics successfully', topics });
+  } catch (error) {
+    console.error('Error subscribing user to topics:', error);
+    return res.status(500).json({ success: false, message: 'Failed to subscribe user to topics' });
+  }
+}
+
+// // 3. Create Notification with Push API
+// export async function createNotificationWithPush(req, res) {
+//   const { title, description, targets } = req.body;
+//   const school_id = req.user.school_id;  // Auth se milega
+//   const sender_id = req.user.user_id;     // Auth se milega
+
+//   // Validation
+//   if (!title) {
+//     return res.status(400).json({ success: false, message: 'title is required' });
+//   }
+//   if (!description) {
+//     return res.status(400).json({ success: false, message: 'description is required' });
+//   }
+//   if (!targets || !Array.isArray(targets) || targets.length === 0) {
+//     return res.status(400).json({ success: false, message: 'targets is required and must be a non-empty array' });
+//   }
+
+//   // Validate each target
+//   for (const target of targets) {
+//     if (!target.target_type) {
+//       return res.status(400).json({ success: false, message: 'target_type is required in each target' });
+//     }
+//     if (!['individual', 'class_section', 'class', 'role_based', 'school_wide'].includes(target.target_type)) {
+//       return res.status(400).json({ success: false, message: 'Invalid target_type' });
+//     }
+//     if (target.target_type === 'individual' && !target.target_user_id) {
+//       return res.status(400).json({ success: false, message: 'target_user_id is required for individual target_type' });
+//     }
+//     if (target.target_type === 'class_section' && (!target.class_id || !target.section_id)) {
+//       return res.status(400).json({ success: false, message: 'class_id and section_id are required for class_section target_type' });
+//     }
+//     if (target.target_type === 'class' && !target.class_id) {
+//       return res.status(400).json({ success: false, message: 'class_id is required for class target_type' });
+//     }
+//     if (target.target_type === 'role_based' && !target.role) {
+//       return res.status(400).json({ success: false, message: 'role is required for role_based target_type' });
+//     }
+//   }
+
+//   try {
+//     const notification_id = await schoolAdminService.createNotification(school_id, sender_id, title, description, targets);
+//     return res.status(201).json({ success: true, message: 'Notification created and push sent successfully', notification_id });
+//   } catch (error) {
+//     console.error('Error creating notification with push:', error);
+//     return res.status(500).json({ success: false, message: 'Failed to create notification with push' });
+//   }
+// }
+
+//////////////////////role-permissions////////////////////////////////////////////
+
+// Get all permissions grouped by section
+export async function getAllPermissions(req, res) {
+    try {
+        const permissions = await schoolAdminService.getAllPermissions();
+
+        return res.status(200).json({
+            success: true,
+            message: 'Permissions fetched successfully',
+            data: permissions
+        });
+    } catch (error) {
+        console.error('Get all permissions error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch permissions',
+            error: error.message
+        });
+    }
+};
+
+// Get permissions for a specific role
+export async function getRolePermissions(req, res) {
+    try {
+        const { role } = req.params;
+        const { school_id } = req.user; // ← token se
+        console.log(req.user)
+
+        const validRoles = ['school_admin', 'teacher', 'student', 'accountant'];
+        if (!validRoles.includes(role)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid role. Must be one of: school_admin, teacher, student, accountant'
+            });
+        }
+
+        const permissions = await schoolAdminService.getRolePermissions(role, school_id);
+
+        return res.status(200).json({
+            success: true,
+            message: `Permissions for ${role} fetched successfully`,
+            data: {
+                role: role,
+                permissions: permissions
+            }
+        });
+    } catch (error) {
+        console.error('Get role permissions error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to fetch role permissions',
+            error: error.message
+        });
+    }
+};
+
+// Assign multiple permissions to a role
+export async function assignRolePermissions(req, res) {
+    try {
+        const { role, permission_ids } = req.body;
+        const { school_id } = req.user; // ← token se
+
+        if (!role || !permission_ids) {
+            return res.status(400).json({
+                success: false,
+                message: 'Role and permission_ids are required'
+            });
+        }
+
+        const validRoles = ['school_admin', 'teacher', 'student', 'accountant'];
+        if (!validRoles.includes(role)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid role. Must be one of: school_admin, teacher, student, accountant'
+            });
+        }
+
+        if (!Array.isArray(permission_ids) || permission_ids.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'permission_ids must be a non-empty array'
+            });
+        }
+
+        if (!permission_ids.every(id => Number.isInteger(id) && id > 0)) {
+            return res.status(400).json({
+                success: false,
+                message: 'All permission_ids must be valid positive integers'
+            });
+        }
+
+        const result = await schoolAdminService.assignRolePermissions(role, permission_ids, school_id);
+
+        return res.status(200).json({
+            success: true,
+            message: 'Permissions assigned successfully',
+            data: result
+        });
+    } catch (error) {
+        console.error('Assign role permissions error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to assign permissions',
+            error: error.message
+        });
+    }
+};
+
+// Remove single or multiple permissions from a role
+export async function removeRolePermission(req, res) {
+    try {
+        const { role, permission_ids } = req.body;
+        const { school_id } = req.user; // ← token se
+
+        if (!role || !permission_ids) {
+            return res.status(400).json({
+                success: false,
+                message: 'Role and permission_ids are required'
+            });
+        }
+
+        const validRoles = ['school_admin', 'teacher', 'student', 'accountant'];
+        if (!validRoles.includes(role)) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid role. Must be one of: school_admin, teacher, student, accountant'
+            });
+        }
+
+        let permissionIds = Array.isArray(permission_ids) ? permission_ids : [permission_ids];
+
+        if (permissionIds.length === 0) {
+            return res.status(400).json({
+                success: false,
+                message: 'permission_ids cannot be empty'
+            });
+        }
+
+        if (!permissionIds.every(id => Number.isInteger(id) && id > 0)) {
+            return res.status(400).json({
+                success: false,
+                message: 'All permission_ids must be valid positive integers'
+            });
+        }
+
+        const result = await schoolAdminService.removeRolePermissions(role, permissionIds, school_id);
+
+        if (result.affectedRows === 0) {
+            return res.status(404).json({
+                success: false,
+                message: 'No permissions found to remove for this role'
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            message: `${result.affectedRows} permission(s) removed successfully`,
+            data: {
+                role: role,
+                removed_count: result.affectedRows,
+                permission_ids: permissionIds
+            }
+        });
+    } catch (error) {
+        console.error('Remove role permission error:', error);
+        return res.status(500).json({
+            success: false,
+            message: 'Failed to remove permissions',
+            error: error.message
+        });
+    }
+};

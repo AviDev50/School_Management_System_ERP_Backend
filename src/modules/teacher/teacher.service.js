@@ -72,3 +72,26 @@ export async function fetchStudentNotifications(loggedInUser) {
     loggedInUser.section_id
   );
 }
+
+export async function getTeacherByIdService(teacher_id, school_id, req) {
+  const result = await teacherModel.getTeacherById(teacher_id, school_id);
+
+  if (!result.length) return null;
+
+  const row = result[0];
+  const baseUrl = `${req.protocol}://${req.get("host")}`;
+
+  const { teacher_photo, aadhar_card, ...safeData } = row;
+
+  return {
+    ...safeData,
+
+    teacher_photo_url: teacher_photo
+      ? `${baseUrl}/${teacher_photo.replace(/\\/g, "/")}`
+      : null,
+
+    aadhar_card_url: aadhar_card
+      ? `${baseUrl}/${aadhar_card.replace(/\\/g, "/")}`
+      : null,
+  };
+}

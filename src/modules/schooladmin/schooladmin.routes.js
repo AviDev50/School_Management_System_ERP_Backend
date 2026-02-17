@@ -67,6 +67,7 @@ import {
   createFee,
   getAllFees,
   getFeeById,
+  collectFeePayment,
   deleteFee,
   getStudentFees,
   getStudentFeesForManualPayment,
@@ -95,7 +96,25 @@ import {
   createExamMarks,
   getExamMarks,
   updateExamMarks,
-  deleteExamMarks
+  deleteExamMarks,
+  getSchoolAdminProfile,
+  createNotification,
+  getMyNotifications,
+  getUnreadCount,
+  getNotificationById,
+  markAsRead,
+  markAllAsRead,
+  updateNotification,
+  deleteNotification,
+  getNotificationRecipients,
+  getSentNotifications,
+  saveDeviceToken,
+  subscribeUserToTopics,
+  getAllPermissions,
+  getRolePermissions,
+  assignRolePermissions,
+  removeRolePermission
+  // createNotificationWithPush
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { studentUpload } from "../../middlewares/student.multer.js";
@@ -113,6 +132,7 @@ const router = express.Router();
 //   studentUpload,
 //   registerStudent
 // );
+
 router.post(
   "/registerStudent",
   authMiddleware,
@@ -161,23 +181,23 @@ router.get(
 );
 
 router.get(
-  "/getStudentById/:student_id",
+  "/getStudentById",
   authMiddleware,
   checkPermission("view_students"),
   getStudentById,
 );
 
 router.get(
-  "/getTeacherById/:teacher_id",
+  "/getTeacherById",
   authMiddleware,
-  checkPermission("view_students"),
+  checkPermission("view_teachers"),
   getTeacherById,
 );
 
 router.get(
-  "/getAccountantById/:accountant_id",
+  "/getAccountantById",
   authMiddleware,
-  checkPermission("view_students"),
+  checkPermission("view_accountants"),
   getAccountantById,
 );
 
@@ -621,12 +641,18 @@ router.delete(
   deleteFee,
 );
 
-//pending not added in server working on it, payment history also added in this , will add in student dashboard
 router.get(
   "/getStudentFees",
   authMiddleware,
   checkPermission("manage_fees"),
   getStudentFees,
+);
+
+router.post(
+  "/collectFeePayment",
+  authMiddleware,
+  checkPermission("manage_fees"),
+  collectFeePayment,
 );
 
 router.get(
@@ -649,7 +675,6 @@ router.post(
   checkPermission("manage_fees"),
   discontinueFee,
 );
-
 
 router.post(
   "/createTeacherHomework",
@@ -683,14 +708,12 @@ router.delete(
   deleteTeacherHomework,
 );
 
-//for student side
+//for student side only
 router.post(
   "/submitHomework",
   authMiddleware,
-  checkPermission("view_hw_from_student"),
-  homeworkUpload.fields([
-  { name: "attachments", maxCount: 5 }
-]),
+  checkPermission("submit_homework"),
+  homeworkUpload.fields([{ name: "attachments", maxCount: 5 }]),
   submitHomework,
 );
 
@@ -699,7 +722,7 @@ router.get(
   "/getStudentHomeworkSubjectWise",
   authMiddleware,
   checkPermission("view_hw_from_student"),
-  getStudentHomeworkSubjectWise, 
+  getStudentHomeworkSubjectWise,
 );
 
 router.delete(
@@ -721,120 +744,254 @@ router.get(
   "/getExamTypes",
   authMiddleware,
   checkPermission("manage_fees"),
-  getExamTypes
+  getExamTypes,
 );
 
 router.put(
   "/updateExamType",
   authMiddleware,
   checkPermission("manage_fees"),
-  updateExamType
+  updateExamType,
 );
 
 router.delete(
   "/deleteExamType",
   authMiddleware,
   checkPermission("manage_fees"),
-  deleteExamType
+  deleteExamType,
 );
 
 router.post(
   "/createExamType",
   authMiddleware,
   checkPermission("manage_fees"),
-  createExamType
+  createExamType,
 );
 
 router.post(
   "/createExam",
   authMiddleware,
   checkPermission("manage_fees"),
-  createExam
+  createExam,
 );
 
 router.get(
   "/getExams",
   authMiddleware,
   checkPermission("manage_fees"),
-  getExams
+  getExams,
 );
 
 router.put(
   "/updateExam",
   authMiddleware,
   checkPermission("manage_fees"),
-  updateExam
+  updateExam,
 );
 
 router.delete(
   "/deleteExam",
   authMiddleware,
   checkPermission("manage_fees"),
-  deleteExam
+  deleteExam,
 );
 
 router.post(
   "/createExamTimetable",
   authMiddleware,
   checkPermission("manage_fees"),
-  createExamTimetable
+  createExamTimetable,
 );
 
 router.get(
   "/getExamTimetable",
   authMiddleware,
   checkPermission("manage_fees"),
-  getExamTimetable
+  getExamTimetable,
 );
 
 router.put(
   "/updateExamTimetable",
   authMiddleware,
   checkPermission("manage_fees"),
-  updateExamTimetable
+  updateExamTimetable,
 );
 
 router.delete(
   "/deleteExamTimetable",
   authMiddleware,
   checkPermission("manage_fees"),
-  deleteExamTimetable
+  deleteExamTimetable,
 );
 
 router.post(
   "/createExamMarks",
   authMiddleware,
   checkPermission("manage_fees"),
-  createExamMarks
+  createExamMarks,
 );
 
 router.get(
   "/getExamMarks",
   authMiddleware,
   checkPermission("manage_fees"),
-  getExamMarks
+  getExamMarks,
 );
 
 router.put(
   "/updateExamMarks",
   authMiddleware,
   checkPermission("manage_fees"),
-  updateExamMarks
+  updateExamMarks,
 );
 
 router.delete(
   "/deleteExamMarks",
   authMiddleware,
   checkPermission("manage_fees"),
-  deleteExamMarks
+  deleteExamMarks,
 );
 
+router.get(
+  "/getSchoolAdminProfile",
+  authMiddleware,
+  checkPermission("view_school_profile"),
+  getSchoolAdminProfile,
+);
 
+///////////////////in-app notifications////////////////////////////
 
+router.post(
+  "/createNotification",
+  authMiddleware,
+  checkPermission("notification.send"),
+  createNotification,
+);
 
+// Get all notifications for logged-in user (with optional ID for single notification)
+// GET /api/notifications/my-notifications (all notifications with unread_count)
+// GET /api/notifications/my-notifications?id=123 (single notification by ID)
+router.get(
+  "/getMyNotifications/:id",
+  authMiddleware,
+  checkPermission("notification.send"),
+  getMyNotifications,
+);
 
+//// Get unread count for logged-in user
+router.get(
+  "/getUnreadCount",
+  authMiddleware,
+  checkPermission("notification.send"),
+  getUnreadCount,
+);
 
+//// Get single notification by ID
+router.get(
+  "/getNotificationById/:id",
+  authMiddleware,
+  checkPermission("notification.send"),
+  getNotificationById,
+);
 
+// Mark notification as read
+router.put(
+  "/markAsRead/:id",
+  authMiddleware,
+  checkPermission("notification.send"),
+  markAsRead,
+);
+
+// Mark all notifications as read
+router.put(
+  "/markAllAsRead",
+  authMiddleware,
+  checkPermission("notification.send"),
+  markAllAsRead,
+);
+
+// Update notification (only title/description/status)
+router.put(
+  "/updateNotification/:id",
+  authMiddleware,
+  checkPermission("notification.send"),
+  updateNotification,
+);
+
+//we doing soft delete , ,only updated deleted_at
+router.delete(
+  "/deleteNotification",
+  authMiddleware,
+  checkPermission("notification.delete"),
+  deleteNotification,
+);
+
+// Get notification recipients (admin view)
+router.get(
+  "/getNotificationRecipients/:id",
+  authMiddleware,
+  checkPermission("notification.send"),
+  getNotificationRecipients,
+);
+
+//// Get sent notifications (by sender)
+router.get(
+  "/getSentNotifications",
+  authMiddleware,
+  checkPermission("notification.send"),
+  getSentNotifications,
+);
+
+///////////////////////////push notification//////////////////////////////////////////
+router.post(
+  "/saveDeviceToken",
+  authMiddleware,
+  checkPermission("notification.send"),
+  saveDeviceToken,
+);
+
+router.post(
+  "/subscribeUserToTopics",
+  authMiddleware,
+  checkPermission("notification.send"),
+  subscribeUserToTopics,
+);
+
+// router.post(
+//   "/createNotificationWithPush",
+//   authMiddleware,
+//   checkPermission("notification.send"),
+//   createNotificationWithPush,
+// );
+
+/////////////////////////role-permissions/////////////////////////////////////////////////////////////
+router.get(
+  "/getAllPermissions",
+  authMiddleware,
+  checkPermission("manage_permissions"),
+  getAllPermissions,
+);
+
+router.get(
+  "/getRolePermissions/:role",
+  authMiddleware,
+  checkPermission("manage_permissions"),
+  getRolePermissions,
+);
+
+router.post(
+  "/assignRolePermissions",
+  authMiddleware,
+  checkPermission("manage_permissions"),
+  assignRolePermissions,
+);
+
+router.post(
+  "/removeRolePermission/:role/:permissionId",
+  authMiddleware,
+  checkPermission("manage_permissions"),
+  removeRolePermission,
+);
 
 
 export default router;

@@ -3,34 +3,51 @@ import db from "../../config/db.js";
 import bcrypt from 'bcrypt';
 import * as studentModel from './student.model.js';
 
-export async function getStudentByIdService(params, req) {
-  const { student_id } = params;
+export async function getStudentByIdService(
+  student_id,
+  school_id,
+  class_id,
+  section_id,
+  req
+) {
+  const result = await studentModel.getStudentById(
+    student_id,
+    school_id,
+    class_id,
+    section_id
+  );
 
-  const student = await studentModel.getStudentById(student_id);
-  if (!student) {
-    throw new Error("Student not found");
-  }
+  if (!result.length) return null;
 
+  const row = result[0];
   const baseUrl = `${req.protocol}://${req.get("host")}`;
 
+  const {
+    student_photo,
+    father_photo,
+    mother_photo,
+    aadhar_card,
+    ...safeData
+  } = row;
+
   return {
-    ...student,
+    ...safeData,
 
-    student_photo_url: student.student_photo
-      ? `${baseUrl}/${student.student_photo}`
+    student_photo_url: student_photo
+      ? `${baseUrl}/${student_photo.replace(/\\/g, "/")}`
       : null,
 
-    aadhar_card_url: student.aadhar_card
-      ? `${baseUrl}/${student.aadhar_card}`
+    father_photo_url: father_photo
+      ? `${baseUrl}/${father_photo.replace(/\\/g, "/")}`
       : null,
 
-    father_photo_url: student.father_photo
-      ? `${baseUrl}/${student.father_photo}`
+    mother_photo_url: mother_photo
+      ? `${baseUrl}/${mother_photo.replace(/\\/g, "/")}`
       : null,
 
-    mother_photo_url: student.mother_photo
-      ? `${baseUrl}/${student.mother_photo}`
-      : null
+    aadhar_card_url: aadhar_card
+      ? `${baseUrl}/${aadhar_card.replace(/\\/g, "/")}`
+      : null,
   };
 }
 

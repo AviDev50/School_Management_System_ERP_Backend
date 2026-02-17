@@ -1,6 +1,6 @@
 import express from "express";
 import {
-  getStudentDetailsById,
+  getStudentDetailsByIdStudentSide,
 } from "./student.controller.js";
 import { authMiddleware } from '../../middlewares/auth.middleware.js';
 import {studentUpload} from "../../middlewares/student.multer.js"
@@ -10,9 +10,12 @@ import { checkPermission } from "../../middlewares/permission.middleware.js";
 
 const router = express.Router();
 
-
-router.get("/getStudentDetailsById/:student_id",getStudentDetailsById)
-
+router.get(
+  "/getStudentDetailsByIdStudentSide",
+  authMiddleware,
+  checkPermission("view_students"),
+  getStudentDetailsByIdStudentSide,
+);
 
 
 
