@@ -100,3 +100,33 @@ export async function getTeacherByIdTeacherSide(req, res) {
     });
   }
 }
+
+export async function getTeacherAttendanceForTeacherSide(req, res) {
+  try {
+    const { school_id, teacher_id, role } = req.user;
+
+    if (role !== "teacher") {
+      return res.status(403).json({
+        success: false,
+        message: "Access denied",
+      });
+    }
+
+    const data =
+      await teacherService.getTeacherAttendanceForTeacherSideService(
+        school_id,
+        teacher_id
+      );
+
+    res.json({
+      success: true,
+      message: "Attendance fetched successfully",
+      data,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}

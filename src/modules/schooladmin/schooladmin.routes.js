@@ -70,7 +70,6 @@ import {
   collectFeePayment,
   deleteFee,
   getStudentFees,
-  getStudentFeesForManualPayment,
   getAvailableFeesForClass,
   discontinueFee,
   createTeacherHomework,
@@ -80,7 +79,6 @@ import {
   submitHomework,
   getStudentHomeworkSubjectWise,
   deleteStudentHomeworkPermanently,
-  // getTeacherHomeworks,
   getExamTypes,
   updateExamType,
   createExamType,
@@ -113,7 +111,7 @@ import {
   getAllPermissions,
   getRolePermissions,
   assignRolePermissions,
-  removeRolePermission
+  removeRolePermission,
   // createNotificationWithPush
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
@@ -656,13 +654,6 @@ router.post(
 );
 
 router.get(
-  "/getStudentFeesForManualPayment",
-  authMiddleware,
-  checkPermission("manage_fees"),
-  getStudentFeesForManualPayment,
-);
-
-router.get(
   "/getAvailableFeesForClass",
   authMiddleware,
   checkPermission("manage_fees"),
@@ -732,14 +723,6 @@ router.delete(
   deleteStudentHomeworkPermanently,
 );
 
-// router.get(
-//   "/getTeacherHomeworks",
-//   authMiddleware,
-//   checkPermission("manage_fees"),
-//   // ,
-//   getTeacherHomeworks
-// );
-
 router.get(
   "/getExamTypes",
   authMiddleware,
@@ -783,7 +766,7 @@ router.get(
 );
 
 router.put(
-  "/updateExam",
+  "/updateExam/:exam_id",
   authMiddleware,
   checkPermission("manage_fees"),
   updateExam,
@@ -987,11 +970,10 @@ router.post(
 );
 
 router.post(
-  "/removeRolePermission/:role/:permissionId",
+  "/removeRolePermission",
   authMiddleware,
   checkPermission("manage_permissions"),
   removeRolePermission,
 );
-
 
 export default router;

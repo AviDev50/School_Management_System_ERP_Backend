@@ -95,3 +95,13 @@ export async function getTeacherByIdService(teacher_id, school_id, req) {
       : null,
   };
 }
+
+export async function getTeacherAttendanceForTeacherSideService(
+  school_id,
+  teacher_id
+) {
+  return await teacherModel.getTeacherAttendanceByTeacherId(
+    school_id,
+    teacher_id
+  );
+}

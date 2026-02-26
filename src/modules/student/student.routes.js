@@ -1,6 +1,7 @@
 import express from "express";
 import {
   getStudentDetailsByIdStudentSide,
+  getStudentAttendanceForStudentSide
 } from "./student.controller.js";
 import { authMiddleware } from '../../middlewares/auth.middleware.js';
 import {studentUpload} from "../../middlewares/student.multer.js"
@@ -23,6 +24,12 @@ router.get(
   getStudentDetailsByIdStudentSide,
 );
 
+router.get(
+  "/getStudentAttendanceForStudentSide",
+  authMiddleware,
+  checkPermission("view_students"), 
+  getStudentAttendanceForStudentSide
+);
 
 
 

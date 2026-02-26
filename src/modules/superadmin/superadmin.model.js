@@ -17,16 +17,25 @@ import db from "../../config/db.js";
 //     [name, email, password]
 //   );
 
-//   return result.insertId;
-// }
-
-export async function createSchool(conn,school_name,email,phone,address) {
-  const [result] = await conn.query(
-    "INSERT INTO schools (school_name,email,phone,address) VALUES (?, ?, ?, ?)",
-    [school_name,email,phone,address]
+export async function createSchool(
+  connection,
+  school_name,
+  school_code,
+  email,
+  phone,
+  address
+) {
+  const [result] = await connection.query(
+    `INSERT INTO schools 
+     (school_name, school_code, email, phone, address)
+     VALUES (?, ?, ?, ?, ?)`,
+    [school_name, school_code, email, phone, address]
   );
+
   return result.insertId;
 }
+//   return result.insertId;
+// }
 
 export async function getUserByEmail(conn, user_email) {
   const [rows] = await conn.query(
@@ -37,12 +46,12 @@ export async function getUserByEmail(conn, user_email) {
 }
 
 export async function createUser(conn, data) {
-  const {schoolId,name, user_email, password} = data;
+  const {schoolId,name, user_email, password, role} = data;
 
   const [result] = await conn.query(
-    `INSERT INTO users (name, user_email, password,school_id)
-     VALUES (?, ?, ?, ?)`,
-    [name, user_email, password,schoolId]
+    `INSERT INTO users (name, user_email, password,role,school_id)
+     VALUES (?, ?, ?, ?, ?)`,
+    [name, user_email, password,role,schoolId]
   );
 
   return result.insertId;
@@ -54,6 +63,51 @@ export async function createSchoolAdmin(conn, userId, schoolId) {
      VALUES (?, ?)`,
     [userId, schoolId]
   );
+}
+
+async function generateUniqueClassCode(connection, schoolId, className) {
+  
+  let baseCode = className
+    .replace(/[^a-zA-Z0-9]/g, '')
+    .substring(0, 3)
+    .toUpperCase();
+
+  let finalCode = baseCode;
+  let counter = 1;
+
+  while (true) {
+    const [rows] = await connection.query(
+      `SELECT class_id FROM classes 
+       WHERE school_id = ? AND class_code = ?`,
+      [schoolId, finalCode]
+    );
+
+    if (rows.length === 0) break;
+
+    finalCode = `${baseCode}${counter}`;
+    counter++;
+  }
+
+  return finalCode;
+}
+
+export async function createClasses(connection, schoolId, classes) {
+
+  for (const className of classes) {
+
+  const classCode = await generateUniqueClassCode(
+      connection,
+      schoolId,
+      className
+    );
+
+    await connection.query(
+      `INSERT INTO classes 
+       (school_id, class_name, class_code, class_order)
+       VALUES (?, ?, ?, 0)`,
+      [schoolId, className, classCode]
+    );
+  }
 }
 
 export async function getSchoolAdminProfile(userId, schoolId) {

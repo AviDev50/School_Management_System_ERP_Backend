@@ -32,7 +32,6 @@ export async function getStudentById(
   return result;
 }
 
-
 // Checking here user_email exists excluding user
 export async function checkuser_emailExistsExcludingUser(user_email, schoolId, excludeUserId, connection = null) {
   const conn = connection || await db.getConnection();
@@ -63,3 +62,34 @@ export async function checkAdmissionNoExistsExcludingStudent(admissionNo, school
   }
 }
 
+export async function getStudentAttendanceForStudentSideService(
+  school_id,
+  student_id
+) {
+  return await studentModel.getStudentAttendanceByStudentId(
+    school_id,
+    student_id
+  );
+}
+
+export async function getStudentAttendanceByStudentId(
+  school_id,
+  student_id
+) {
+  const [rows] = await db.query(
+    `
+    SELECT 
+      attendance_id,
+      attendance_date,
+      status,
+      remarks
+    FROM student_attendance
+    WHERE school_id = ?
+      AND student_id = ?
+    ORDER BY attendance_date DESC
+    `,
+    [school_id, student_id]
+  );
+
+  return rows;
+}

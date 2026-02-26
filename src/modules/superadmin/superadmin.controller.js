@@ -109,7 +109,7 @@ export async function createSchoolWithAdmin(req, res) {
 
     return res.status(201).json({
       success: true,
-      message: "School and School Admin created successfully",
+      message: "School and School Admin and Classes created successfully",
       data: result,
     });
   } catch (error) {

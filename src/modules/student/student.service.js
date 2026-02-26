@@ -51,3 +51,12 @@ export async function getStudentByIdService(
   };
 }
 
+export async function getStudentAttendanceForStudentSideService(
+  school_id,
+  student_id
+) {
+  return await studentModel.getStudentAttendanceByStudentId(
+    school_id,
+    student_id
+  );
+}
