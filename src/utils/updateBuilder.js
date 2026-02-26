@@ -10,7 +10,7 @@ export function buildUpdateQuery(data, allowedFields) {
       data[key] !== null &&
       data[key] !== ""
     ) {
-      fields.push(`${key} = ?`);
+    fields.push(key === "transfer" ? "`transfer` = ?" : `${key} = ?`);
       values.push(data[key]);
     }
   }

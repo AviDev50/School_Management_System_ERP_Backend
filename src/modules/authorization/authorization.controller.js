@@ -1,9 +1,60 @@
 import * as authService from './authorization.service.js';
 
-//Here we User Login like(school_admin, teacher, student, accountant)
+//Here we User Login like(school_admin, teacher, student, accountant) , old login without token
+// export async function login(req, res) {
+//   try {
+//     const { user_email, password } = req.body;
+
+//     if (!user_email || !password) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Email and password are required"
+//       });
+//     }
+
+//     const result = await authService.loginService(user_email, password);
+
+//     return res.status(200).json({
+//       success: true,
+//       message: "Login successful",
+//       data: result
+//     });
+
+//   } catch (error) {
+//     console.error("Login Error:", error.message);
+
+//     if (error.message === "Invalid credentials") {
+//       return res.status(401).json({
+//         success: false,
+//         message: "Invalid email or password"
+//       });
+//     }
+
+//     if (error.message.includes("inactive")) {
+//       return res.status(403).json({
+//         success: false,
+//         message: error.message
+//       });
+//     }
+
+//     if (error.message === "Invalid email format") {
+//       return res.status(400).json({
+//         success: false,
+//         message: error.message
+//       });
+//     }
+
+//     return res.status(500).json({
+//       success: false,
+//       message: "Internal server error. Please try again later."
+//     });
+//   }
+// }
+
+//new with token
 export async function login(req, res) {
   try {
-    const { user_email, password } = req.body;
+    const { user_email, password, device_token, device_type } = req.body;
 
     if (!user_email || !password) {
       return res.status(400).json({
@@ -12,7 +63,15 @@ export async function login(req, res) {
       });
     }
 
-    const result = await authService.loginService(user_email, password);
+    // Optional: device_type validation agar device_token diya ho
+    if (device_token && device_type && !['android', 'ios', 'web'].includes(device_type)) {
+      return res.status(400).json({
+        success: false,
+        message: "device_type must be android, ios, or web"
+      });
+    }
+
+    const result = await authService.loginService(user_email, password, device_token, device_type);
 
     return res.status(200).json({
       success: true,

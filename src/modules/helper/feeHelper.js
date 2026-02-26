@@ -125,7 +125,8 @@ export async function getFeeInstallmentTemplate(fee_id,connection) {
       fi.fee_id,
       fi.installment_no,
       fi.amount,
-      fi.due_date,
+      fi.start_due_date,  
+      fi.end_due_date, 
       fi.created_at
     FROM fee_installments fi
     WHERE fi.fee_id = ?
@@ -150,22 +151,17 @@ export async function getFeeInstallmentTemplate(fee_id,connection) {
  * @param {Array} template - Array of installment templates from getFeeInstallmentTemplate
  * @returns {Promise<Array>} Array of created installment records
  */
-export async function createStudentInstallmentsFromTemplate(student_fee_id,template,connection = null) {
-  // if (!template || template.length === 0) {
-  //   throw new Error('No installment template provided');
-  // }
-//   if (!Array.isArray(template) || template.length === 0) {
-//   throw new Error('No installment template provided');
-// }
-if (!Array.isArray(template) || template.length === 0) {
-  return []; //if we have nothing to insert, but API should not fail
-}
+export async function createStudentInstallmentsFromTemplate(student_fee_id, template, connection = null) {
+  if (!Array.isArray(template) || template.length === 0) {
+    return []; // If we have nothing to insert, but API should not fail
+  }
 
   const values = template.map(inst => [
     student_fee_id,
     inst.installment_no,
     inst.amount,
-    inst.due_date,
+    inst.start_due_date,      // ✅ Changed
+    inst.end_due_date,        // ✅ Added
     'pending'
   ]);
 
@@ -174,19 +170,21 @@ if (!Array.isArray(template) || template.length === 0) {
       student_fee_id,
       installment_no,
       amount,
-      due_date,
+      start_due_date,         -- ✅ Changed
+      end_due_date,           -- ✅ Added
       status
     ) VALUES ?
     ON DUPLICATE KEY UPDATE
       amount = VALUES(amount),
-      due_date = VALUES(due_date),
+      start_due_date = VALUES(start_due_date),    -- ✅ Changed
+      end_due_date = VALUES(end_due_date),        -- ✅ Added
       updated_at = CURRENT_TIMESTAMP
   `;
 
   try {
     const [result] = await connection.query(query, [values]);
 
-    //here we Retrieve all created installments
+    // Retrieve all created installments
     const [installments] = await connection.query(
       `SELECT * FROM student_fee_installments 
        WHERE student_fee_id = ? 

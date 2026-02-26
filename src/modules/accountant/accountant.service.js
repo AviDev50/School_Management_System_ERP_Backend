@@ -27,3 +27,13 @@ export async function getAccountantByIdService(accountant_id, school_id, req) {
       : null,
   };
 }
+
+export async function getAccountantAttendanceForAccountantSideService(
+  school_id,
+  accountant_id
+) {
+  return await accountantModel.getAccountantAttendanceById(
+    school_id,
+    accountant_id
+  );
+}

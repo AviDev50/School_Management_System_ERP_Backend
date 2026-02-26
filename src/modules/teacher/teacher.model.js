@@ -100,3 +100,25 @@ export async function getStudentNotifications(school_id, class_id, section_id) {
 
   return rows;
 }
+
+export async function getTeacherAttendanceByTeacherId(
+  school_id,
+  teacher_id
+) {
+  const [rows] = await db.query(
+    `
+    SELECT 
+      attendance_id,
+      attendance_date,
+      status,
+      remarks
+    FROM teacher_attendance
+    WHERE school_id = ?
+      AND teacher_id = ?
+    ORDER BY attendance_date DESC
+    `,
+    [school_id, teacher_id]
+  );
+
+  return rows;
+}

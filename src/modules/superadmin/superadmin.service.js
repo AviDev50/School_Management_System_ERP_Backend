@@ -2,38 +2,62 @@ import bcrypt from "bcrypt";
 import db from "../../config/db.js";
 import * as superAdminModel from "./superadmin.model.js";
 
+
+
 export async function createSchoolWithAdminService(data) {
   const {
     school_name,
     email,
     phone,
     address,
+    school_code,
     name,
     user_email,
     password,
+    classes
   } = data;
-
+  
   if (
     !school_name ||
     !email ||
     !phone ||
-    !address
+    !address ||
+    !school_code
   ) {
     throw new Error("Required fields missing");
   }
 
+if (!Array.isArray(classes) || classes.length === 0) {
+  throw new Error("At least one class is required");
+}
+
+for (const cls of classes) {
+  if (typeof cls !== "string") {
+    throw new Error("Each class must be a string");
+  }
+}
   const connection = await db.getConnection();
 
   try {
     await connection.beginTransaction();
 
-    const schoolId = await superAdminModel.createSchool(
+ const schoolId = await superAdminModel.createSchool(
+  connection,
+  school_name,
+  school_code,
+  email,
+  phone,
+  address
+);
+
+     // Classes
+    await superAdminModel.createClasses(
       connection,
-      school_name,
-      email,
-      phone,
-      address,
+      schoolId,
+      classes
     );
+    console.log(classes);
+
 
     const existing = await superAdminModel.getUserByEmail(
       connection,

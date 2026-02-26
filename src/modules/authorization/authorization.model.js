@@ -26,6 +26,35 @@ export async function getUserByEmail(user_email, connection = null) {
   }
 }
 
+// Save device token
+// export async function saveDeviceToken(user_id, device_token, device_type) {
+//   const query = `
+//     INSERT INTO device_tokens (user_id, device_token, device_type) 
+//     VALUES (?, ?, ?)
+//     ON DUPLICATE KEY UPDATE 
+//       is_active = 1, 
+//       updated_at = CURRENT_TIMESTAMP
+//   `;
+  
+//   const [result] = await db.query(query, [user_id, device_token, device_type]);
+//   return result;
+// }
+
+// Save device token (update if exists)
+export async function saveDeviceToken(user_id, device_token, device_type) {
+  const query = `
+    INSERT INTO device_tokens (user_id, device_token, device_type, is_active, created_at, updated_at)
+    VALUES (?, ?, ?, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+    ON DUPLICATE KEY UPDATE
+      device_token = VALUES(device_token),
+      is_active = 1,
+      updated_at = CURRENT_TIMESTAMP
+  `;
+
+  const [result] = await db.query(query, [user_id, device_token, device_type]);
+  return result;
+}
+
 // // Get super admin by email
 // export async function getSuperAdminByEmail(email, connection = null) {
 //   const conn = connection || await db.getConnection();

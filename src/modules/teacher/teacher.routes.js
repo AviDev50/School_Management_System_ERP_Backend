@@ -5,7 +5,8 @@ import {
  updateTeacher,
  getMyNotifications,
  createClassNotification,
- getTeacherByIdTeacherSide
+ getTeacherByIdTeacherSide,
+ getTeacherAttendanceForTeacherSide
 } from "./teacher.controller.js";
 import {authMiddleware} from "../../middlewares/auth.middleware.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
@@ -37,6 +38,13 @@ router.get(
   authMiddleware,
   checkPermission("view_teachers"),
   getTeacherByIdTeacherSide,
+);
+
+router.get(
+  "/getTeacherAttendanceForTeacherSide",
+  authMiddleware,
+   checkPermission("view_teachers"),
+  getTeacherAttendanceForTeacherSide
 );
 
 //router.post("/login", login);
