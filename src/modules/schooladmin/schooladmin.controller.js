@@ -359,18 +359,26 @@ export async function deleteSection(req, res) {
 export async function createSubject(req, res) {
   try {
     const school_id = req.user.school_id;
-    const { subject_name } = req.body;
+    const {subject_name,assessment_model} = req.body;
 
-    if (!subject_name) {
+    if (!subject_name || !assessment_model) {
       return res.status(400).json({
         success: false,
-        message: "subject_name is required",
+        message: "subject_name  and assessment model is required",
+      });
+    }
+
+       if (!["scholastic", "co_scholastic"].includes(assessment_model)) {
+      return res.status(400).json({
+        success: false,
+        message: "assessment_model must be scholastic or co_scholastic",
       });
     }
 
     const result = await schoolAdminService.createSubjectService(
       school_id,
       subject_name,
+      assessment_model
     );
 
     return res.status(201).json({
@@ -389,7 +397,7 @@ export async function createSubject(req, res) {
 export async function updateSubject(req, res) {
   try {
     const school_id = req.user.school_id;
-    const { subject_id, subject_name } = req.body;
+    const { subject_id, subject_name, assessment_model } = req.body;
 
     if (!subject_id) {
       return res.status(400).json({
@@ -398,9 +406,17 @@ export async function updateSubject(req, res) {
       });
     }
 
+       if (assessment_model && !["scholastic", "co_scholastic"].includes(assessment_model)) {
+      return res.status(400).json({
+        success: false,
+        message: "assessment_model must be scholastic or co_scholastic",
+      });
+    }
+
     await schoolAdminService.updateSubjectService(
       subject_id,
       subject_name,
+      assessment_model,
       school_id,
     );
 
@@ -1877,135 +1893,6 @@ export async function getStudentFees(req, res) {
   }
 }
 
-//cl version
-// export async function collectFeePayment(req, res) {
-//   try {
-//     const school_id = req.user.school_id; // this comes From JWT
-//     // const accountant_id = req.user.user_id; // Who is collecting payment not adding currently
-
-//     const {
-//       student_id,
-//       student_fee_id,
-//       installment_ids, //here we send Array of installment IDs to pay
-//       payment_mode,
-//       transaction_ref,
-//       payment_gateway,
-//       remarks
-//     } = req.body;
-
-//     // Validation
-//     if (!student_id || !student_fee_id || !installment_ids || installment_ids.length === 0) {
-//       return res.status(400).json({
-//         success: false,
-//         message: 'Student ID, Fee ID and Installment IDs are required'
-//       });
-//     }
-
-//     if (!payment_mode) {
-//       return res.status(400).json({
-//         success: false,
-//         message: 'Payment mode is required'
-//       });
-//     }
-
-//     const result = await schoolAdminService.collectFeePaymentService({
-//       school_id,
-//       student_id,
-//       student_fee_id,
-//       installment_ids,
-//       payment_mode,
-//       transaction_ref,
-//       payment_gateway,
-//       remarks
-//       //accountant_id
-//     });
-
-//     return res.status(200).json({
-//       success: true,
-//       message: 'Payment collected successfully',
-//       data: result
-//     });
-
-//   } catch (error) {
-//     console.error('Fee Payment Error:', error.message);
-
-//     return res.status(500).json({
-//       success: false,
-//       message: error.message || 'Failed to collect payment'
-//     });
-//   }
-// }
-
-//here we  Get all students for dropdown, currently not using in manual fee submit
-
-// //ch version working in final
-// export async function collectFeePayment(req, res) {
-//   try {
-//     const school_id = req.user.school_id; // JWT se aa raha hai
-
-//     const {
-//       student_id,
-//       installment_ids, //  ONLY this is required for fee identity
-//       payment_mode,
-//       transaction_ref,
-//       payment_gateway,
-//       remarks,
-//     } = req.body;
-
-//     /* ===========================
-//        Validation (UPDATED)
-//     ============================ */
-
-//     if (!student_id) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Student ID is required",
-//       });
-//     }
-
-//     if (!Array.isArray(installment_ids) || installment_ids.length === 0) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "At least one installment is required",
-//       });
-//     }
-
-//     if (!payment_mode) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Payment mode is required",
-//       });
-//     }
-
-//     /* ===========================
-//        Service Call
-//     ============================ */
-
-//     const result = await schoolAdminService.collectFeePaymentService({
-//       school_id,
-//       student_id,
-//       installment_ids,
-//       payment_mode,
-//       transaction_ref,
-//       payment_gateway,
-//       remarks,
-//     });
-
-//     return res.status(200).json({
-//       success: true,
-//       message: "Payment collected successfully",
-//       data: result,
-//     });
-//   } catch (error) {
-//     console.error("Fee Payment Error:", error.message);
-
-//     return res.status(500).json({
-//       success: false,
-//       message: error.message || "Failed to collect payment",
-//     });
-//   }
-// }
-
 export async function getAllStudents(school_id) {
   const query = `
     SELECT 
@@ -2153,103 +2040,44 @@ export async function discontinueFee(req, res) {
   }
 }
 
-export async function createTeacherHomework(req, res) {
-  try {
-    const result = await schoolAdminService.createHomework(req);
-    res.status(201).json({ success: true, data: result });
-  } catch (err) {
-    res.status(400).json({ success: false, message: err.message });
-  }
-}
+// export async function getPaymentById(req, res) {
+//   try {
+//     const { payment_id } = req.params;
+//     const school_id = req.user.school_id; // From JWT
 
-export async function updateTeacherHomework(req, res) {
-  try {
-    const result = await schoolAdminService.updateHomework(req);
-    res.json({ success: true, data: result });
-  } catch (err) {
-    res.status(400).json({ success: false, message: err.message });
-  }
-}
+//     if (!payment_id) {
+//       return res.status(400).json({
+//         success: false,
+//         message: 'Payment ID is required'
+//       });
+//     }
 
-export async function deleteTeacherHomework(req, res) {
-  try {
-    await schoolAdminService.deleteHomework(req);
-    res.json({ success: true, message: "Homework deleted" });
-  } catch (err) {
-    res.status(400).json({ success: false, message: err.message });
-  }
-}
+//     const result = await paymentService.getPaymentByIdService(
+//       payment_id,
+//       school_id
+//     );
 
-export async function submitHomework(req, res) {
-  try {
-    const result = await schoolAdminService.submitHomework(req);
-    res.status(200).json({
-      success: true,
-      message: "Homework submitted successfully",
-      data: result,
-    });
-  } catch (err) {
-    res.status(400).json({
-      success: false,
-      message: err.message,
-    });
-  }
-}
+//     if (!result) {
+//       return res.status(404).json({
+//         success: false,
+//         message: 'Payment not found'
+//       });
+//     }
 
-export async function getStudentHomeworkSubjectWise(req, res) {
-  const { student_id, school_id } = req.user;
-  // console.log("Logged User:", req.user);
+//     return res.status(200).json({
+//       success: true,
+//       data: result
+//     });
 
-  const baseUrl = `${req.protocol}://${req.get("host")}`;
+//   } catch (error) {
+//     console.error('Get Payment By ID Error:', error.message);
 
-  const data = await schoolAdminService.getStudentHomeworkSubjectWiseService({
-    student_id,
-    school_id,
-    baseUrl,
-  });
-
-  return res.json({
-    success: true,
-    data,
-  });
-}
-
-export async function deleteStudentHomeworkPermanently(req, res) {
-  const { homework_id } = req.body;
-  const { school_id } = req.user;
-
-  const result = await schoolAdminService.deleteStudentHomeworkPermanentService(
-    {
-      homework_id,
-      student_id,
-      school_id,
-    },
-  );
-
-  return res.json({
-    success: true,
-    message: "Homework submission permanently deleted",
-    data: result,
-  });
-}
-
-export async function getTeacherHomeworkByTeacherId(req, res) {
-  const { school_id } = req.user;
-  const { teacher_id } = req.query;
-
-  const baseUrl = `${req.protocol}://${req.get("host")}`;
-
-  const data = await schoolAdminService.getTeacherHomeworksService({
-    teacher_id,
-    school_id,
-    baseUrl,
-  });
-
-  return res.json({
-    success: true,
-    data,
-  });
-}
+//     return res.status(500).json({
+//       success: false,
+//       message: 'Failed to fetch payment details'
+//     });
+//   }
+// }
 
 export async function createExamType(req, res) {
   try {
@@ -2653,16 +2481,35 @@ export async function getSchoolAdminProfile(req, res) {
 
 export async function getStudentDetailsById(req, res) {
   try {
+    const { student_id } = req.query;
+    const school_id = req.user.school_id;
+
+    if (!student_id) {
+      return res.status(400).json({
+        success: false,
+        message: "student_id is required",
+      });
+    }
+
     const result = await schoolAdminService.getStudentByIdService(
-      req.query,
-      req,
+      student_id,
+      school_id,
+      req
     );
+
+    if (!result) {
+      return res.status(404).json({
+        success: false,
+        message: "Student not found",
+      });
+    }
 
     return res.status(200).json({
       success: true,
       message: "Student details get successfully",
       data: result,
     });
+
   } catch (error) {
     return res.status(400).json({
       success: false,
@@ -3479,6 +3326,7 @@ export async function assignRolePermissions(req, res) {
       school_id,
     );
 
+
     return res.status(200).json({
       success: true,
       message: "Permissions assigned successfully",
@@ -3566,19 +3414,191 @@ export async function removeRolePermission(req, res) {
   }
 }
 
+// Get all users by role (dropdown ke liye)
+export async function getUsersByRole(req, res) {
+  try {
+    const { role } = req.params;
+    const { school_id } = req.user;
+       console.log("school_id from token:", school_id);
+    console.log("role:", role);
+
+    const validRoles = ["teacher", "student", "accountant"];
+    if (!validRoles.includes(role)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid role. Must be one of: teacher, student, accountant",
+      });
+    }
+
+    const users = await schoolAdminService.getUsersByRole(role, school_id);
+
+    return res.status(200).json({
+      success: true,
+      message: `Users fetched successfully`,
+      data: users,
+    });
+  } catch (error) {
+    console.error("Get users by role error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch users",
+      error: error.message,
+    });
+  }
+}
+
+// Get specific user permissions (role default + user overrides)
+export async function getUserPermissions(req, res) {
+  try {
+    const { user_id } = req.params;
+    const { school_id } = req.user;
+
+    const permissions = await schoolAdminService.getUserPermissions(
+      user_id,
+      school_id
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "User permissions fetched successfully",
+      data: permissions,
+    });
+  } catch (error) {
+    console.error("Get user permissions error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to fetch user permissions",
+      error: error.message,
+    });
+  }
+}
+
+// Save user permission overrides
+export async function saveUserPermissions(req, res) {
+  try {
+    const { user_id, permissions } = req.body;
+    const { school_id } = req.user;
+
+    if (!user_id || !permissions) {
+      return res.status(400).json({
+        success: false,
+        message: "user_id and permissions are required",
+      });
+    }
+
+    if (!Array.isArray(permissions)) {
+      return res.status(400).json({
+        success: false,
+        message: "permissions must be an array",
+      });
+    }
+
+    const result = await schoolAdminService.saveUserPermissions(
+      user_id,
+      permissions,
+      school_id
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "User permissions saved successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Save user permissions error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to save user permissions",
+      error: error.message,
+    });
+  }
+}
+
 ///////////////////////collect fee payment/////////////////////////
 // ============================================
 // CONTROLLER - paymentController.js final version
 // ============================================
 
+//old without transport
+// export async function collectFeePayment(req, res) {
+//   try {
+//     const school_id = req.user.school_id;
+//     const user_id = req.user.user_id;
+
+//     const {
+//       student_id,
+//       installment_ids,
+//       payment_mode,
+//       transaction_ref,
+//       payment_gateway,
+//       remarks,
+//     } = req.body;
+
+//     if (!student_id) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Student ID is required",
+//       });
+//     }
+
+//     if (!Array.isArray(installment_ids) || installment_ids.length === 0) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "At least one installment is required",
+//       });
+//     }
+
+//     if (!payment_mode) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Payment mode is required",
+//       });
+//     }
+
+//     const result = await schoolAdminService.collectFeePaymentService({
+//       school_id,
+//       student_id,
+//       installment_ids,
+//       payment_mode,
+//       transaction_ref,
+//       payment_gateway,
+//       remarks,
+//     });
+
+//     return res.status(200).json({
+//       success: true,
+//       message: "Payment collected successfully",
+//       data: result,
+//     });
+//   } catch (error) {
+//     console.error("Fee Payment Error:", error.message);
+
+//     const statusMap = {
+//       "Student not found in this school": 404,
+//       "No pending installments found": 404,
+//       "Some installments are already paid or invalid": 400,
+//       "Installments belong to multiple fee records": 400,
+//       "Fee record not found": 404,
+//     };
+
+//     const statusCode = statusMap[error.message] || 500;
+
+//     return res.status(statusCode).json({
+//       success: false,
+//       message: error.message || "Failed to collect payment",
+//     });
+//   }
+// }
+
+//new with transport
 export async function collectFeePayment(req, res) {
   try {
     const school_id = req.user.school_id;
-    const user_id = req.user.user_id;
 
     const {
       student_id,
       installment_ids,
+      transport_installment_ids,
       payment_mode,
       transaction_ref,
       payment_gateway,
@@ -3586,30 +3606,25 @@ export async function collectFeePayment(req, res) {
     } = req.body;
 
     if (!student_id) {
-      return res.status(400).json({
-        success: false,
-        message: "Student ID is required",
-      });
+      return res.status(400).json({ success: false, message: "Student ID is required" });
     }
 
-    if (!Array.isArray(installment_ids) || installment_ids.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "At least one installment is required",
-      });
+    const hasNormal = Array.isArray(installment_ids) && installment_ids.length > 0;
+    const hasTransport = Array.isArray(transport_installment_ids) && transport_installment_ids.length > 0;
+
+    if (!hasNormal && !hasTransport) {
+      return res.status(400).json({ success: false, message: "At least one installment is required" });
     }
 
     if (!payment_mode) {
-      return res.status(400).json({
-        success: false,
-        message: "Payment mode is required",
-      });
+      return res.status(400).json({ success: false, message: "Payment mode is required" });
     }
 
     const result = await schoolAdminService.collectFeePaymentService({
       school_id,
       student_id,
-      installment_ids,
+      installment_ids: installment_ids || [],
+      transport_installment_ids: transport_installment_ids || [],
       payment_mode,
       transaction_ref,
       payment_gateway,
@@ -3621,15 +3636,21 @@ export async function collectFeePayment(req, res) {
       message: "Payment collected successfully",
       data: result,
     });
+
   } catch (error) {
     console.error("Fee Payment Error:", error.message);
 
     const statusMap = {
       "Student not found in this school": 404,
       "No pending installments found": 404,
+      "No pending transport installments found": 404,
       "Some installments are already paid or invalid": 400,
+      "Some transport installments are already paid or invalid": 400,
       "Installments belong to multiple fee records": 400,
+      "Transport installments belong to multiple fee records": 400,
       "Fee record not found": 404,
+      "Transport fee record not found": 404,
+      "At least one installment is required": 400,
     };
 
     const statusCode = statusMap[error.message] || 500;
@@ -3637,6 +3658,408 @@ export async function collectFeePayment(req, res) {
     return res.status(statusCode).json({
       success: false,
       message: error.message || "Failed to collect payment",
+    });
+  }
+}
+
+
+
+///////////////////////////homework///////////////////////////////////////
+export async function createTeacherHomework(req, res) {
+  try {
+    const result = await schoolAdminService.createHomework(req);
+    res.status(201).json({ success: true, data: result });
+  } catch (err) {
+    console.error("createTeacherHomework error:", err.message);
+
+    if (
+      err.message === "Required fields missing" ||
+      err.message === "Due date cannot be in the past" ||
+      err.message === "No students found for this class & section" ||
+      err.message === "Only PDF files are allowed"
+    ) {
+      return res.status(400).json({ success: false, message: err.message });
+    }
+
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+export async function getHomeworks(req, res) {
+  try {
+    const { school_id, role, teacher_id } = req.user;
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
+
+    const data = await schoolAdminService.getHomeworksService({
+      school_id,
+      role,
+      teacher_id,
+      baseUrl,
+    });
+
+    return res.json({ success: true, data });
+  } catch (err) {
+    console.error("getHomeworks error:", err.message);
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+export async function getHomeworkById(req, res) {
+  try {
+    const { homework_id } = req.query;
+    const { school_id, role, teacher_id } = req.user;
+    const baseUrl = `${req.protocol}://${req.get("host")}`;
+
+    if (!homework_id) {
+      return res.status(400).json({ success: false, message: "Homework ID required" });
+    }
+
+    const data = await schoolAdminService.getHomeworkByIdService({
+      homework_id,
+      school_id,
+      role,
+      teacher_id,
+      baseUrl,
+    });
+
+    return res.json({ success: true, data });
+  } catch (err) {
+    console.error("getHomeworkById error:", err.message);
+
+    if (err.message === "Homework not found") {
+      return res.status(404).json({ success: false, message: err.message });
+    }
+    if (err.message === "Access denied") {
+      return res.status(403).json({ success: false, message: err.message });
+    }
+
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+////////////////////////////Co-scholastic api with marksheet generation api//////////////////////////////////////
+
+export async function createCoScholasticGrade(req, res) {
+  try {
+    const { school_id, user_id } = req.user;
+
+    const data = await schoolAdminService.createCoScholasticGradeService({
+      school_id,
+      ...req.body,
+    });
+
+    res.status(201).json({
+      success: true,
+      message: "Co-scholastic grade added successfully",
+      data,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+export async function getCoScholasticGrades(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { student_id, academic_year, term, subject_id } = req.query;
+
+    const data = await schoolAdminService.getCoScholasticGradesService({
+      school_id,
+      student_id,
+      academic_year,
+      term,
+      subject_id,
+    });
+
+    res.json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+export async function updateCoScholasticGrade(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { grade_id } = req.params;
+
+    const data = await schoolAdminService.updateCoScholasticGradeService({
+      school_id,
+      grade_id,
+      ...req.body,
+    });
+
+    res.json({
+      success: true,
+      message: "Co-scholastic grade updated successfully",
+      data,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+export async function deleteCoScholasticGrade(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { grade_id } = req.params;
+
+    await schoolAdminService.deleteCoScholasticGradeService({
+      school_id,
+      grade_id,
+    });
+
+    res.json({
+      success: true,
+      message: "Co-scholastic grade deleted successfully",
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+export async function generateMarksheet(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { student_id, academic_year } = req.query;
+
+    if (!student_id || !academic_year) {
+      return res.status(400).json({
+        success: false,
+        message: "student_id and academic_year are required",
+      });
+    }
+
+    const data = await schoolAdminService.generateMarksheetService({
+      school_id,
+      student_id,
+      academic_year,
+    });
+
+    res.json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+//////////////////////admit card////////////////////////////////
+
+export async function generateAdmitCard(req, res) {
+  try {
+    const { school_id } = req.user;
+    const { exam_id, class_id, section_id, student_id } = req.query;
+
+    // Validations
+    if (!exam_id || !class_id || !section_id) {
+      return res.status(400).json({
+        success: false,
+        message: "exam_id, class_id, and section_id are required",
+      });
+    }
+
+    const data = await schoolAdminService.generateAdmitCardService({
+      school_id,
+      exam_id,
+      class_id,
+      section_id,
+      student_id, // Optional - for single student
+    });
+
+    res.json({
+      success: true,
+      data,
+    });
+  } catch (error) {
+    res.status(400).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+//////////////////////////////////////Transport fee/////////////////////////////////////
+
+// ============================================================
+// ROUTE CONTROLLERS
+// ============================================================
+
+export async function createRoute(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.createRouteService(school_id, req.body);
+    return res.status(201).json({ success: true, message: "Route created successfully", data: result });
+  } catch (error) {
+    console.error("createRoute Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function updateRoute(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.updateRouteService(school_id, req.body);
+    return res.status(200).json({ success: true, message: "Route updated successfully", data: result });
+  } catch (error) {
+    console.error("updateRoute Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function deleteRoute(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.deleteRouteService(school_id, req.body);
+    return res.status(200).json({ success: true, message: "Route deleted successfully", data: result });
+  } catch (error) {
+    console.error("deleteRoute Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function getRoutes(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.getRoutesService(school_id);
+    return res.status(200).json({ success: true, message: "Routes fetched successfully", data: result });
+  } catch (error) {
+    console.error("getRoutes Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+// ============================================================
+// STOP CONTROLLERS
+// ============================================================
+
+export async function createStop(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.createStopService(school_id, req.body);
+    return res.status(201).json({ success: true, message: "Stop created successfully", data: result });
+  } catch (error) {
+    console.error("createStop Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function updateStop(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.updateStopService(school_id, req.body);
+    return res.status(200).json({ success: true, message: "Stop updated successfully", data: result });
+  } catch (error) {
+    console.error("updateStop Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function deleteStop(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.deleteStopService(school_id, req.body);
+    return res.status(200).json({ success: true, message: "Stop deleted successfully", data: result });
+  } catch (error) {
+    console.error("deleteStop Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function getStops(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.getStopsService(school_id, req.query);
+    return res.status(200).json({ success: true, message: "Stops fetched successfully", data: result });
+  } catch (error) {
+    console.error("getStops Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+// ============================================================
+// STUDENT TRANSPORT CONTROLLERS
+// ============================================================
+
+export async function assignStudentTransport(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.assignStudentTransportService(school_id, req.body);
+    return res.status(201).json({ success: true, message: "Transport assigned successfully", data: result });
+  } catch (error) {
+    console.error("assignStudentTransport Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function discontinueStudentTransport(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.discontinueStudentTransportService(school_id, req.body);
+    return res.status(200).json({ success: true, message: "Transport discontinued successfully", data: result });
+  } catch (error) {
+    console.error("discontinueStudentTransport Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function getStudentTransport(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.getStudentTransportService(school_id, req.query);
+    return res.status(200).json({ success: true, message: "Student transport fetched successfully", data: result });
+  } catch (error) {
+    console.error("getStudentTransport Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function getRouteStudents(req, res) {
+  try {
+    const school_id = req.user.school_id;
+    const result = await schoolAdminService.getRouteStudentsService(school_id, req.query);
+    return res.status(200).json({ success: true, message: "Route students fetched successfully", data: result });
+  } catch (error) {
+    console.error("getRouteStudents Error:", error.message);
+    return res.status(400).json({ success: false, message: error.message });
+  }
+}
+
+export async function getDashboardStats(req, res) {
+  try {
+    const { school_id } = req.user;
+ 
+    const stats = await schoolAdminService.getDashboardStatsService(school_id);
+ 
+    return res.status(200).json({
+      success: true,
+      message: "Dashboard stats fetched successfully",
+      data: stats
+    });
+ 
+  } catch (error) {
+    console.error("Dashboard Stats Error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error. Please try again later."
     });
   }
 }

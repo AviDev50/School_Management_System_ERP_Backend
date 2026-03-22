@@ -2,31 +2,47 @@
 import multer from "multer";
 import path from "path";
 
-const storage = multer.diskStorage({
+// 🔹 Teacher/Admin — uploads/teacherHomework/
+const teacherStorage = multer.diskStorage({
   destination: (req, file, cb) => {
     cb(null, "uploads/teacherHomework/");
   },
   filename: (req, file, cb) => {
     const ext = path.extname(file.originalname);
     cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
-  }
+  },
 });
 
-const fileFilter = (req, file, cb) => {
-  const allowed = [
-    "application/pdf",
-    "image/jpeg",
-    "image/png"
-  ];
+// 🔹 Student — uploads/studentHomework/
+const studentStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, "uploads/studentHomework/");
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    cb(null, `${Date.now()}-${Math.round(Math.random() * 1e9)}${ext}`);
+  },
+});
 
-  if (!allowed.includes(file.mimetype)) {
-    return cb(new Error("Only PDF or image files allowed"), false);
+// 🔹 Sirf PDF allowed — dono ke liye same filter
+const pdfOnlyFilter = (req, file, cb) => {
+  if (file.mimetype === "application/pdf") {
+    cb(null, true);
+  } else {
+    cb(new Error("Only PDF files are allowed"), false);
   }
-  cb(null, true);
 };
 
-export const homeworkUpload = multer({
-  storage,
-  fileFilter,
-  limits: { fileSize: 5 * 1024 * 1024 } // 5MB 
+// 🔹 Teacher/Admin upload — single PDF, optional
+export const teacherHomeworkUpload = multer({
+  storage: teacherStorage,
+  fileFilter: pdfOnlyFilter,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+});
+
+// 🔹 Student upload — single PDF, optional
+export const studentHomeworkUpload = multer({
+  storage: studentStorage,
+  fileFilter: pdfOnlyFilter,
+  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
 });

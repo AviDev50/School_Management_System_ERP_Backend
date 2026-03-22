@@ -1,14 +1,16 @@
 import db from "../config/db.js";
 
 const permissionCache = new Map();
-//it is js in memory key value data structure
-//new Map() = fast temporary memory store (cache)
 
 export const checkPermission = (permissionKey) => {
   return async (req, res, next) => {
     try {
       const userRole = req.user.role;
-      const cacheKey = `${userRole}:${permissionKey}`;
+      const userId = req.user.user_id;
+      const schoolId = req.user.school_id;
+      
+      // Cache key mein user_id bhi add kiya
+      const cacheKey = `${userId}:${schoolId}:${permissionKey}`;
       
       // Check cache
       if (permissionCache.has(cacheKey)) {
@@ -22,16 +24,39 @@ export const checkPermission = (permissionKey) => {
         return next();
       }
       
-      // Query database
-      const [rows] = await db.query(`
+      // Step 1: Pehle user_permissions check karo
+      const [userPermRows] = await db.query(`
+        SELECT up.is_allowed 
+        FROM user_permissions up
+        JOIN permissions p ON up.permission_id = p.permission_id
+        WHERE up.user_id = ? AND up.school_id = ? AND p.key = ?
+        LIMIT 1
+      `, [userId, schoolId, permissionKey]);
+      
+      // Agar user level pe entry mili
+      if (userPermRows.length > 0) {
+        const hasPermission = userPermRows[0].is_allowed === 1;
+        permissionCache.set(cacheKey, hasPermission);
+        
+        if (!hasPermission) {
+          return res.status(403).json({ 
+            success: false,
+            error: "You don't have permission to perform this action" 
+          });
+        }
+        return next();
+      }
+      
+      // Step 2: User level pe kuch nahi mila, role_permissions check karo
+      const [rolePermRows] = await db.query(`
         SELECT 1 
         FROM role_permissions rp
         JOIN permissions p ON rp.permission_id = p.permission_id
-        WHERE rp.role = ? AND p.key = ?
+        WHERE rp.role = ? AND rp.school_id = ? AND p.key = ?
         LIMIT 1
-      `, [userRole, permissionKey]);
+      `, [userRole, schoolId, permissionKey]);
       
-      const hasPermission = rows.length > 0;
+      const hasPermission = rolePermRows.length > 0;
       permissionCache.set(cacheKey, hasPermission);
       
       if (!hasPermission) {

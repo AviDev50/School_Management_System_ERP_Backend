@@ -13,7 +13,7 @@ export async function getStudentFeeId(student_id, fee_id, academic_year,connecti
   }
 }
 
-export async function getFeeByClassAndFeeHead(school_id, class_id, fee_head_id, academic_year) {
+export async function getFeeByClassAndFeeHead(school_id, class_id, fee_head_id, academic_year,connection) {
   const query = `
     SELECT 
       f.fee_id,
@@ -42,7 +42,7 @@ export async function getFeeByClassAndFeeHead(school_id, class_id, fee_head_id, 
   `;
 
   try {
-    const [rows] = await db.query(query, [school_id, class_id, fee_head_id, academic_year]);
+    const [rows] = await connection.query(query, [school_id, class_id, fee_head_id, academic_year]);
     return rows.length > 0 ? rows[0] : null;
   } catch (error) {
     console.error('Error in getFeeByClassAndFeeHead:', error);
@@ -50,11 +50,82 @@ export async function getFeeByClassAndFeeHead(school_id, class_id, fee_head_id, 
   }
 }
 
+//old without school_id
+// export async function assignFeeToSingleStudent(
+//   student_id, 
+//   fee_id, 
+//   academic_year, 
+//   class_id, 
+//   school_id,
+//   assigned_amount, 
+//   connection,
+//   assigned_on = null
+// ) {
+//   const query = `
+//     INSERT INTO student_fees (
+//       student_id,
+//       fee_id,
+//       academic_year,
+//       class_id,
+//       school_id,
+//       assigned_amount,
+//       paid_amount,
+//       status,
+//       assigned_on
+//     ) VALUES (?, ?, ?, ?, ?, 0.00, 'pending', ?)
+//     ON DUPLICATE KEY UPDATE
+//       assigned_amount = VALUES(assigned_amount),
+//       assigned_on = VALUES(assigned_on),
+//       updated_at = CURRENT_TIMESTAMP
+//   `;
+
+//   //here we Convert date to proper string format
+//   let assignmentDate;
+//   if (assigned_on) {
+//     // If assigned_on is a Date object, convert to YYYY-MM-DD
+//     if (assigned_on instanceof Date) {
+//       assignmentDate = assigned_on.toISOString().split('T')[0];
+//     } else {
+//       // If it's already a string, use it as is
+//       assignmentDate = assigned_on;
+//     }
+//   } else {
+//     //here we use Default to current date
+//     assignmentDate = new Date().toISOString().split('T')[0];
+//   }
+
+//   try {
+//     const [result] = await connection.query(query, [
+//       student_id,
+//       fee_id,
+//       academic_year,
+//       class_id,
+//       parseFloat(assigned_amount), // Ensure it's a number
+//       assignmentDate
+//     ]);
+
+//     //here we Get the inserted/updated record
+//     const student_fee_id = result.insertId || await getStudentFeeId(student_id, fee_id, academic_year,connection);
+    
+//     const [studentFee] = await connection.query(
+//       'SELECT * FROM student_fees WHERE id = ?',
+//       [student_fee_id]
+//     );
+
+//     return studentFee[0];
+//   } catch (error) {
+//     console.error('Error in assignFeeToSingleStudent:', error);
+//     throw error;
+//   }
+// }
+
+//new with school -id
 export async function assignFeeToSingleStudent(
   student_id, 
   fee_id, 
   academic_year, 
-  class_id, 
+  class_id,
+  school_id,  // ← add karo
   assigned_amount, 
   connection,
   assigned_on = null
@@ -65,29 +136,27 @@ export async function assignFeeToSingleStudent(
       fee_id,
       academic_year,
       class_id,
+      school_id,        
       assigned_amount,
       paid_amount,
       status,
       assigned_on
-    ) VALUES (?, ?, ?, ?, ?, 0.00, 'pending', ?)
+    ) VALUES (?, ?, ?, ?, ?, ?, 0.00, 'pending', ?)
     ON DUPLICATE KEY UPDATE
       assigned_amount = VALUES(assigned_amount),
       assigned_on = VALUES(assigned_on),
       updated_at = CURRENT_TIMESTAMP
   `;
 
-  //here we Convert date to proper string format
+  // date conversion same as before
   let assignmentDate;
   if (assigned_on) {
-    // If assigned_on is a Date object, convert to YYYY-MM-DD
     if (assigned_on instanceof Date) {
       assignmentDate = assigned_on.toISOString().split('T')[0];
     } else {
-      // If it's already a string, use it as is
       assignmentDate = assigned_on;
     }
   } else {
-    //here we use Default to current date
     assignmentDate = new Date().toISOString().split('T')[0];
   }
 
@@ -97,12 +166,12 @@ export async function assignFeeToSingleStudent(
       fee_id,
       academic_year,
       class_id,
-      parseFloat(assigned_amount), // Ensure it's a number
+      school_id,        // ← add karo
+      parseFloat(assigned_amount),
       assignmentDate
     ]);
 
-    //here we Get the inserted/updated record
-    const student_fee_id = result.insertId || await getStudentFeeId(student_id, fee_id, academic_year,connection);
+    const student_fee_id = result.insertId || await getStudentFeeId(student_id, fee_id, academic_year, connection);
     
     const [studentFee] = await connection.query(
       'SELECT * FROM student_fees WHERE id = ?',

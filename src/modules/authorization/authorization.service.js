@@ -176,6 +176,13 @@ export async function loginService(user_email, password, device_token = null, de
     }
   }
 
+      // Permissions fetch karo
+  const permissions = await authModel.getPermissionsForUser(
+    user.user_id, 
+    user.school_id, 
+    user.role
+  );
+
   const token = jwt.sign(
     {
       user_id: user.user_id,
@@ -198,7 +205,8 @@ export async function loginService(user_email, password, device_token = null, de
       user_email: user.user_email,
       role: user.role,
       ...roleSpecificData,
-      device_token
+      device_token,
+      permissions
     }
   };
 }

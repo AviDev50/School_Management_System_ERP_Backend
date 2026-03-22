@@ -1,22 +1,5 @@
 import db from "../../config/db.js";
 
-// export async function findSuperAdminByEmail(email) {
-//   const [rows] = await db.query(
-//     "SELECT * FROM super_admin WHERE email = ?",
-//     [email]
-//   );
-//   return rows[0] || null;
-// }
-
-// export async function createSuperAdmin(data) {
-//   const { name, email, password } = data;
-
-//   const [result] = await db.query(
-//     `INSERT INTO super_admin (name, email, password)
-//      VALUES (?, ?, ?)`,
-//     [name, email, password]
-//   );
-
 export async function createSchool(
   connection,
   school_name,
@@ -34,8 +17,6 @@ export async function createSchool(
 
   return result.insertId;
 }
-//   return result.insertId;
-// }
 
 export async function getUserByEmail(conn, user_email) {
   const [rows] = await conn.query(
@@ -146,4 +127,151 @@ export async function getSchoolAdminProfile(userId, schoolId) {
   );
 
   return rows[0];
+}
+
+// Default role permissions template
+const DEFAULT_ROLE_PERMISSIONS = {
+  school_admin: [
+    'view_students', 'add_student', 'edit_student', 'delete_student',
+    'view_teachers', 'add_teacher', 'edit_teacher', 'delete_teacher',
+    'view_classes', 'manage_classes', 'view_sections', 'manage_sections',
+    'view_subjects', 'view_timetable', 'manage_timetable',
+    'view_fees', 'manage_fees', 'view_payments', 'collect_payment', 'generate_receipt',
+    'view_notices', 'create_notice', 'edit_notice',
+    'manage_school_settings', 'manage_users','manage_transport',
+    'add_accountant', 'view_accountants', 'edit_accountants',
+    'view_hw_from_student', 'teacher_create_homework', 'submit_homework',
+    'view_school_profile', 'notification.send', 'notification.delete',
+    'manage_permissions',
+    'notification.view',
+    'view_school_admin_profile'  ////need to add when new school register
+  ],
+  teacher: [
+    'view_students',
+    'view_timetable',
+    'mark_attendance',
+    'view_notices',
+    'teacher_create_homework',
+    'view_hw_from_student',
+    'notification.view',
+    'view_one_teacher_profile'
+  ],
+  accountant: [
+    'view_students','add_student','edit_student','delete_student',
+    'view_teachers','add_teacher','edit_teacher','delete_teacher',
+    'view_classes','manage_classes','view_sections','manage_sections',
+    'view_subjects','view_timetable','manage_timetable',
+    'view_fees','manage_fees','view_payments','collect_payment','generate_receipt',
+    'view_notices','create_notice','edit_notice',
+    'manage_school_settings','manage_users','manage_transport',
+    'add_accountant','view_accountants','edit_accountants',
+    'view_hw_from_student','teacher_create_homework','submit_homework',
+    'view_school_profile','notification.send','notification.delete',
+    // manage_permissions intentionally removed
+    'notification.view'
+  ],
+  student: [
+    'view_timetable',
+    'view_notices',
+    'submit_homework',
+    'notification.view',
+    'view_one_student_profile',
+    'view_one_student_attendance'
+  ]
+};
+
+export async function seedRolePermissions(connection, schoolId) {
+  // Step 1: Saari permissions fetch karo
+  const [permissions] = await connection.query(
+  `SELECT permission_id, \`key\` FROM permissions`
+  );
+
+  // Step 2: Key se id map banao — easy lookup ke liye
+  const permissionMap = {};
+  permissions.forEach(p => {
+    permissionMap[p.key] = p.permission_id;
+  });
+
+  // Step 3: Har role ke liye insert karo
+  const insertValues = [];
+
+  for (const [role, permKeys] of Object.entries(DEFAULT_ROLE_PERMISSIONS)) {
+    for (const key of permKeys) {
+      const permissionId = permissionMap[key];
+      if (permissionId) {
+        insertValues.push([role, permissionId, schoolId]);
+      }
+    }
+  }
+
+  if (insertValues.length > 0) {
+    await connection.query(
+      `INSERT IGNORE INTO role_permissions (role, permission_id, school_id) VALUES ?`,
+      [insertValues]
+    );
+  }
+}
+
+export async function updateSchool(connection, schoolId, data) {
+
+  const fields = [];
+  const values = [];
+
+  if (data.school_name) {
+    fields.push("school_name = ?");
+    values.push(data.school_name);
+  }
+
+  if (data.email) {
+    fields.push("email = ?");
+    values.push(data.email);
+  }
+
+  if (data.phone) {
+    fields.push("phone = ?");
+    values.push(data.phone);
+  }
+
+  if (data.address) {
+    fields.push("address = ?");
+    values.push(data.address);
+  }
+
+  if (data.school_code) {
+    fields.push("school_code = ?");
+    values.push(data.school_code);
+  }
+
+  if (fields.length === 0) {
+    throw new Error("No fields to update");
+  }
+
+  values.push(schoolId);
+
+  await connection.query(
+    `UPDATE schools SET ${fields.join(", ")} WHERE school_id = ?`,
+    values
+  );
+
+}
+
+export async function getSuperAdminByEmail(email) {
+  const [rows] = await db.query(
+    `SELECT * FROM super_admin WHERE email = ? AND deleted_at IS NULL`,
+    [email]
+  );
+  return rows[0] || null;
+}
+
+export async function createSuperAdmin({ name, email, password }) {
+  const [result] = await db.query(
+    `INSERT INTO super_admin (name, email, password) VALUES (?, ?, ?)`,
+    [name, email, password]
+  );
+
+  return {
+    super_admin_id: result.insertId,
+    name,
+    email
+  };
 }

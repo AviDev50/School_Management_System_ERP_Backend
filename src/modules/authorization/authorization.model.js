@@ -92,6 +92,38 @@ export async function updateLastLogin(userId, connection = null) {
   }
 }
 
+export async function getPermissionsForUser(user_id, school_id, role) {
+  // Step 1: Role level permissions fetch karo
+  const [rolePerms] = await db.query(`
+    SELECT p.key
+    FROM role_permissions rp
+    JOIN permissions p ON rp.permission_id = p.permission_id
+    WHERE rp.role = ? AND rp.school_id = ?
+  `, [role, school_id]);
+
+  // Step 2: User level permissions fetch karo
+  const [userPerms] = await db.query(`
+    SELECT p.key, up.is_allowed
+    FROM user_permissions up
+    JOIN permissions p ON up.permission_id = p.permission_id
+    WHERE up.user_id = ? AND up.school_id = ?
+  `, [user_id, school_id]);
+
+  // Step 3: Role permissions ki keys set banao
+  const rolePermSet = new Set(rolePerms.map(r => r.key));
+
+  // Step 4: User level overrides apply karo
+  userPerms.forEach(up => {
+    if (up.is_allowed === 1) {
+      rolePermSet.add(up.key);      // explicitly allow
+    } else {
+      rolePermSet.delete(up.key);   // explicitly deny
+    }
+  });
+
+  return [...rolePermSet];
+}
+
 // // Update super admin last login
 // export async function updateSuperAdminLastLogin(adminId, connection = null) {
 //   const conn = connection || await db.getConnection();

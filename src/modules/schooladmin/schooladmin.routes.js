@@ -73,12 +73,8 @@ import {
   getAvailableFeesForClass,
   discontinueFee,
   createTeacherHomework,
-  getTeacherHomeworkByTeacherId,
-  updateTeacherHomework,
-  deleteTeacherHomework,
-  submitHomework,
-  getStudentHomeworkSubjectWise,
-  deleteStudentHomeworkPermanently,
+  getHomeworks,
+  getHomeworkById,
   getExamTypes,
   updateExamType,
   createExamType,
@@ -112,6 +108,29 @@ import {
   getRolePermissions,
   assignRolePermissions,
   removeRolePermission,
+  getUsersByRole,
+  getUserPermissions,
+  saveUserPermissions,
+  getStudentDetailsById,
+  createCoScholasticGrade,
+  getCoScholasticGrades,
+  updateCoScholasticGrade,
+  deleteCoScholasticGrade,
+  generateMarksheet,
+  generateAdmitCard,
+  createRoute,
+  updateRoute,
+  deleteRoute,
+  getRoutes,
+  createStop,
+  updateStop,
+  getStops,
+  deleteStop,
+  assignStudentTransport,
+  discontinueStudentTransport,
+  getStudentTransport,
+  getRouteStudents,
+  getDashboardStats
   // createNotificationWithPush
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
@@ -119,7 +138,9 @@ import { studentUpload } from "../../middlewares/student.multer.js";
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
-import { homeworkUpload } from "../../middlewares/homework.multer.js";
+import { 
+  teacherHomeworkUpload, 
+} from "../../middlewares/homework.multer.js";
 
 const router = express.Router();
 // here we add Student with images
@@ -183,6 +204,13 @@ router.get(
   authMiddleware,
   checkPermission("view_students"),
   getStudentById,
+);
+
+router.get(
+  "/getStudentDetailsById",
+  authMiddleware,
+  checkPermission("view_students"),
+  getStudentDetailsById,
 );
 
 router.get(
@@ -646,6 +674,7 @@ router.get(
   getStudentFees,
 );
 
+//receipt generated from here
 router.post(
   "/collectFeePayment",
   authMiddleware,
@@ -667,61 +696,15 @@ router.post(
   discontinueFee,
 );
 
-router.post(
-  "/createTeacherHomework",
-  authMiddleware,
-  checkPermission("teacher_create_homework"),
-  homeworkUpload.array("attachment", 5),
-  createTeacherHomework,
-);
+// // Get payment by ID for receipt generation
+// router.get(
+//   '/:payment_id',
+//   authMiddleware,
+//   checkPermission('view_payments'),
+//   paymentController.getPaymentById
+// );
 
-router.get(
-  "/getTeacherHomeworkByTeacherId",
-  authMiddleware,
-  checkPermission("teacher_create_homework"),
-  getTeacherHomeworkByTeacherId,
-);
-
-//currrently not implementing this because teacher can directly soft delete their homework
-router.put(
-  "/updateHomework",
-  authMiddleware,
-  checkPermission("teacher_create_homework"),
-  homeworkUpload.array("attachment", 5),
-  updateTeacherHomework,
-);
-
-//here we soft delete homework
-router.delete(
-  "/deleteTeacherHomework",
-  authMiddleware,
-  checkPermission("teacher_create_homework"),
-  deleteTeacherHomework,
-);
-
-//for student side only
-router.post(
-  "/submitHomework",
-  authMiddleware,
-  checkPermission("submit_homework"),
-  homeworkUpload.fields([{ name: "attachments", maxCount: 5 }]),
-  submitHomework,
-);
-
-//testing done working well jwt token created from login there we include everything we need
-router.get(
-  "/getStudentHomeworkSubjectWise",
-  authMiddleware,
-  checkPermission("view_hw_from_student"),
-  getStudentHomeworkSubjectWise,
-);
-
-router.delete(
-  "/deleteStudentHomeworkPermanently",
-  authMiddleware,
-  checkPermission("manage_fees"),
-  deleteStudentHomeworkPermanently,
-);
+///////////////////////////homework///////////////////////////////////////
 
 router.get(
   "/getExamTypes",
@@ -975,5 +958,183 @@ router.post(
   checkPermission("manage_permissions"),
   removeRolePermission,
 );
+
+router.get(
+  "/getUsersByRole/:role",
+  authMiddleware,
+  checkPermission("manage_permissions"),
+  getUsersByRole,
+);
+router.get(
+  "/getUserPermissions/:user_id/permissions",
+  authMiddleware,
+  checkPermission("manage_permissions"),
+  getUserPermissions,
+);
+router.post(
+  "/saveUserPermissions",
+  authMiddleware,
+  checkPermission("manage_permissions"),
+  saveUserPermissions,
+);
+
+///////////////////////////homework//////////////////////////////////
+router.post(
+  "/createTeacherHomework",
+  authMiddleware,
+  checkPermission("teacher_create_homework"),
+  teacherHomeworkUpload.single("attachment"), // single PDF, optional
+  createTeacherHomework,
+);
+
+router.get(
+  "/getHomeworks",
+  authMiddleware,
+  checkPermission("teacher_create_homework"),
+  getHomeworks,
+);
+
+router.get(
+  "/getHomeworkById",
+  authMiddleware,
+  checkPermission("teacher_create_homework"),
+  getHomeworkById,
+);
+
+////////////////////////////Co-scholastic api with marksheet generation api//////////////////////////////////////
+router.post(
+  "/createCoScholasticGrade",
+  authMiddleware,
+  checkPermission("teacher_create_homework"),
+  createCoScholasticGrade,
+);
+
+router.get(
+  "/getCoScholasticGrades",
+  authMiddleware,
+  checkPermission("teacher_create_homework"),
+  getCoScholasticGrades,
+);
+
+router.put(
+  "/updateCoScholasticGrade/:grade_id",
+  authMiddleware,
+  checkPermission("teacher_create_homework"),
+  updateCoScholasticGrade,
+);
+
+router.delete(
+  "/deleteCoScholasticGrade/:grade_id",
+  authMiddleware,
+  checkPermission("teacher_create_homework"),
+  deleteCoScholasticGrade,
+);
+
+router.get(
+  "/generateMarksheet",
+  authMiddleware,
+  checkPermission("teacher_create_homework"),
+  generateMarksheet,
+);
+
+router.get(
+  '/generateAdmitCard',
+  authMiddleware,
+  checkPermission('teacher_create_homework'),
+  generateAdmitCard
+);
+
+//////////////////////////////////////Transport fee/////////////////////////////////////
+router.post(
+  '/createRoute',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  createRoute
+);
+
+router.put(
+  '/updateRoute',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  updateRoute
+);
+
+router.delete(
+  '/deleteRoute',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  deleteRoute
+);
+
+router.get(
+  '/getRoutes',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  getRoutes
+);
+
+router.post(
+  '/createStop',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  createStop
+);
+
+router.put(
+  '/updateStop',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  updateStop
+);
+
+router.delete(
+  '/deleteStop',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  deleteStop
+);
+
+router.get(
+  '/getStops',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  getStops
+);
+
+router.post(
+  '/assignStudentTransport',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  assignStudentTransport
+);
+
+router.put(
+  '/discontinueStudentTransport',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  discontinueStudentTransport
+);
+
+router.get(
+  '/getStudentTransport',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  getStudentTransport
+);
+
+router.get(
+  '/getRouteStudents',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  getRouteStudents
+);
+
+router.get(
+  '/getDashboardStats',
+  authMiddleware,
+  checkPermission('manage_school_settings'),
+  getDashboardStats
+);
+
 
 export default router;

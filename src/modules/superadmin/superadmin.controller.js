@@ -1,123 +1,73 @@
-// import * as SuperAdminModel from "./superadmin.model.js";
-// import bcrypt from "bcrypt";
-// import jwt from "jsonwebtoken";
-
-// export async function registerSuperAdmin(req, res) {
-//   try {
-//     const { name, email, password } = req.body;
-
-//     if (!name || !email || !password) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "All fields are required",
-//         data: [],
-//       });
-//     }
-
-//     const existing = await SuperAdminModel.findSuperAdminByEmail(email);
-
-//     if (existing) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Super Admin already exists",
-//         data: [],
-//       });
-//     }
-
-//     const hashedPassword = await bcrypt.hash(password, 10);
-
-//     const superAdminId = await SuperAdminModel.createSuperAdmin({
-//       name,
-//       email,
-//       password: hashedPassword,
-//     });
-
-//     return res.status(201).json({
-//       success: true,
-//       message: "Super Admin registered successfully",
-//       data: { superAdminId },
-//     });
-//   } catch (err) {
-//     console.error(err);
-//     return res.status(500).json({
-//       success: false,
-//       message: "Something went wrong",
-//       data: [],
-//     });
-//   }
-// }
-
-// export async function loginSuperAdmin(req, res) {
-//   try {
-//     const { email, password } = req.body;
-
-//     if (!email || !password) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Email and password required",
-//         token: null,
-//       });
-//     }
-
-//     const admin = await SuperAdminModel.findSuperAdminByEmail(email);
-
-//     if (!admin) {
-//       return res.status(401).json({
-//         success: false,
-//         message: "Invalid credentials",
-//         token: null,
-//       });
-//     }
-
-//     const isMatch = await bcrypt.compare(password, admin.password);
-
-//     if (!isMatch) {
-//       return res.status(401).json({
-//         success: false,
-//         message: "Invalid credentials",
-//         token: null,
-//       });
-//     }
-
-//     const token = jwt.sign(
-//       { superAdminId: admin.id, role: "SUPER_ADMIN" },
-//       process.env.JWT_SECRET,
-//       { expiresIn: "1d" }
-//     );
-
-//     return res.status(200).json({
-//       success: true,
-//       message: "Login successful",
-//       token,
-//     });
-//   } catch (err) {
-//     console.error(err);
-//     return res.status(500).json({
-//       success: false,
-//       message: "Server error",
-//       token: null,
-//     });
-//   }
-// }
-
 import * as superAdminService from "./superadmin.service.js";
 
 export async function createSchoolWithAdmin(req, res) {
   try {
-     console.log(req.body);
-    const result = await superAdminService.createSchoolWithAdminService(req.body);
+
+    const {
+      school_name,
+      email,
+      phone,
+      address,
+      school_code,
+      name,
+      user_email,
+      password,
+      classes
+    } = req.body;
+
+    // Required fields
+    if (
+      !school_name ||
+      !email ||
+      !phone ||
+      !address ||
+      !school_code ||
+      !name ||
+      !user_email ||
+      !password
+    ) {
+      throw new Error("Required fields missing");
+    }
+
+    // Email validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+      throw new Error("Invalid school email");
+    }
+
+    if (!emailRegex.test(user_email)) {
+      throw new Error("Invalid admin email");
+    }
+
+    // Phone validation
+    const phoneRegex = /^[6-9]\d{9}$/;
+
+    if (!phoneRegex.test(phone)) {
+      throw new Error("Invalid phone number");
+    }
+
+    // Classes validation
+    if (!Array.isArray(classes) || classes.length === 0) {
+      throw new Error("At least one class is required");
+    }
+
+    const result =
+      await superAdminService.createSchoolWithAdminService(req.body);
 
     return res.status(201).json({
       success: true,
       message: "School and School Admin and Classes created successfully",
       data: result,
     });
+
   } catch (error) {
-    console.error(error);
+
     return res.status(400).json({
       success: false,
       message: error.message,
     });
+
   }
 }
 
@@ -140,5 +90,116 @@ export async function getSchoolAdminProfile(req, res) {
       success: false,
       message: error.message,
     });
+  }
+}
+
+export async function updateSchoolWithAdmin(req, res) {
+  try {
+
+    const { school_id } = req.body;
+    const data = req.body;
+
+    if (!school_id) {
+      throw new Error("school_id is required");
+    }
+
+    const result = await superAdminService.updateSchoolService(
+      school_id,
+      data
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "School updated successfully",
+      data: result
+    });
+
+  } catch (error) {
+
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+
+  }
+}
+
+// SuperAdmin Login
+export async function superAdminLogin(req, res) {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Email and password are required"
+      });
+    }
+
+    const result = await superAdminService.superAdminLoginService(email, password);
+
+    return res.status(200).json({
+      success: true,
+      message: "Login successful",
+      data: result
+    });
+
+  } catch (error) {
+    console.error("SuperAdmin Login Error:", error.message);
+
+    if (error.message === "Invalid credentials") {
+      return res.status(401).json({ success: false, message: "Invalid email or password" });
+    }
+    if (error.message.includes("inactive")) {
+      return res.status(403).json({ success: false, message: error.message });
+    }
+
+    return res.status(500).json({ success: false, message: "Internal server error" });
+  }
+}
+
+// Register SuperAdmin
+export async function superAdminRegister(req, res) {
+  try {
+    const { name, email, password } = req.body;
+
+    if (!name || !email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: "Name, email and password are required"
+      });
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid email format"
+      });
+    }
+
+    if (password.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: "Password must be at least 8 characters"
+      });
+    }
+
+    const result = await superAdminService.superAdminRegisterService({ name, email, password });
+
+    return res.status(201).json({
+      success: true,
+      message: "Super Admin registered successfully",
+      data: result
+    });
+
+  } catch (error) {
+    console.error("SuperAdmin Register Error:", error.message);
+
+    if (error.message === "Email already exists") {
+      return res.status(409).json({ success: false, message: error.message });
+    }
+
+    return res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
