@@ -1,10 +1,11 @@
-import bcrypt from "bcrypt";
+import jwt from 'jsonwebtoken';
+import bcrypt from 'bcrypt';
 import db from "../../config/db.js";
 import * as superAdminModel from "./superadmin.model.js";
 
 
-
 export async function createSchoolWithAdminService(data) {
+
   const {
     school_name,
     email,
@@ -16,53 +17,32 @@ export async function createSchoolWithAdminService(data) {
     password,
     classes
   } = data;
-  
-  if (
-    !school_name ||
-    !email ||
-    !phone ||
-    !address ||
-    !school_code
-  ) {
-    throw new Error("Required fields missing");
-  }
 
-if (!Array.isArray(classes) || classes.length === 0) {
-  throw new Error("At least one class is required");
-}
-
-for (const cls of classes) {
-  if (typeof cls !== "string") {
-    throw new Error("Each class must be a string");
-  }
-}
   const connection = await db.getConnection();
 
   try {
     await connection.beginTransaction();
 
- const schoolId = await superAdminModel.createSchool(
-  connection,
-  school_name,
-  school_code,
-  email,
-  phone,
-  address
-);
+    const schoolId = await superAdminModel.createSchool(
+      connection,
+      school_name,
+      school_code,
+      email,
+      phone,
+      address
+    );
 
-     // Classes
     await superAdminModel.createClasses(
       connection,
       schoolId,
       classes
     );
-    console.log(classes);
-
 
     const existing = await superAdminModel.getUserByEmail(
       connection,
       user_email
     );
+
     if (existing) {
       throw new Error("Admin email already exists");
     }
@@ -75,8 +55,7 @@ for (const cls of classes) {
       password: hashedPassword,
       role: "school_admin",
       schoolId
-      }
-    );
+    });
 
     await superAdminModel.createSchoolAdmin(
       connection,
@@ -84,17 +63,24 @@ for (const cls of classes) {
       schoolId
     );
 
+    await superAdminModel.seedRolePermissions(connection, schoolId);
+
     await connection.commit();
 
     return {
       school_id: schoolId,
       admin_user_id: userId,
     };
+
   } catch (error) {
+
     await connection.rollback();
     throw error;
+
   } finally {
+
     connection.release();
+
   }
 }
 
@@ -134,4 +120,83 @@ export async function getSchoolAdminProfileService(userId, schoolId) {
   }
 
   return profile;
+}
+
+export async function updateSchoolService(schoolId, data) {
+
+  const connection = await db.getConnection();
+
+  try {
+
+    await connection.beginTransaction();
+
+    await superAdminModel.updateSchool(connection, schoolId, data);
+
+    await connection.commit();
+
+    return { school_id: schoolId };
+
+  } catch (error) {
+
+    await connection.rollback();
+    throw error;
+
+  } finally {
+
+    connection.release();
+
+  }
+
+}
+
+export async function superAdminLoginService(email, password) {
+  console.log("JWT SECRET:", process.env.SUPER_ADMIN_JWT_SECRET);
+  const admin = await superAdminModel.getSuperAdminByEmail(email.toLowerCase());
+
+  if (!admin) throw new Error("Invalid credentials");
+  if (admin.status !== 1) throw new Error("Account is inactive.");
+
+  const isPasswordValid = await bcrypt.compare(password, admin.password);
+  if (!isPasswordValid) throw new Error("Invalid credentials");
+
+  const token = jwt.sign(
+    {
+      super_admin_id: admin.super_admin_id,
+      email: admin.email,
+      name: admin.name,
+      role: 'super_admin'
+    },
+    process.env.SUPER_ADMIN_JWT_SECRET,
+    { expiresIn: '1d' }
+  );
+
+  return {
+    token,
+    admin: {
+      super_admin_id: admin.super_admin_id,
+      name: admin.name,
+      email: admin.email
+    }
+  };
+}
+
+// Register SuperAdmin
+export async function superAdminRegisterService({ name, email, password }) {
+  // Email already exist karti hai?
+  const existing = await superAdminModel.getSuperAdminByEmail(email.toLowerCase());
+  if (existing) throw new Error("Email already exists");
+
+  const hashedPassword = await bcrypt.hash(password, 10);
+
+  const admin = await superAdminModel.createSuperAdmin({
+    name,
+    email: email.toLowerCase(),
+    password: hashedPassword
+  });
+
+  return {
+    super_admin_id: admin.super_admin_id,
+    name: admin.name,
+    email: admin.email
+  };
 }

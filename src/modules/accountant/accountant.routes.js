@@ -9,7 +9,14 @@ import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
 const router = express.Router();
+import { getAllClasses,getMyNotifications } from "../schooladmin/schooladmin.controller.js";
 
+router.get(
+  "/getAllClasses",
+  authMiddleware,
+  checkPermission("manage_classes"),
+  getAllClasses,
+);
 
 router.get(
   "/getAccountantByIdAccountantSide",
@@ -24,5 +31,14 @@ router.get(
  checkPermission("view_accountants"),
   getAccountantAttendanceForAccountantSide
 );
+
+router.get(
+  "/getMyNotifications",
+  authMiddleware,
+  checkPermission("notification.view"),
+  getMyNotifications,
+);
+
+
 
 export default router

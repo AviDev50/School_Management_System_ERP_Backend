@@ -75,7 +75,7 @@ export function authMiddleware(req, res, next) {
     const token = authHeader.split(' ')[1];
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-    // ✅ Simply decoded JWT ko req.user mein daal do
+    //Simply decoded JWT ko req.user mein daal do
     // Jo bhi JWT mein hoga woh automatically aa jayega
     req.user = decoded;
 
