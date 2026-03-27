@@ -200,3 +200,23 @@ export async function superAdminRegisterService({ name, email, password }) {
     email: admin.email
   };
 }
+
+export async function addGradeRules(school_id, rules) {
+  // here we Validate each rule
+  for (const rule of rules) {
+    if (
+      rule.min_percentage === undefined ||
+      rule.max_percentage === undefined ||
+      !rule.grade ||
+      rule.grade_point === undefined
+    ) {
+      throw new Error("Each rule must have min_percentage, max_percentage, grade, grade_point");
+    }
+
+    if (rule.min_percentage >= rule.max_percentage) {
+      throw new Error(`Invalid range: min_percentage must be less than max_percentage`);
+    }
+  }
+
+  await superAdminModel.insertGradeRules(school_id, rules);
+}

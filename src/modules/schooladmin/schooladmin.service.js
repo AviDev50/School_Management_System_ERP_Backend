@@ -2548,23 +2548,45 @@ const transportFeeBreakdown = [];
       previousYearTotalFine += totalFine;
     }
 
-    feeBreakdown.push({
-      student_fee_id: fee.student_fee_id,
-      fee_id: fee.fee_id,
-      fee_head_name: fee.fee_head_name,
-      academic_year: fee.academic_year,
-      class_name: fee.class_name,
-      base_amount: parseFloat(fee.base_amount),
-      fee_frequency: fee.fee_frequency,
-      total_amount: parseFloat(fee.assigned_amount),
-      paid_amount: parseFloat(fee.paid_amount),
-      pending_amount: parseFloat(fee.pending_amount),
-      fine_amount: totalFine,
-      status: fee.status,
-      assigned_on: fee.assigned_on,
-      installments: installmentsWithFine,
-    });
-  }
+     // Calculate actual pending (excludes waived installments)
+  const actualPending = installmentsWithFine
+    .filter(inst => inst.status === 'pending' || inst.calculated_status === 'overdue')
+    .reduce((sum, inst) => sum + parseFloat(inst.amount), 0);
+
+  feeBreakdown.push({
+    student_fee_id: fee.student_fee_id,
+    fee_id: fee.fee_id,
+    fee_head_name: fee.fee_head_name,
+    academic_year: fee.academic_year,
+    class_name: fee.class_name,
+    base_amount: parseFloat(fee.base_amount),
+    fee_frequency: fee.fee_frequency,
+    total_amount: parseFloat(fee.assigned_amount),
+    paid_amount: parseFloat(fee.paid_amount),
+    pending_amount: actualPending,  //  Correct pending
+    fine_amount: totalFine,
+    status: fee.status,
+    assigned_on: fee.assigned_on,
+    installments: installmentsWithFine,
+  });
+}
+  //   feeBreakdown.push({
+  //     student_fee_id: fee.student_fee_id,
+  //     fee_id: fee.fee_id,
+  //     fee_head_name: fee.fee_head_name,
+  //     academic_year: fee.academic_year,
+  //     class_name: fee.class_name,
+  //     base_amount: parseFloat(fee.base_amount),
+  //     fee_frequency: fee.fee_frequency,
+  //     total_amount: parseFloat(fee.assigned_amount),
+  //     paid_amount: parseFloat(fee.paid_amount),
+  //     pending_amount: parseFloat(fee.pending_amount),
+  //     fine_amount: totalFine,
+  //     status: fee.status,
+  //     assigned_on: fee.assigned_on,
+  //     installments: installmentsWithFine,
+  //   });
+  // }
 
   // 6. Transport fees breakdown
 for (const tf of studentTransportFees) {
@@ -3280,7 +3302,7 @@ export async function discontinueFeeService(data) {
     const installmentsToWaive = installments.filter(
       (i) =>
         (i.status === "pending" || i.status === "overdue") &&
-        new Date(i.due_date) >= new Date(discontinued_on),
+        new Date(i.end_due_date) >= new Date(discontinued_on),
     );
 
     if (installmentsToWaive.length > 0) {
@@ -4728,308 +4750,430 @@ export async function deleteCoScholasticGradeService({ school_id, grade_id }) {
 // MARKSHEET GENERATION
 // ===============================================
 
-export async function generateMarksheetService({
-  school_id,
-  student_id,
-  academic_year,
-}) {
-  // Get student info
-  const student = await schoolAdminModel.getStudentInfo(student_id, school_id);
-  if (!student) {
-    throw new Error("Student not found");
-  }
+//old
+// export async function generateMarksheetService({
+//   school_id,
+//   student_id,
+//   academic_year,
+// }) {
+//   // Get student info
+//   const student = await schoolAdminModel.getStudentInfo(student_id, school_id);
+//   if (!student) {
+//     throw new Error("Student not found");
+//   }
 
-  // Get scholastic marks (all subjects, all exams)
-  const scholasticMarks = await schoolAdminModel.getScholasticMarks({
-    school_id,
-    student_id,
-    class_id: student.class_id,
-    section_id: student.section_id,
-    academic_year,
-  });
+//   // Get scholastic marks (all subjects, all exams)
+//   const scholasticMarks = await schoolAdminModel.getScholasticMarks({
+//     school_id,
+//     student_id,
+//     class_id: student.class_id,
+//     section_id: student.section_id,
+//     academic_year,
+//   });
 
-  // Get co-scholastic grades
-  const coScholasticGrades = await schoolAdminModel.getCoScholasticGrades({
-    school_id,
-    student_id,
-    academic_year,
-  });
+//   // Get co-scholastic grades
+//   const coScholasticGrades = await schoolAdminModel.getCoScholasticGrades({
+//     school_id,
+//     student_id,
+//     academic_year,
+//   });
 
-  // Get attendance
-  const attendance = await schoolAdminModel.getStudentAttendance({
-    school_id,
-    student_id,
-    academic_year,
-  });
+//   // Get attendance
+//   const attendance = await schoolAdminModel.getStudentAttendance({
+//     school_id,
+//     student_id,
+//     academic_year,
+//   });
 
-  // Process scholastic data
-  const scholastic = processScholasticData(scholasticMarks);
+//   // Process scholastic data
+//   const scholastic = processScholasticData(scholasticMarks);
 
-  // Process co-scholastic data
-  const coScholastic = processCoScholasticData(coScholasticGrades);
+//   // Process co-scholastic data
+//   const coScholastic = processCoScholasticData(coScholasticGrades);
 
-  // Calculate CGPA
-  const cgpa = calculateCGPA(scholastic.final);
+//   // Calculate CGPA
+//   const cgpa = calculateCGPA(scholastic.final);
 
-  return {
-    student_info: {
-      student_id: student.student_id,
-      name: student.name,
-      admission_no: student.admission_no,
-      roll_no: student.roll_no,
-      class_name: student.class_name,
-      section_name: student.section_name,
-      father_name: student.father_name,
-      mother_name: student.mother_name,
-      dob: student.dob,
-      address: student.address,
-    },
-    attendance: {
-      total_working_days: attendance.total_working_days || 0,
-      total_attendance: attendance.total_attendance || 0,
-    },
-    scholastic,
-    co_scholastic: coScholastic,
-    cgpa: cgpa.grade,
-    overall_percentage: cgpa.percentage,
-  };
-}
+//   return {
+//     student_info: {
+//       student_id: student.student_id,
+//       name: student.name,
+//       admission_no: student.admission_no,
+//       roll_no: student.roll_no,
+//       class_name: student.class_name,
+//       section_name: student.section_name,
+//       father_name: student.father_name,
+//       mother_name: student.mother_name,
+//       dob: student.dob,
+//       address: student.address,
+//     },
+//     attendance: {
+//       total_working_days: attendance.total_working_days || 0,
+//       total_attendance: attendance.total_attendance || 0,
+//     },
+//     scholastic,
+//     co_scholastic: coScholastic,
+//     cgpa: cgpa.grade,
+//     overall_percentage: cgpa.percentage,
+//   };
+// }
 
+//old helpers
 // ===============================================
 // HELPER FUNCTIONS
 // ===============================================
 
-function processScholasticData(marks) {
-  const subjects = {};
+// function processScholasticData(marks) {
+//   const subjects = {};
 
-  // Group by subject
-  marks.forEach((mark) => {
-    if (!subjects[mark.subject_name]) {
-      subjects[mark.subject_name] = {
-        subject_id: mark.subject_id,
-        subject_name: mark.subject_name,
-        term1: { fa1: 0, fa2: 0, sa1: 0, total: 0, max_marks: 0 },
-        term2: { fa3: 0, fa4: 0, sa2: 0, total: 0, max_marks: 0 },
-        final: { marks: 0, max_marks: 0, percentage: 0, grade: '', grade_point: 0 },
-      };
-    }
+//   // Group by subject
+//   marks.forEach((mark) => {
+//     if (!subjects[mark.subject_name]) {
+//       subjects[mark.subject_name] = {
+//         subject_id: mark.subject_id,
+//         subject_name: mark.subject_name,
+//         term1: { fa1: 0, fa2: 0, sa1: 0, total: 0, max_marks: 0 },
+//         term2: { fa3: 0, fa4: 0, sa2: 0, total: 0, max_marks: 0 },
+//         final: { marks: 0, max_marks: 0, percentage: 0, grade: '', grade_point: 0 },
+//       };
+//     }
 
-    const subject = subjects[mark.subject_name];
-    const examName = mark.exam_name.toUpperCase();
-    const term = mark.term;
+//     const subject = subjects[mark.subject_name];
+//     const examName = mark.exam_name.toUpperCase();
+//     const term = mark.term;
 
-    if (term === 'term1') {
-      if (examName.includes('FA-1') || examName.includes('FA1')) {
-        subject.term1.fa1 = mark.marks_obtained || 0;
-      } else if (examName.includes('FA-2') || examName.includes('FA2')) {
-        subject.term1.fa2 = mark.marks_obtained || 0;
-      } else if (examName.includes('SA-1') || examName.includes('SA1')) {
-        subject.term1.sa1 = mark.marks_obtained || 0;
-      }
-      subject.term1.max_marks = 100;
-      subject.term1.total = subject.term1.fa1 + subject.term1.fa2 + subject.term1.sa1;
-    } else if (term === 'term2') {
-      if (examName.includes('FA-3') || examName.includes('FA3')) {
-        subject.term2.fa3 = mark.marks_obtained || 0;
-      } else if (examName.includes('FA-4') || examName.includes('FA4')) {
-        subject.term2.fa4 = mark.marks_obtained || 0;
-      } else if (examName.includes('SA-2') || examName.includes('SA2')) {
-        subject.term2.sa2 = mark.marks_obtained || 0;
-      }
-      subject.term2.max_marks = 100;
-      subject.term2.total = subject.term2.fa3 + subject.term2.fa4 + subject.term2.sa2;
-    }
-  });
+//     if (term === 'term1') {
+//       if (examName.includes('FA-1') || examName.includes('FA1')) {
+//         subject.term1.fa1 = mark.marks_obtained || 0;
+//       } else if (examName.includes('FA-2') || examName.includes('FA2')) {
+//         subject.term1.fa2 = mark.marks_obtained || 0;
+//       } else if (examName.includes('SA-1') || examName.includes('SA1')) {
+//         subject.term1.sa1 = mark.marks_obtained || 0;
+//       }
+//       subject.term1.max_marks = 100;
+//       subject.term1.total = subject.term1.fa1 + subject.term1.fa2 + subject.term1.sa1;
+//     } else if (term === 'term2') {
+//       if (examName.includes('FA-3') || examName.includes('FA3')) {
+//         subject.term2.fa3 = mark.marks_obtained || 0;
+//       } else if (examName.includes('FA-4') || examName.includes('FA4')) {
+//         subject.term2.fa4 = mark.marks_obtained || 0;
+//       } else if (examName.includes('SA-2') || examName.includes('SA2')) {
+//         subject.term2.sa2 = mark.marks_obtained || 0;
+//       }
+//       subject.term2.max_marks = 100;
+//       subject.term2.total = subject.term2.fa3 + subject.term2.fa4 + subject.term2.sa2;
+//     }
+//   });
 
-  // Calculate final marks, percentage, and grade
-  Object.values(subjects).forEach((subject) => {
-    subject.final.marks = subject.term1.total + subject.term2.total;
-    subject.final.max_marks = 200;
-    subject.final.percentage = parseFloat(
-      ((subject.final.marks / subject.final.max_marks) * 100).toFixed(2)
-    );
-    subject.final.grade = getGrade(subject.final.percentage);
-    subject.final.grade_point = getGradePoint(subject.final.grade);
-  });
+//   // Calculate final marks, percentage, and grade
+//   Object.values(subjects).forEach((subject) => {
+//     subject.final.marks = subject.term1.total + subject.term2.total;
+//     subject.final.max_marks = 200;
+//     subject.final.percentage = parseFloat(
+//       ((subject.final.marks / subject.final.max_marks) * 100).toFixed(2)
+//     );
+//     subject.final.grade = getGrade(subject.final.percentage);
+//     subject.final.grade_point = getGradePoint(subject.final.grade);
+//   });
+
+//   return {
+//     term1: Object.fromEntries(
+//       Object.entries(subjects).map(([name, data]) => [name, data.term1])
+//     ),
+//     term2: Object.fromEntries(
+//       Object.entries(subjects).map(([name, data]) => [name, data.term2])
+//     ),
+//     final: Object.fromEntries(
+//       Object.entries(subjects).map(([name, data]) => [name, data.final])
+//     ),
+//   };
+// }
+
+// function processCoScholasticData(grades) {
+//   const result = {
+//     term1: {},
+//     term2: {},
+//   };
+
+//   grades.forEach((grade) => {
+//     if (grade.term === 'term1') {
+//       result.term1[grade.subject_name] = grade.grade;
+//     } else if (grade.term === 'term2') {
+//       result.term2[grade.subject_name] = grade.grade;
+//     }
+//   });
+
+//   return result;
+// }
+
+// function getGrade(percentage) {
+//   if (percentage >= 91) return 'A1';
+//   if (percentage >= 81) return 'A2';
+//   if (percentage >= 71) return 'B1';
+//   if (percentage >= 61) return 'B2';
+//   if (percentage >= 51) return 'C1';
+//   if (percentage >= 41) return 'C2';
+//   if (percentage >= 33) return 'D';
+//   return 'E';
+// }
+
+// function getGradePoint(grade) {
+//   const gradePoints = {
+//     A1: 10.0,
+//     A2: 9.0,
+//     B1: 8.0,
+//     B2: 7.0,
+//     C1: 6.0,
+//     C2: 5.0,
+//     D: 4.0,
+//     E: 0.0,
+//   };
+//   return gradePoints[grade] || 0;
+// }
+
+// function calculateCGPA(finalSubjects) {
+//   const subjects = Object.values(finalSubjects);
+//   if (subjects.length === 0) {
+//     return { grade: 'E', percentage: 0, cgpa: 0 };
+//   }
+
+//   const totalGradePoints = subjects.reduce((sum, sub) => sum + sub.grade_point, 0);
+//   const totalMarks = subjects.reduce((sum, sub) => sum + sub.marks, 0);
+//   const totalMaxMarks = subjects.reduce((sum, sub) => sum + sub.max_marks, 0);
+
+//   const cgpa = parseFloat((totalGradePoints / subjects.length).toFixed(2));
+//   const percentage = parseFloat(((totalMarks / totalMaxMarks) * 100).toFixed(2));
+//   const grade = getGrade(percentage);
+
+//   return { grade, percentage, cgpa };
+// }
+
+//new from here 
+export async function generateMarksheet(student_id, school_id, academic_year) {
+
+  // Step 1 — pehle student info lo, class_id aur section_id chahiye
+  const studentInfo = await schoolAdminModel.getStudentInfo(student_id, school_id);
+  if (!studentInfo) throw new Error('Student not found');
+
+  const { class_id, section_id } = studentInfo;
+
+  // Step 2 — baaki sab parallel
+  const [scholasticRows, coScholasticRows, attendance, gradeRules] = await Promise.all([
+    schoolAdminModel.getScholasticMarks({ school_id, student_id, class_id, section_id, academic_year }),
+    schoolAdminModel.getCoScholasticGrades({ school_id, student_id, academic_year }),
+    schoolAdminModel.getStudentAttendance({ school_id, student_id, academic_year }),
+    schoolAdminModel.getGradeRules(school_id),
+  ]);
+
+  const scholasticByTerm = buildScholasticStructure(scholasticRows, gradeRules);
+  const scholasticResult = calculateWeightedMarks(scholasticByTerm);
+  const coScholastic = buildCoScholasticStructure(coScholasticRows);
+  const { cgpa, overall_percentage } = calculateOverall(scholasticResult, gradeRules);
 
   return {
-    term1: Object.fromEntries(
-      Object.entries(subjects).map(([name, data]) => [name, data.term1])
-    ),
-    term2: Object.fromEntries(
-      Object.entries(subjects).map(([name, data]) => [name, data.term2])
-    ),
-    final: Object.fromEntries(
-      Object.entries(subjects).map(([name, data]) => [name, data.final])
-    ),
+    student_info: studentInfo,
+    academic_year,
+    attendance: {
+      total_working_days: attendance.total_working_days || 0,
+      present_days: attendance.total_attendance || 0,
+    },
+    scholastic: scholasticResult,
+    co_scholastic: coScholastic,
+    cgpa,
+    overall_percentage,
   };
 }
 
-function processCoScholasticData(grades) {
-  const result = {
-    term1: {},
-    term2: {},
-  };
+// ------------------------------------------------------------------
+// Build: { term1: { [exam_id]: { exam_name, weightage, subjects:{} } } }
+// ------------------------------------------------------------------
+function buildScholasticStructure(rows, gradeRules) {
+  const structure = {};
 
-  grades.forEach((grade) => {
-    if (grade.term === 'term1') {
-      result.term1[grade.subject_name] = grade.grade;
-    } else if (grade.term === 'term2') {
-      result.term2[grade.subject_name] = grade.grade;
+  for (const row of rows) {
+    const term = row.term;
+    const examId = row.exam_id;
+
+    if (!structure[term]) structure[term] = {};
+
+    if (!structure[term][examId]) {
+      structure[term][examId] = {
+        exam_id: examId,
+        exam_name: row.exam_name,
+       weightage_percentage: parseFloat(row.weightage_percentage) || 0,
+        subjects: {},
+      };
     }
-  });
+
+    const subjectId = row.subject_id;
+    const percentage = (!row.is_absent && row.marks_obtained !== null)
+      ? parseFloat(((row.marks_obtained / row.max_marks) * 100).toFixed(2))
+      : null;
+
+    structure[term][examId].subjects[subjectId] = {
+      subject_id: row.subject_id,
+      subject_name: row.subject_name,
+      max_marks: parseFloat(row.max_marks),
+      min_passing_marks: parseFloat(row.min_passing_marks),
+      marks_obtained: row.is_absent ? null : (row.marks_obtained !== null ? parseFloat(row.marks_obtained) : null),
+      is_absent: !!row.is_absent,
+      percentage,
+      grade: (!row.is_absent && percentage !== null)
+        ? getGrade(percentage, gradeRules)   // ← table se
+        : (row.is_absent ? 'AB' : '--'),
+    };
+  }
+
+  return structure;
+}
+
+// ------------------------------------------------------------------
+// Calculate weighted total per term + subject-wise aggregated total
+// ------------------------------------------------------------------
+function calculateWeightedMarks(scholasticByTerm) {
+  const result = {};
+
+  for (const [term, exams] of Object.entries(scholasticByTerm)) {
+    result[term] = {
+      exams: {},            // keyed by exam_id, value = exam object with subjects
+      subject_totals: {},   // aggregated across all exams in this term (weighted)
+      term_percentage: 0,
+    };
+
+    let totalWeightage = 0;
+    let weightedPercentageSum = 0;
+
+    for (const [examId, examData] of Object.entries(exams)) {
+      const examObj = {
+        exam_id: examData.exam_id,
+        exam_name: examData.exam_name,
+        weightage_percentage: examData.weightage_percentage,
+        subjects: examData.subjects,
+        exam_total_obtained: 0,
+        exam_total_max: 0,
+        exam_percentage: 0,
+      };
+
+      // Compute exam-level totals
+      for (const sub of Object.values(examData.subjects)) {
+        examObj.exam_total_max += sub.max_marks;
+        if (!sub.is_absent && sub.marks_obtained !== null) {
+          examObj.exam_total_obtained += sub.marks_obtained;
+        }
+      }
+
+      examObj.exam_percentage = examObj.exam_total_max > 0
+        ? parseFloat(((examObj.exam_total_obtained / examObj.exam_total_max) * 100).toFixed(2))
+        : 0;
+
+      // Weighted contribution
+      if (examData.weightage_percentage > 0) {
+        weightedPercentageSum += (examObj.exam_percentage * examData.weightage_percentage) / 100;
+        totalWeightage += examData.weightage_percentage;
+      }
+
+      result[term].exams[examId] = examObj;
+
+      // Aggregate subject-wise across exams (for marksheet row per subject)
+      for (const [subId, sub] of Object.entries(examData.subjects)) {
+        if (!result[term].subject_totals[subId]) {
+          result[term].subject_totals[subId] = {
+            subject_id: sub.subject_id,
+            subject_name: sub.subject_name,
+            per_exam: {},          // exam_name → marks
+            total_obtained: 0,
+            total_max: 0,
+          };
+        }
+
+        result[term].subject_totals[subId].per_exam[examData.exam_name] = {
+          marks_obtained: sub.marks_obtained,
+          max_marks: sub.max_marks,
+          is_absent: sub.is_absent,
+          grade: sub.grade,
+        };
+
+        result[term].subject_totals[subId].total_max += sub.max_marks;
+        if (!sub.is_absent && sub.marks_obtained !== null) {
+          result[term].subject_totals[subId].total_obtained += sub.marks_obtained;
+        }
+      }
+    }
+
+    // Normalize if weightages don't sum to 100
+    result[term].term_percentage = totalWeightage > 0
+      ? parseFloat(((weightedPercentageSum / totalWeightage) * 100).toFixed(2))
+      : 0;
+  }
 
   return result;
 }
 
-function getGrade(percentage) {
-  if (percentage >= 91) return 'A1';
-  if (percentage >= 81) return 'A2';
-  if (percentage >= 71) return 'B1';
-  if (percentage >= 61) return 'B2';
-  if (percentage >= 51) return 'C1';
-  if (percentage >= 41) return 'C2';
-  if (percentage >= 33) return 'D';
-  return 'E';
-}
+// ------------------------------------------------------------------
+// Co-scholastic
+// ------------------------------------------------------------------
+function buildCoScholasticStructure(rows) {
+  const result = { term1: {}, term2: {} };
 
-function getGradePoint(grade) {
-  const gradePoints = {
-    A1: 10.0,
-    A2: 9.0,
-    B1: 8.0,
-    B2: 7.0,
-    C1: 6.0,
-    C2: 5.0,
-    D: 4.0,
-    E: 0.0,
-  };
-  return gradePoints[grade] || 0;
-}
-
-function calculateCGPA(finalSubjects) {
-  const subjects = Object.values(finalSubjects);
-  if (subjects.length === 0) {
-    return { grade: 'E', percentage: 0, cgpa: 0 };
+  for (const row of rows) {
+    result[row.term][row.subject_id] = {
+      subject_id: row.subject_id,
+      subject_name: row.subject_name,
+      grade: row.grade,
+    };
   }
 
-  const totalGradePoints = subjects.reduce((sum, sub) => sum + sub.grade_point, 0);
-  const totalMarks = subjects.reduce((sum, sub) => sum + sub.marks, 0);
-  const totalMaxMarks = subjects.reduce((sum, sub) => sum + sub.max_marks, 0);
-
-  const cgpa = parseFloat((totalGradePoints / subjects.length).toFixed(2));
-  const percentage = parseFloat(((totalMarks / totalMaxMarks) * 100).toFixed(2));
-  const grade = getGrade(percentage);
-
-  return { grade, percentage, cgpa };
+  return result;
 }
 
-////////////////////////admin card and id card from same api///////////////////////////////////////////////
+// ------------------------------------------------------------------
+// Overall CGPA from all terms combined
+// ------------------------------------------------------------------
+function calculateOverall(scholasticResult, gradeRules) {
+  let totalObtained = 0;
+  let totalMax = 0;
 
-// export async function generateAdmitCardService({
-//   school_id,
-//   exam_id,
-//   class_id,
-//   section_id,
-//   student_id,
-// }) {
-//   // Get school info
-//   const school = await schoolAdminModel.getSchoolInfo(school_id);
-//   if (!school) {
-//     throw new Error("School not found");
-//   }
+  for (const term of Object.values(scholasticResult)) {
+    for (const subTotal of Object.values(term.subject_totals)) {
+      totalObtained += subTotal.total_obtained;
+      totalMax += subTotal.total_max;
+    }
+  }
 
-//   // Get exam info
-//   const exam = await schoolAdminModel.getExamById(exam_id);
-//   if (!exam) {
-//     throw new Error("Exam not found");
-//   }
+  const overall_percentage = totalMax > 0
+    ? parseFloat(((totalObtained / totalMax) * 100).toFixed(2))
+    : 0;
 
-//   // Get class and section info
-//   const classInfo = await schoolAdminModel.getClassById(class_id);
-//   const sectionInfo = await schoolAdminModel.getSectionById(section_id);
+  const gradePoint = getGradePoint(overall_percentage, gradeRules);
 
-//   // Get exam timetable (subjects with dates/timings)
-//   const timetable = await schoolAdminModel.getExamTimetableForAdmitCard({
-//     exam_id,
-//     class_id,
-//     section_id,
-//   });
+  return {
+    overall_percentage,
+    cgpa: gradePoint.toFixed(1),
+  };
+}
 
-//   if (!timetable || timetable.length === 0) {
-//     throw new Error("No exam schedule found for this class");
-//   }
+// ------------------------------------------------------------------
+// CBSE grade helpers
+// ------------------------------------------------------------------
+function getGrade(percentage, gradeRules) {
+  if (!gradeRules || gradeRules.length === 0) return '--';
+  
+  const rule = gradeRules.find(r => 
+    percentage >= r.min_percentage && percentage <= r.max_percentage
+  );
 
-//   // Get students
-//   let students;
-//   if (student_id) {
-//     // Single student
-//     students = await schoolAdminModel.getStudentForAdmitCard({
-//       school_id,
-//       class_id,
-//       section_id,
-//       student_id,
-//     });
-//   } else {
-//     // All students of class/section
-//     students = await schoolAdminModel.getStudentsForAdmitCard({
-//       school_id,
-//       class_id,
-//       section_id,
-//     });
-//   }
+  return rule ? rule.grade : '--';
+}
 
-//   if (!students || students.length === 0) {
-//     throw new Error("No students found");
-//   }
+function getGradePoint(percentage, gradeRules) {
+  if (!gradeRules || gradeRules.length === 0) return 0;
 
-//   // Format response
-//   return {
-//     school_info: {
-//       school_name: school.school_name,
-//       address: school.address,
-//       phone: school.phone,
-//       email: school.email,
-//       website: school.website || "",
-//     },
-//     exam_info: {
-//       exam_id: exam.exam_id,
-//       exam_name: exam.exam_name,
-//       academic_year: exam.academic_year,
-//       start_date: exam.start_date,
-//       end_date: exam.end_date,
-//     },
-//     class_info: {
-//       class_name: classInfo.class_name,
-//       section_name: sectionInfo.section_name,
-//     },
-//     students: students.map((student) => ({
-//       student_id: student.student_id,
-//       name: student.name,
-//       roll_no: student.roll_no,
-//       admission_no: student.admission_no,
-//       reg_no: student.admission_no, // Using admission_no as reg_no
-//       dob: student.dob,
-//       father_name: student.father_name,
-//       mother_name: student.mother_name,
-//       address: student.address,
-//       student_photo: student.student_photo,
-//       exam_schedule: timetable.map((schedule) => ({
-//         exam_date: formatDate(schedule.exam_date),
-//         day: getDayName(schedule.exam_date),
-//         shift: schedule.shift || "1st",
-//         start_time: formatTime(schedule.start_time),
-//         end_time: formatTime(schedule.end_time),
-//         subject_name: schedule.subject_name,
-//         room_no: schedule.room_no || "",
-//       })),
-//     })),
-//     instructions: [
-//       "Re-Examination will not be conducted in any circumstances.",
-//       "All the students will report in the school at 07:30 A.M Sharp.",
-//     ],
-//   };
-// }
+  const rule = gradeRules.find(r =>
+    percentage >= r.min_percentage && percentage <= r.max_percentage
+  );
+
+  return rule ? parseFloat(rule.grade_point) : 0;
+}
 
 export async function generateAdmitCardService({
   school_id,

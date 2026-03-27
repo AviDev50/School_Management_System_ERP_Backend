@@ -275,3 +275,19 @@ export async function createSuperAdmin({ name, email, password }) {
     email
   };
 }
+
+export async function insertGradeRules(school_id, rules) {
+  const values = rules.map(rule => [
+    school_id,
+    rule.min_percentage,
+    rule.max_percentage,
+    rule.grade,
+    rule.grade_point
+  ]);
+
+  await db.query(`
+    INSERT INTO school_grade_rules 
+      (school_id, min_percentage, max_percentage, grade, grade_point)
+    VALUES ?
+  `, [values]);
+}

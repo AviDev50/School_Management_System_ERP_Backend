@@ -1,5 +1,5 @@
 import express from "express";
-import {createSchoolWithAdmin,getSchoolAdminProfile,updateSchoolWithAdmin,superAdminRegister,superAdminLogin} from "./superadmin.controller.js";
+import {createSchoolWithAdmin,getSchoolAdminProfile,updateSchoolWithAdmin,superAdminRegister,superAdminLogin,addGradeRules} from "./superadmin.controller.js";
 import { verifyToken} from "../authorization/authorization.controller.js";
 import { superAdminMiddleware , validateSuperAdminSecret } from "../../middlewares/superadmin.middleware.js";
 
@@ -34,5 +34,8 @@ router.post(
   superAdminLogin
 );
 
+router.post('/addGradeRules/:school_id', 
+addGradeRules
+);
 
 export default router;

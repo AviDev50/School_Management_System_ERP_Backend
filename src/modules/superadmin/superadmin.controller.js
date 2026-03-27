@@ -203,3 +203,31 @@ export async function superAdminRegister(req, res) {
     return res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
+
+export async function addGradeRules(req, res) {
+  try {
+    const { school_id } = req.params;
+    const { rules } = req.body;
+
+    if (!rules || !Array.isArray(rules) || rules.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "rules array is required"
+      });
+    }
+
+    await superAdminService.addGradeRules(school_id, rules);
+
+    return res.status(201).json({
+      success: true,
+      message: "Grade rules added successfully"
+    });
+
+  } catch (error) {
+    console.error("Add Grade Rules Error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
+    });
+  }
+}
