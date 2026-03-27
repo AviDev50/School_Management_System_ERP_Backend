@@ -2981,35 +2981,57 @@ export async function getStudentFeeById(
 
 //here we Get all installments of a student fee
 
-export async function getInstallmentsByStudentFeeId(
-  student_fee_id,
-  connection = null,
-) {
-  const conn = connection || (await db.getConnection());
+// export async function getInstallmentsByStudentFeeId(
+//   student_fee_id,
+//   connection = null,
+// ) {
+//   const conn = connection || (await db.getConnection());
 
-  try {
-    const [rows] = await conn.query(
-      `
-            SELECT 
-                id,
-                student_fee_id,
-                installment_no,
-                amount,
-                due_date,
-                status,
-                paid_on
-            FROM student_fee_installments
-            WHERE student_fee_id = ?
-              AND deleted_at IS NULL
-            ORDER BY installment_no ASC
-            `,
-      [student_fee_id],
-    );
+//   try {
+//     const [rows] = await conn.query(
+//       `
+//             SELECT 
+//                 id,
+//                 student_fee_id,
+//                 installment_no,
+//                 amount,
+//                 due_date,
+//                 status,
+//                 paid_on
+//             FROM student_fee_installments
+//             WHERE student_fee_id = ?
+//               AND deleted_at IS NULL
+//             ORDER BY installment_no ASC
+//             `,
+//       [student_fee_id],
+//     );
 
-    return rows;
-  } finally {
-    if (!connection) conn.release();
-  }
+//     return rows;
+//   } finally {
+//     if (!connection) conn.release();
+//   }
+// }
+export async function getInstallmentsByStudentFeeId(student_fee_id) {
+  const query = `
+    SELECT 
+      id,
+      student_fee_id,
+      installment_no,
+      amount,
+      start_due_date, 
+      end_due_date,    
+      status,
+      paid_on,
+      created_at,
+      updated_at
+    FROM student_fee_installments
+    WHERE student_fee_id = ?
+      AND deleted_at IS NULL
+    ORDER BY installment_no ASC
+  `;
+
+  const [rows] = await db.query(query, [student_fee_id]);
+  return rows;
 }
 
 //here we do status waived  pending / overdue installments from discontinue date
@@ -3030,7 +3052,7 @@ export async function waiveInstallments(
                 updated_at = CURRENT_TIMESTAMP
             WHERE student_fee_id = ?
               AND status IN ('pending','overdue')
-              AND due_date >= ?
+              AND end_due_date  >= ?
               AND deleted_at IS NULL
             `,
       [student_fee_id, discontinued_on],
@@ -4882,9 +4904,9 @@ export async function getHomeworks(school_id, role, teacher_id) {
         h.homework_id,
         h.teacher_id,
         h.description,
-        h.due_date,
+        DATE_FORMAT(h.due_date, '%Y-%m-%d') as due_date,
         h.attachment,
-        h.created_at,
+        DATE_FORMAT(h.created_at, '%Y-%m-%d') as created_at,
         h.created_by_role,
         c.class_name,
         s.section_name,
@@ -5186,6 +5208,18 @@ export async function getSubjectById(subject_id) {
 //   );
 //   return rows[0] || null;
 // }
+//new model for new marksheet code
+export async function getGradeRules(school_id) {
+  const [rows] = await db.query(`
+    SELECT min_percentage, max_percentage, grade, grade_point
+    FROM school_grade_rules
+    WHERE school_id = ?
+    AND deleted_at IS NULL
+    ORDER BY min_percentage DESC
+  `, [school_id]);
+
+  return rows;
+}
 
 export async function getScholasticMarks({
   school_id,
@@ -5196,6 +5230,7 @@ export async function getScholasticMarks({
 }) {
   const [rows] = await db.query(
     `SELECT 
+      e.exam_id,  
       em.marks_obtained,
       em.is_absent,
       s.subject_id,
@@ -5203,7 +5238,8 @@ export async function getScholasticMarks({
       e.exam_name,
       e.term,
       e.weightage_percentage,
-      et.max_marks
+      et.max_marks,
+      et.min_passing_marks 
     FROM exam_marks em
     JOIN exam_timetable et ON et.timetable_id = em.timetable_id
     JOIN exams e ON e.exam_id = et.exam_id
@@ -5820,3 +5856,4 @@ export async function getTodayTeacherAttendance(school_id) {
 
   return result;
 }
+

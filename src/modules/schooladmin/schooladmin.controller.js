@@ -1855,7 +1855,7 @@ export async function deleteFee(req, res) {
 
 export async function getStudentFees(req, res) {
   try {
-    const school_id = req.user.school_id; // this we get From JWT
+    const school_id = req.user.school_id; 
     const { academic_year, student_id } = req.query;
     console.log(req.query);
 
@@ -3832,35 +3832,76 @@ export async function deleteCoScholasticGrade(req, res) {
   }
 }
 
+
+//new for cbse only
 export async function generateMarksheet(req, res) {
   try {
     const { school_id } = req.user;
     const { student_id, academic_year } = req.query;
 
-    if (!student_id || !academic_year) {
+    if (!student_id) {
       return res.status(400).json({
         success: false,
-        message: "student_id and academic_year are required",
+        message: 'student_id query param is required',
       });
     }
 
-    const data = await schoolAdminService.generateMarksheetService({
-      school_id,
-      student_id,
-      academic_year,
-    });
+    if (!academic_year) {
+      return res.status(400).json({
+        success: false,
+        message: 'academic_year query param is required (e.g. 2024-25)',
+      });
+    }
 
-    res.json({
-      success: true,
-      data,
-    });
+    const data = await schoolAdminService.generateMarksheet(
+      parseInt(student_id),  // string se number mein convert karo
+      school_id,
+      academic_year
+    );
+
+    return res.status(200).json({ success: true, data });
+
   } catch (error) {
-    res.status(400).json({
-      success: false,
-      message: error.message,
-    });
+    console.error('Marksheet error:', error.message);
+
+    if (error.message === 'Student not found') {
+      return res.status(404).json({ success: false, message: error.message });
+    }
+
+    return res.status(500).json({ success: false, message: 'Internal server error' });
   }
 }
+
+//old 
+// export async function generateMarksheet(req, res) {
+//   try {
+//     const { school_id } = req.user;
+//     const { student_id, academic_year } = req.query;
+
+//     if (!student_id || !academic_year) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "student_id and academic_year are required",
+//       });
+//     }
+
+//     const data = await schoolAdminService.generateMarksheetService({
+//       school_id,
+//       student_id,
+//       academic_year,
+//     });
+
+//     res.json({
+//       success: true,
+//       data,
+//     });
+//   } catch (error) {
+//     res.status(400).json({
+//       success: false,
+//       message: error.message,
+//     });
+//   }
+// }
 
 //////////////////////admit card////////////////////////////////
 
