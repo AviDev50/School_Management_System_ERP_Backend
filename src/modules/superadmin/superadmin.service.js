@@ -1,11 +1,9 @@
-import jwt from 'jsonwebtoken';
-import bcrypt from 'bcrypt';
+import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
 import db from "../../config/db.js";
 import * as superAdminModel from "./superadmin.model.js";
 
-
 export async function createSchoolWithAdminService(data) {
-
   const {
     school_name,
     email,
@@ -15,7 +13,7 @@ export async function createSchoolWithAdminService(data) {
     name,
     user_email,
     password,
-    classes
+    classes,
   } = data;
 
   const connection = await db.getConnection();
@@ -29,18 +27,14 @@ export async function createSchoolWithAdminService(data) {
       school_code,
       email,
       phone,
-      address
+      address,
     );
 
-    await superAdminModel.createClasses(
-      connection,
-      schoolId,
-      classes
-    );
+    await superAdminModel.createClasses(connection, schoolId, classes);
 
     const existing = await superAdminModel.getUserByEmail(
       connection,
-      user_email
+      user_email,
     );
 
     if (existing) {
@@ -49,19 +43,15 @@ export async function createSchoolWithAdminService(data) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const userId = await superAdminModel.createUser(connection,{
+    const userId = await superAdminModel.createUser(connection, {
       name,
       user_email,
       password: hashedPassword,
       role: "school_admin",
-      schoolId
+      schoolId,
     });
 
-    await superAdminModel.createSchoolAdmin(
-      connection,
-      userId,
-      schoolId
-    );
+    await superAdminModel.createSchoolAdmin(connection, userId, schoolId);
 
     await superAdminModel.seedRolePermissions(connection, schoolId);
 
@@ -71,16 +61,11 @@ export async function createSchoolWithAdminService(data) {
       school_id: schoolId,
       admin_user_id: userId,
     };
-
   } catch (error) {
-
     await connection.rollback();
     throw error;
-
   } finally {
-
     connection.release();
-
   }
 }
 
@@ -99,10 +84,13 @@ export async function login(email, password) {
       role: "SUPER_ADMIN",
     },
     process.env.JWT_SECRET,
-    { expiresIn: "1d" }
+    { expiresIn: "1d" },
   );
 
-  return { token, user: { user_id: superAdmin.super_admin_id, role: "SUPER_ADMIN" } };
+  return {
+    token,
+    user: { user_id: superAdmin.super_admin_id, role: "SUPER_ADMIN" },
+  };
 }
 
 export async function getSchoolAdminProfileService(userId, schoolId) {
@@ -110,10 +98,7 @@ export async function getSchoolAdminProfileService(userId, schoolId) {
     throw new Error("Unauthorized access");
   }
 
-  const profile = await superAdminModel.getSchoolAdminProfile(
-    userId,
-    schoolId
-  );
+  const profile = await superAdminModel.getSchoolAdminProfile(userId, schoolId);
 
   if (!profile) {
     throw new Error("School Admin not found");
@@ -123,11 +108,9 @@ export async function getSchoolAdminProfileService(userId, schoolId) {
 }
 
 export async function updateSchoolService(schoolId, data) {
-
   const connection = await db.getConnection();
 
   try {
-
     await connection.beginTransaction();
 
     await superAdminModel.updateSchool(connection, schoolId, data);
@@ -135,18 +118,12 @@ export async function updateSchoolService(schoolId, data) {
     await connection.commit();
 
     return { school_id: schoolId };
-
   } catch (error) {
-
     await connection.rollback();
     throw error;
-
   } finally {
-
     connection.release();
-
   }
-
 }
 
 export async function superAdminLoginService(email, password) {
@@ -164,10 +141,10 @@ export async function superAdminLoginService(email, password) {
       super_admin_id: admin.super_admin_id,
       email: admin.email,
       name: admin.name,
-      role: 'super_admin'
+      role: "super_admin",
     },
     process.env.SUPER_ADMIN_JWT_SECRET,
-    { expiresIn: '1d' }
+    { expiresIn: "1d" },
   );
 
   return {
@@ -175,15 +152,17 @@ export async function superAdminLoginService(email, password) {
     admin: {
       super_admin_id: admin.super_admin_id,
       name: admin.name,
-      email: admin.email
-    }
+      email: admin.email,
+    },
   };
 }
 
 // Register SuperAdmin
 export async function superAdminRegisterService({ name, email, password }) {
   // Email already exist karti hai?
-  const existing = await superAdminModel.getSuperAdminByEmail(email.toLowerCase());
+  const existing = await superAdminModel.getSuperAdminByEmail(
+    email.toLowerCase(),
+  );
   if (existing) throw new Error("Email already exists");
 
   const hashedPassword = await bcrypt.hash(password, 10);
@@ -191,13 +170,13 @@ export async function superAdminRegisterService({ name, email, password }) {
   const admin = await superAdminModel.createSuperAdmin({
     name,
     email: email.toLowerCase(),
-    password: hashedPassword
+    password: hashedPassword,
   });
 
   return {
     super_admin_id: admin.super_admin_id,
     name: admin.name,
-    email: admin.email
+    email: admin.email,
   };
 }
 
@@ -210,11 +189,15 @@ export async function addGradeRules(school_id, rules) {
       !rule.grade ||
       rule.grade_point === undefined
     ) {
-      throw new Error("Each rule must have min_percentage, max_percentage, grade, grade_point");
+      throw new Error(
+        "Each rule must have min_percentage, max_percentage, grade, grade_point",
+      );
     }
 
     if (rule.min_percentage >= rule.max_percentage) {
-      throw new Error(`Invalid range: min_percentage must be less than max_percentage`);
+      throw new Error(
+        `Invalid range: min_percentage must be less than max_percentage`,
+      );
     }
   }
 

@@ -5,12 +5,8 @@ export function buildUpdateQuery(data, allowedFields) {
   const values = [];
 
   for (const key of allowedFields) {
-    if (
-      data[key] !== undefined &&
-      data[key] !== null &&
-      data[key] !== ""
-    ) {
-    fields.push(key === "transfer" ? "`transfer` = ?" : `${key} = ?`);
+    if (data[key] !== undefined && data[key] !== null && data[key] !== "") {
+      fields.push(key === "transfer" ? "`transfer` = ?" : `${key} = ?`);
       values.push(data[key]);
     }
   }
@@ -20,8 +16,8 @@ export function buildUpdateQuery(data, allowedFields) {
 
 export function deleteOldFileIfReplaced(newData, oldData, fieldName) {
   if (
-    newData[fieldName] &&              // new file uploaded
-    oldData?.[fieldName] &&            // old file exists
+    newData[fieldName] && // new file uploaded
+    oldData?.[fieldName] && // old file exists
     newData[fieldName] !== oldData[fieldName] // path changed
   ) {
     fs.unlink(oldData[fieldName], (err) => {
@@ -31,4 +27,3 @@ export function deleteOldFileIfReplaced(newData, oldData, fieldName) {
     });
   }
 }
-

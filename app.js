@@ -1,10 +1,9 @@
-import dotenv from "dotenv"
-dotenv.config()
+import dotenv from "dotenv";
+dotenv.config();
 import express from "express";
 import cors from "cors";
 import routes from "./src/routes/index.js";
 import authRoutes from "./src/modules/authorization/authorization.routes.js";
-
 
 const app = express();
 
@@ -14,16 +13,15 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
 // Routes
-app.use("/api/auth", authRoutes);  // Auth routes pehle
-app.use("/api", routes);            // General routes baad mein
-
+app.use("/api/auth", authRoutes); // Auth routes pehle
+app.use("/api", routes); // General routes baad mein
 
 // Global error handler
 app.use((err, req, res, next) => {
   console.error("Global Error:", err.stack);
   res.status(500).json({
     success: false,
-    message: "Something went wrong!"
+    message: "Something went wrong!",
   });
 });
 

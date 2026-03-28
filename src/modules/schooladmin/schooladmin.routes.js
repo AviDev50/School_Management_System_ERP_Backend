@@ -130,7 +130,7 @@ import {
   discontinueStudentTransport,
   getStudentTransport,
   getRouteStudents,
-  getDashboardStats
+  getDashboardStats,
   // createNotificationWithPush
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
@@ -138,9 +138,7 @@ import { studentUpload } from "../../middlewares/student.multer.js";
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
-import { 
-  teacherHomeworkUpload, 
-} from "../../middlewares/homework.multer.js";
+import { teacherHomeworkUpload } from "../../middlewares/homework.multer.js";
 
 const router = express.Router();
 // here we add Student with images
@@ -1038,103 +1036,102 @@ router.get(
 );
 
 router.get(
-  '/generateAdmitCard',
+  "/generateAdmitCard",
   authMiddleware,
-  checkPermission('teacher_create_homework'),
-  generateAdmitCard
+  checkPermission("teacher_create_homework"),
+  generateAdmitCard,
 );
 
 //////////////////////////////////////Transport fee/////////////////////////////////////
 router.post(
-  '/createRoute',
+  "/createRoute",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  createRoute
+  checkPermission("manage_school_settings"),
+  createRoute,
 );
 
 router.put(
-  '/updateRoute',
+  "/updateRoute",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  updateRoute
+  checkPermission("manage_school_settings"),
+  updateRoute,
 );
 
 router.delete(
-  '/deleteRoute',
+  "/deleteRoute",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  deleteRoute
+  checkPermission("manage_school_settings"),
+  deleteRoute,
 );
 
 router.get(
-  '/getRoutes',
+  "/getRoutes",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  getRoutes
+  checkPermission("manage_school_settings"),
+  getRoutes,
 );
 
 router.post(
-  '/createStop',
+  "/createStop",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  createStop
+  checkPermission("manage_school_settings"),
+  createStop,
 );
 
 router.put(
-  '/updateStop',
+  "/updateStop",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  updateStop
+  checkPermission("manage_school_settings"),
+  updateStop,
 );
 
 router.delete(
-  '/deleteStop',
+  "/deleteStop",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  deleteStop
+  checkPermission("manage_school_settings"),
+  deleteStop,
 );
 
 router.get(
-  '/getStops',
+  "/getStops",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  getStops
+  checkPermission("manage_school_settings"),
+  getStops,
 );
 
 router.post(
-  '/assignStudentTransport',
+  "/assignStudentTransport",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  assignStudentTransport
+  checkPermission("manage_school_settings"),
+  assignStudentTransport,
 );
 
 router.put(
-  '/discontinueStudentTransport',
+  "/discontinueStudentTransport",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  discontinueStudentTransport
+  checkPermission("manage_school_settings"),
+  discontinueStudentTransport,
 );
 
 router.get(
-  '/getStudentTransport',
+  "/getStudentTransport",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  getStudentTransport
+  checkPermission("manage_school_settings"),
+  getStudentTransport,
 );
 
 router.get(
-  '/getRouteStudents',
+  "/getRouteStudents",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  getRouteStudents
+  checkPermission("manage_school_settings"),
+  getRouteStudents,
 );
 
 router.get(
-  '/getDashboardStats',
+  "/getDashboardStats",
   authMiddleware,
-  checkPermission('manage_school_settings'),
-  getDashboardStats
+  checkPermission("manage_school_settings"),
+  getDashboardStats,
 );
-
 
 export default router;

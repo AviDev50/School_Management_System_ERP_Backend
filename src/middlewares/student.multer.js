@@ -16,7 +16,7 @@ const storage = multer.diskStorage({
       student_photo: "student_photo",
       aadhar_card: "aadhar_card",
       father_photo: "father_photo",
-      mother_photo: "mother_photo"
+      mother_photo: "mother_photo",
     };
 
     const folder = map[file.fieldname];
@@ -29,12 +29,12 @@ const storage = multer.diskStorage({
   filename: (_req, file, cb) => {
     const ext = path.extname(file.originalname);
     cb(null, `${file.fieldname}-${Date.now()}${ext}`);
-  }
+  },
 });
 
 export const studentUpload = multer({ storage }).fields([
   { name: "student_photo", maxCount: 1 },
   { name: "aadhar_card", maxCount: 1 },
   { name: "father_photo", maxCount: 1 },
-  { name: "mother_photo", maxCount: 1 }
+  { name: "mother_photo", maxCount: 1 },
 ]);

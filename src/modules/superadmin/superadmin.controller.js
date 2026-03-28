@@ -2,7 +2,6 @@ import * as superAdminService from "./superadmin.service.js";
 
 export async function createSchoolWithAdmin(req, res) {
   try {
-
     const {
       school_name,
       email,
@@ -12,7 +11,7 @@ export async function createSchoolWithAdmin(req, res) {
       name,
       user_email,
       password,
-      classes
+      classes,
     } = req.body;
 
     // Required fields
@@ -52,33 +51,31 @@ export async function createSchoolWithAdmin(req, res) {
       throw new Error("At least one class is required");
     }
 
-    const result =
-      await superAdminService.createSchoolWithAdminService(req.body);
+    const result = await superAdminService.createSchoolWithAdminService(
+      req.body,
+    );
 
     return res.status(201).json({
       success: true,
       message: "School and School Admin and Classes created successfully",
       data: result,
     });
-
   } catch (error) {
-
     return res.status(400).json({
       success: false,
       message: error.message,
     });
-
   }
 }
 
 export async function getSchoolAdminProfile(req, res) {
   try {
-    const userId = req.user.user_id;      // from JWT
-    const schoolId = req.user.school_id;  // from JWT
+    const userId = req.user.user_id; // from JWT
+    const schoolId = req.user.school_id; // from JWT
 
     const result = await superAdminService.getSchoolAdminProfileService(
       userId,
-      schoolId
+      schoolId,
     );
 
     return res.status(200).json({
@@ -95,7 +92,6 @@ export async function getSchoolAdminProfile(req, res) {
 
 export async function updateSchoolWithAdmin(req, res) {
   try {
-
     const { school_id } = req.body;
     const data = req.body;
 
@@ -103,24 +99,18 @@ export async function updateSchoolWithAdmin(req, res) {
       throw new Error("school_id is required");
     }
 
-    const result = await superAdminService.updateSchoolService(
-      school_id,
-      data
-    );
+    const result = await superAdminService.updateSchoolService(school_id, data);
 
     return res.status(200).json({
       success: true,
       message: "School updated successfully",
-      data: result
+      data: result,
     });
-
   } catch (error) {
-
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
-
   }
 }
 
@@ -132,29 +122,35 @@ export async function superAdminLogin(req, res) {
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: "Email and password are required"
+        message: "Email and password are required",
       });
     }
 
-    const result = await superAdminService.superAdminLoginService(email, password);
+    const result = await superAdminService.superAdminLoginService(
+      email,
+      password,
+    );
 
     return res.status(200).json({
       success: true,
       message: "Login successful",
-      data: result
+      data: result,
     });
-
   } catch (error) {
     console.error("SuperAdmin Login Error:", error.message);
 
     if (error.message === "Invalid credentials") {
-      return res.status(401).json({ success: false, message: "Invalid email or password" });
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid email or password" });
     }
     if (error.message.includes("inactive")) {
       return res.status(403).json({ success: false, message: error.message });
     }
 
-    return res.status(500).json({ success: false, message: "Internal server error" });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -166,7 +162,7 @@ export async function superAdminRegister(req, res) {
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
-        message: "Name, email and password are required"
+        message: "Name, email and password are required",
       });
     }
 
@@ -174,25 +170,28 @@ export async function superAdminRegister(req, res) {
     if (!emailRegex.test(email)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid email format"
+        message: "Invalid email format",
       });
     }
 
     if (password.length < 8) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 8 characters"
+        message: "Password must be at least 8 characters",
       });
     }
 
-    const result = await superAdminService.superAdminRegisterService({ name, email, password });
+    const result = await superAdminService.superAdminRegisterService({
+      name,
+      email,
+      password,
+    });
 
     return res.status(201).json({
       success: true,
       message: "Super Admin registered successfully",
-      data: result
+      data: result,
     });
-
   } catch (error) {
     console.error("SuperAdmin Register Error:", error.message);
 
@@ -200,7 +199,9 @@ export async function superAdminRegister(req, res) {
       return res.status(409).json({ success: false, message: error.message });
     }
 
-    return res.status(500).json({ success: false, message: "Internal server error" });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -212,7 +213,7 @@ export async function addGradeRules(req, res) {
     if (!rules || !Array.isArray(rules) || rules.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "rules array is required"
+        message: "rules array is required",
       });
     }
 
@@ -220,14 +221,13 @@ export async function addGradeRules(req, res) {
 
     return res.status(201).json({
       success: true,
-      message: "Grade rules added successfully"
+      message: "Grade rules added successfully",
     });
-
   } catch (error) {
     console.error("Add Grade Rules Error:", error.message);
     return res.status(500).json({
       success: false,
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 }
