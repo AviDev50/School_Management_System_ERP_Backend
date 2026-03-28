@@ -1,13 +1,18 @@
 import db from "../../config/db.js";
 
 // Checking here user_email exists excluding user
-export async function checkuser_emailExistsExcludingUser(user_email, schoolId, excludeUserId, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function checkuser_emailExistsExcludingUser(
+  user_email,
+  schoolId,
+  excludeUserId,
+  connection = null,
+) {
+  const conn = connection || (await db.getConnection());
 
   try {
     const [users] = await conn.query(
-      'SELECT user_id FROM users WHERE user_email = ? AND school_id = ? AND user_id != ?',
-      [user_email, schoolId, excludeUserId]
+      "SELECT user_id FROM users WHERE user_email = ? AND school_id = ? AND user_id != ?",
+      [user_email, schoolId, excludeUserId],
     );
     return users.length > 0;
   } finally {
@@ -16,13 +21,18 @@ export async function checkuser_emailExistsExcludingUser(user_email, schoolId, e
 }
 
 // Checking here admission number exists excluding student
-export async function checkAdmissionNoExistsExcludingStudent(admissionNo, schoolId, excludeStudentId, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function checkAdmissionNoExistsExcludingStudent(
+  admissionNo,
+  schoolId,
+  excludeStudentId,
+  connection = null,
+) {
+  const conn = connection || (await db.getConnection());
 
   try {
     const [students] = await conn.query(
-      'SELECT student_id FROM students WHERE admission_no = ? AND school_id = ? AND student_id != ?',
-      [admissionNo, schoolId, excludeStudentId]
+      "SELECT student_id FROM students WHERE admission_no = ? AND school_id = ? AND student_id != ?",
+      [admissionNo, schoolId, excludeStudentId],
     );
     return students.length > 0;
   } finally {
@@ -32,18 +42,15 @@ export async function checkAdmissionNoExistsExcludingStudent(admissionNo, school
 
 export async function getStudentAttendanceForStudentSideService(
   school_id,
-  student_id
+  student_id,
 ) {
   return await studentModel.getStudentAttendanceByStudentId(
     school_id,
-    student_id
+    student_id,
   );
 }
 
-export async function getStudentAttendanceByStudentId(
-  school_id,
-  student_id
-) {
+export async function getStudentAttendanceByStudentId(school_id, student_id) {
   const [rows] = await db.query(
     `
     SELECT 
@@ -61,7 +68,7 @@ export async function getStudentAttendanceByStudentId(
       AND sa.student_id = ?
     ORDER BY sa.attendance_date DESC
     `,
-    [school_id, student_id]
+    [school_id, student_id],
   );
 
   return rows;
@@ -145,7 +152,7 @@ export async function createPendingPayment(connection, data) {
     payment_mode,
     payment_gateway,
     status,
-    razorpay_order_id
+    razorpay_order_id,
   } = data;
 
   const query = `
@@ -174,28 +181,36 @@ export async function createPendingPayment(connection, data) {
     payment_mode,
     payment_gateway,
     status,
-    razorpay_order_id
+    razorpay_order_id,
   ]);
 
   return result.insertId;
 }
 
 // Store mapping of payment to multiple installments (temporary table needed)
-export async function storePaymentInstallments(connection, payment_id, installment_ids) {
+export async function storePaymentInstallments(
+  connection,
+  payment_id,
+  installment_ids,
+) {
   // This is optional - for tracking which installments are part of this payment
   // You can create a junction table: payment_installments
   // For now, we'll skip this or use JSON in remarks field
-  
+
   const remarks = JSON.stringify({ installment_ids });
-  
+
   await connection.query(
     `UPDATE payments SET remarks = ? WHERE payment_id = ?`,
-    [remarks, payment_id]
+    [remarks, payment_id],
   );
 }
 
 // Get payment by Razorpay order ID
-export async function getPaymentByOrderId(connection, razorpay_order_id, school_id) {
+export async function getPaymentByOrderId(
+  connection,
+  razorpay_order_id,
+  school_id,
+) {
   const query = `
     SELECT 
       payment_id,
@@ -226,7 +241,7 @@ export async function updatePaymentSuccess(connection, data) {
     payment_id,
     razorpay_payment_id,
     razorpay_signature,
-    transaction_ref
+    transaction_ref,
   } = data;
 
   const query = `
@@ -245,7 +260,7 @@ export async function updatePaymentSuccess(connection, data) {
     razorpay_payment_id,
     razorpay_signature,
     transaction_ref,
-    payment_id
+    payment_id,
   ]);
 
   return result.affectedRows > 0;
@@ -292,7 +307,7 @@ export async function getPaymentHistory({
   student_id,
   academic_year,
   limit,
-  status
+  status,
 }) {
   let query = `
     SELECT 
@@ -358,9 +373,11 @@ export async function getPaymentHistory({
   return rows;
 }
 
-
 // Get payment by order ID for webhook (no school_id filter)
-export async function getPaymentByOrderIdWebhook(connection, razorpay_order_id) {
+export async function getPaymentByOrderIdWebhook(
+  connection,
+  razorpay_order_id,
+) {
   const query = `
     SELECT 
       payment_id,

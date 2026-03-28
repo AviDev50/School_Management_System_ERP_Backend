@@ -10,14 +10,10 @@ import {
   handleWebhook,
   getStudentFeesStudentSide,
 } from "./student.controller.js";
-import {
-  getMyNotifications
-} from "../schooladmin/schooladmin.controller.js"
-import { 
-  studentHomeworkUpload 
-} from "../../middlewares/homework.multer.js";
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
-import {studentUpload} from "../../middlewares/student.multer.js"
+import { getMyNotifications } from "../schooladmin/schooladmin.controller.js";
+import { studentHomeworkUpload } from "../../middlewares/homework.multer.js";
+import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { studentUpload } from "../../middlewares/student.multer.js";
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
@@ -34,8 +30,8 @@ router.get(
 router.get(
   "/getStudentAttendanceForStudentSide",
   authMiddleware,
-  checkPermission("view_students"), 
-  getStudentAttendanceForStudentSide
+  checkPermission("view_students"),
+  getStudentAttendanceForStudentSide,
 );
 
 ///////////////homework/////////////////////////////////////////////////////////////////
@@ -87,10 +83,7 @@ router.get(
 );
 
 // NO authMiddleware - Razorpay directly calls this , not added in server
-router.post(
-  "/webhook",
-  handleWebhook
-);
+router.post("/webhook", handleWebhook);
 
 ////////////////////////////////////student side api reuse from school admin/////////////////////////////////
 
@@ -100,12 +93,5 @@ router.get(
   checkPermission("notification.view"),
   getMyNotifications,
 );
-
-
-
-
-
-
-
 
 export default router;

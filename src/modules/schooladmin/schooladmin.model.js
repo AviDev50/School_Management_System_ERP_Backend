@@ -112,7 +112,7 @@ export async function createTeacher(data, connection) {
       data.designation,
       data.teacher_photo,
       data.aadhar_card,
-    ]
+    ],
   );
 
   return result.insertId;
@@ -496,7 +496,7 @@ export async function createSingleSection(
   school_id,
   class_id,
   section_name,
-  capacity
+  capacity,
 ) {
   const connection = await db.getConnection();
 
@@ -505,7 +505,7 @@ export async function createSingleSection(
       `INSERT INTO sections 
        (school_id, class_id, section_name, capacity, status)
        VALUES (?, ?, ?, ?, 1)`,
-      [school_id, class_id, section_name, capacity]
+      [school_id, class_id, section_name, capacity],
     );
 
     return {
@@ -519,11 +519,7 @@ export async function createSingleSection(
 }
 
 //write api work in server
-export async function bulkCreateSections(
-  school_id,
-  class_id,
-  sections
-) {
+export async function bulkCreateSections(school_id, class_id, sections) {
   const connection = await db.getConnection();
 
   try {
@@ -532,12 +528,11 @@ export async function bulkCreateSections(
     const insertedSections = [];
 
     for (const sec of sections) {
-
       const [result] = await connection.query(
         `INSERT INTO sections 
          (school_id, class_id, section_name, capacity, status)
          VALUES (?, ?, ?, ?, 1)`,
-        [school_id, class_id, sec.section_name, sec.capacity]
+        [school_id, class_id, sec.section_name, sec.capacity],
       );
 
       insertedSections.push({
@@ -550,7 +545,6 @@ export async function bulkCreateSections(
     await connection.commit();
 
     return insertedSections;
-
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -582,11 +576,13 @@ export async function bulkUpdateSections(school_id, updates) {
         `UPDATE sections 
          SET ${fields.join(", ")} 
          WHERE school_id = ? AND section_id = ?`,
-        values
+        values,
       );
 
       if (result.affectedRows === 0) {
-        throw new Error(`Section ID ${section_id} not found or no changes applied`);
+        throw new Error(
+          `Section ID ${section_id} not found or no changes applied`,
+        );
       }
 
       updatedSections.push({ section_id, ...updateData });
@@ -594,7 +590,6 @@ export async function bulkUpdateSections(school_id, updates) {
 
     await connection.commit();
     return updatedSections;
-
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -622,7 +617,7 @@ export async function updateSection(school_id, section_id, updateData) {
       `UPDATE sections 
        SET ${fields.join(", ")} 
        WHERE school_id = ? AND section_id = ?`,
-      values
+      values,
     );
 
     if (result.affectedRows === 0) {
@@ -709,7 +704,7 @@ export async function deleteSection(section_id, school_id) {
   }
 }
 
-export async function createSubject(school_id, subject_name,assessment_model) {
+export async function createSubject(school_id, subject_name, assessment_model) {
   const connection = await db.getConnection();
   try {
     const [result] = await connection.query(
@@ -743,21 +738,19 @@ export async function updateSubject(
   subject_id,
   subject_name,
   assessment_model,
-  school_id
+  school_id,
 ) {
   const connection = await db.getConnection();
 
   try {
-
     const [result] = await connection.query(
       `UPDATE subjects
        SET subject_name = ?, assessment_model = ?
        WHERE subject_id = ? AND school_id = ?`,
-      [subject_name, assessment_model, subject_id, school_id]
+      [subject_name, assessment_model, subject_id, school_id],
     );
 
     return result.affectedRows;
-
   } finally {
     connection.release();
   }
@@ -926,7 +919,7 @@ export async function getTimetable({ school_id, class_id, section_id }) {
 //   const connection = await db.getConnection();
 
 //   const query = `
-//     SELECT 
+//     SELECT
 //       s.*,
 //       u.name,
 //       u.user_email
@@ -955,7 +948,10 @@ export async function getStudentById(student_id, school_id) {
     WHERE s.student_id = ? AND s.school_id = ?
   `;
 
-  const [student] = await connection.query(studentQuery, [student_id, school_id]);
+  const [student] = await connection.query(studentQuery, [
+    student_id,
+    school_id,
+  ]);
 
   if (student.length === 0) {
     return null;
@@ -975,7 +971,7 @@ export async function getStudentById(student_id, school_id) {
 
   return {
     ...student[0],
-    fee_heads: feeHeads.map(f => f.head_name)
+    fee_heads: feeHeads.map((f) => f.head_name),
   };
 }
 
@@ -1206,7 +1202,6 @@ export async function updateAccountantById(
 
   await connection.query(sql, [...values, accountant_id, school_id]);
 }
-
 
 export async function softDeleteStudent(student_id, school_id, connection) {
   await connection.query(
@@ -2540,7 +2535,7 @@ export async function getStudentPaymentHistory(student_id, limit = 10) {
 //////////////////////////////////new functions for transport fee
 // Get student transport fees
 export async function getStudentTransportFees(student_id, academic_year) {
-    console.log("params:", student_id, academic_year); 
+  console.log("params:", student_id, academic_year);
   let query = `
     SELECT 
       stf.student_transport_fee_id,
@@ -2580,12 +2575,14 @@ export async function getStudentTransportFees(student_id, academic_year) {
   query += ` ORDER BY stf.academic_year DESC`;
 
   const [rows] = await db.query(query, params);
-   console.log("transport fees rows:", rows)
+  console.log("transport fees rows:", rows);
   return rows;
 }
 
 // Get transport installments
-export async function getStudentTransportInstallments(student_transport_fee_id) {
+export async function getStudentTransportInstallments(
+  student_transport_fee_id,
+) {
   const query = `
     SELECT 
       student_transport_installment_id,
@@ -2861,11 +2858,9 @@ export async function getStudentInstallments(student_id, academic_year) {
   return rows;
 }
 
-
-
 // export async function findPaymentWithDetails(payment_id, school_id) {
 //   const query = `
-//     SELECT 
+//     SELECT
 //       p.payment_id,
 //       p.amount,
 //       p.fine_amount,
@@ -2875,22 +2870,22 @@ export async function getStudentInstallments(student_id, academic_year) {
 //       p.paid_on,
 //       p.status,
 //       p.remarks,
-      
+
 //       -- Student details
 //       u.name as student_name,
 //       s.admission_no,
 //       c.class_name,
 //       sec.section_name,
-      
+
 //       -- Fee details
 //       fh.head_name as fee_head_name,
 //       sf.academic_year,
-      
+
 //       -- Installment details (optional)
 //       sfi.installment_no,
 //       sfi.start_due_date,
 //       sfi.end_due_date,
-      
+
 //       -- School details
 //       sch.school_name,
 //       sch.address as school_address,
@@ -2898,32 +2893,32 @@ export async function getStudentInstallments(student_id, academic_year) {
 //       sch.email as school_email
 
 //     FROM payments p
-    
+
 //     -- Join student tables
 //     JOIN students s ON p.student_id = s.student_id
 //     JOIN users u ON s.user_id = u.user_id
 //     JOIN classes c ON s.class_id = c.class_id
 //     JOIN sections sec ON s.section_id = sec.section_id
-    
+
 //     -- Join fee tables
 //     JOIN fees f ON p.fee_id = f.fee_id
 //     JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
-    
+
 //     -- Join student_fees for academic year
-//     JOIN student_fees sf ON sf.fee_id = f.fee_id 
+//     JOIN student_fees sf ON sf.fee_id = f.fee_id
 //       AND sf.student_id = s.student_id
-    
+
 //     -- Join installment (optional)
-//     LEFT JOIN student_fee_installments sfi 
+//     LEFT JOIN student_fee_installments sfi
 //       ON p.student_fee_installment_id = sfi.id
-    
+
 //     -- Join school
 //     JOIN schools sch ON p.school_id = sch.school_id
 
 //     WHERE p.payment_id = ?
 //       AND p.school_id = ?
 //       AND p.deleted_at IS NULL
-    
+
 //     LIMIT 1
 //   `;
 
@@ -2990,7 +2985,7 @@ export async function getStudentFeeById(
 //   try {
 //     const [rows] = await conn.query(
 //       `
-//             SELECT 
+//             SELECT
 //                 id,
 //                 student_fee_id,
 //                 installment_no,
@@ -3342,6 +3337,7 @@ export async function getExamTimetable({
     JOIN subjects s ON s.subject_id = et.subject_id
     JOIN exams e ON e.exam_id = et.exam_id
     WHERE et.school_id = ?
+    AND et.deleted_at IS NULL
   `;
   const params = [school_id];
 
@@ -4388,14 +4384,14 @@ export async function deleteSpecificRolePermissions(
 
 // Insert multiple permissions for a role and school
 export async function insertRolePermissions(role, permissionIds, school_id) {
-    const values = permissionIds.map(id => [school_id, role, id]);
-    const query = `
+  const values = permissionIds.map((id) => [school_id, role, id]);
+  const query = `
         INSERT IGNORE INTO role_permissions (school_id, role, permission_id) 
         VALUES ?
     `;
-    
-    const [result] = await db.query(query, [values]);
-    return result;
+
+  const [result] = await db.query(query, [values]);
+  return result;
 }
 
 // Get users by role
@@ -4433,7 +4429,7 @@ export async function getUsersByRole(role, school_id) {
 export async function getUserById(user_id, school_id) {
   const [rows] = await db.query(
     `SELECT user_id, name, role FROM users WHERE user_id = ? AND school_id = ? AND status = 1`,
-    [user_id, school_id]
+    [user_id, school_id],
   );
   return rows[0] || null;
 }
@@ -4444,7 +4440,7 @@ export async function getUserOverrides(user_id, school_id) {
     `SELECT permission_id, is_allowed 
      FROM user_permissions 
      WHERE user_id = ? AND school_id = ?`,
-    [user_id, school_id]
+    [user_id, school_id],
   );
   return rows;
 }
@@ -4453,7 +4449,7 @@ export async function getUserOverrides(user_id, school_id) {
 export async function deleteUserOverrides(user_id, school_id) {
   const [result] = await db.query(
     `DELETE FROM user_permissions WHERE user_id = ? AND school_id = ?`,
-    [user_id, school_id]
+    [user_id, school_id],
   );
   return result;
 }
@@ -4469,7 +4465,7 @@ export async function insertUserOverrides(user_id, school_id, overrides) {
 
   const [result] = await db.query(
     `INSERT INTO user_permissions (user_id, school_id, permission_id, is_allowed) VALUES ?`,
-    [values]
+    [values],
   );
   return result;
 }
@@ -4729,7 +4725,7 @@ export async function insertPayments(
 //       ]),
 //     ],
 //   );
-  
+
 //   return result;  // ✅ Return result
 // }
 
@@ -4761,7 +4757,10 @@ export async function updateStudentFeeSummary(
 }
 
 //////////////////////new functions in collect fee payment for transport fee///////////
-export async function getPendingTransportInstallments(connection, transport_installment_ids) {
+export async function getPendingTransportInstallments(
+  connection,
+  transport_installment_ids,
+) {
   const [rows] = await connection.query(
     `SELECT *
      FROM student_transport_installments
@@ -4769,12 +4768,16 @@ export async function getPendingTransportInstallments(connection, transport_inst
      AND status = 'pending'
      AND deleted_at IS NULL
      ORDER BY installment_no`,
-    [transport_installment_ids]
+    [transport_installment_ids],
   );
   return rows;
 }
 
-export async function getStudentTransportFeeRecord(connection, student_transport_fee_id, student_id) {
+export async function getStudentTransportFeeRecord(
+  connection,
+  student_transport_fee_id,
+  student_id,
+) {
   const [rows] = await connection.query(
     `SELECT 
       stf.*,
@@ -4792,20 +4795,24 @@ export async function getStudentTransportFeeRecord(connection, student_transport
      WHERE stf.student_transport_fee_id = ?
      AND stf.student_id = ?
      AND stf.deleted_at IS NULL`,
-    [student_transport_fee_id, student_id]
+    [student_transport_fee_id, student_id],
   );
   return rows[0] || null;
 }
 
-export async function insertTransportPayment(connection, transportInstallments, {
-  school_id,
-  student_id,
-  transportFeeRecord,
-  payment_mode,
-  transaction_ref,
-  payment_gateway,
-  remarks
-}) {
+export async function insertTransportPayment(
+  connection,
+  transportInstallments,
+  {
+    school_id,
+    student_id,
+    transportFeeRecord,
+    payment_mode,
+    transaction_ref,
+    payment_gateway,
+    remarks,
+  },
+) {
   const [result] = await connection.query(
     `INSERT INTO payments (
       school_id,
@@ -4824,44 +4831,52 @@ export async function insertTransportPayment(connection, transportInstallments, 
     ) VALUES ?`,
     [
       transportInstallments.map((inst) => [
-  school_id,
-  student_id,
-  null,                                      // ← fee_id NULL
-  transportFeeRecord.transport_fee_id,       // ← transport_fee_id filled
-  inst.student_transport_installment_id,
-  parseFloat(inst.amount),
-  0,
-  payment_mode,
-  'success',
-  transaction_ref || null,
-  payment_gateway || null,
-  remarks || null,
-  new Date()
-])
-    ]
+        school_id,
+        student_id,
+        null, // ← fee_id NULL
+        transportFeeRecord.transport_fee_id, // ← transport_fee_id filled
+        inst.student_transport_installment_id,
+        parseFloat(inst.amount),
+        0,
+        payment_mode,
+        "success",
+        transaction_ref || null,
+        payment_gateway || null,
+        remarks || null,
+        new Date(),
+      ]),
+    ],
   );
   return result;
 }
 
-export async function markTransportInstallmentsPaid(connection, transport_installment_ids) {
+export async function markTransportInstallmentsPaid(
+  connection,
+  transport_installment_ids,
+) {
   await connection.query(
     `UPDATE student_transport_installments
      SET status = 'paid',
          paid_on = NOW(),
          updated_at = NOW()
      WHERE student_transport_installment_id IN (?)`,
-    [transport_installment_ids]
+    [transport_installment_ids],
   );
 }
 
-export async function updateStudentTransportFeeSummary(connection, student_transport_fee_id, newPaidAmount, newStatus) {
+export async function updateStudentTransportFeeSummary(
+  connection,
+  student_transport_fee_id,
+  newPaidAmount,
+  newStatus,
+) {
   await connection.query(
     `UPDATE student_transport_fees
      SET paid_amount = ?,
          status = ?,
          updated_at = NOW()
      WHERE student_transport_fee_id = ?`,
-    [newPaidAmount, newStatus, student_transport_fee_id]
+    [newPaidAmount, newStatus, student_transport_fee_id],
   );
 }
 
@@ -4878,13 +4893,13 @@ export async function insertHomework(data, connection) {
       data.class_id,
       data.section_id,
       data.subject_id,
-      data.title,           // null
+      data.title, // null
       data.description,
       data.due_date,
-      data.attachment,      // single PDF path ya null
+      data.attachment, // single PDF path ya null
       data.created_by,
       data.created_by_role,
-    ]
+    ],
   );
   return result.insertId;
 }
@@ -4930,7 +4945,7 @@ export async function getHomeworks(school_id, role, teacher_id) {
 
      GROUP BY h.homework_id
      ORDER BY h.created_at DESC`,
-    values
+    values,
   );
 
   return rows;
@@ -4959,7 +4974,7 @@ export async function getHomeworkDetail(homework_id, school_id) {
        AND h.school_id   = ?
        AND h.deleted_at  IS NULL
        AND h.status      = 1`,
-    [homework_id, school_id]
+    [homework_id, school_id],
   );
   return rows[0] || null;
 }
@@ -4985,7 +5000,7 @@ export async function getHomeworkStudentSubmissions(homework_id) {
      ORDER BY
         FIELD(hs.status, 'submitted', 'checked', 'late', 'assigned'),
         u.name ASC`,
-    [homework_id]
+    [homework_id],
   );
   return rows;
 }
@@ -5041,7 +5056,7 @@ export async function insertHomeworkStudents(values, connection) {
   if (!values.length) return;
 
   const placeholders = values.map(() => "(?, ?)").join(",");
-  const flatValues   = values.flat();
+  const flatValues = values.flat();
 
   await connection.query(
     `INSERT INTO homework_students (homework_id, student_id)
@@ -5064,7 +5079,7 @@ export async function createCoScholasticGrade(data) {
       data.term,
       data.grade,
       data.academic_year,
-    ]
+    ],
   );
 
   return { co_scholastic_grades_id: result.insertId };
@@ -5116,7 +5131,11 @@ export async function getCoScholasticGrades({
   return (await db.query(sql, params))[0];
 }
 
-export async function updateCoScholasticGrade({ school_id, co_scholastic_grades_id, updateData }) {
+export async function updateCoScholasticGrade({
+  school_id,
+  co_scholastic_grades_id,
+  updateData,
+}) {
   const fields = [];
   const values = [];
 
@@ -5131,7 +5150,7 @@ export async function updateCoScholasticGrade({ school_id, co_scholastic_grades_
     `UPDATE co_scholastic_grades 
      SET ${fields.join(", ")}
      WHERE school_id = ? AND co_scholastic_grades_id = ? AND deleted_at IS NULL`,
-    values
+    values,
   );
 
   if (result.affectedRows === 0) {
@@ -5141,12 +5160,15 @@ export async function updateCoScholasticGrade({ school_id, co_scholastic_grades_
   return true;
 }
 
-export async function deleteCoScholasticGrade({ school_id, co_scholastic_grades_id }) {
+export async function deleteCoScholasticGrade({
+  school_id,
+  co_scholastic_grades_id,
+}) {
   const [result] = await db.query(
     `UPDATE co_scholastic_grades
      SET deleted_at = CURRENT_TIMESTAMP
      WHERE school_id = ? AND co_scholastic_grades_id = ? AND deleted_at IS NULL`,
-    [school_id, co_scholastic_grades_id]
+    [school_id, co_scholastic_grades_id],
   );
 
   if (result.affectedRows === 0) {
@@ -5166,7 +5188,7 @@ export async function checkCoScholasticGradeExists({
     `SELECT 1 FROM co_scholastic_grades
      WHERE student_id = ? AND subject_id = ? AND term = ? AND academic_year = ? AND deleted_at IS NULL
      LIMIT 1`,
-    [student_id, subject_id, term, academic_year]
+    [student_id, subject_id, term, academic_year],
   );
   return rows.length > 0;
 }
@@ -5174,7 +5196,7 @@ export async function checkCoScholasticGradeExists({
 export async function getSubjectById(subject_id) {
   const [rows] = await db.query(
     `SELECT * FROM subjects WHERE subject_id = ? AND status = 1`,
-    [subject_id]
+    [subject_id],
   );
   return rows[0] || null;
 }
@@ -5185,7 +5207,7 @@ export async function getSubjectById(subject_id) {
 
 // export async function getStudentInfo(student_id, school_id) {
 //   const [rows] = await db.query(
-//     `SELECT 
+//     `SELECT
 //       s.student_id,
 //       s.admission_no,
 //       s.roll_no,
@@ -5210,13 +5232,16 @@ export async function getSubjectById(subject_id) {
 // }
 //new model for new marksheet code
 export async function getGradeRules(school_id) {
-  const [rows] = await db.query(`
+  const [rows] = await db.query(
+    `
     SELECT min_percentage, max_percentage, grade, grade_point
     FROM school_grade_rules
     WHERE school_id = ?
     AND deleted_at IS NULL
     ORDER BY min_percentage DESC
-  `, [school_id]);
+  `,
+    [school_id],
+  );
 
   return rows;
 }
@@ -5254,12 +5279,16 @@ export async function getScholasticMarks({
       AND et.deleted_at IS NULL
       AND e.deleted_at IS NULL
     ORDER BY s.subject_name, e.term, e.exam_name`,
-    [school_id, student_id, class_id, section_id, academic_year]
+    [school_id, student_id, class_id, section_id, academic_year],
   );
   return rows;
 }
 
-export async function getStudentAttendance({ school_id, student_id, academic_year }) {
+export async function getStudentAttendance({
+  school_id,
+  student_id,
+  academic_year,
+}) {
   const [rows] = await db.query(
     `SELECT 
       COUNT(*) as total_working_days,
@@ -5268,7 +5297,7 @@ export async function getStudentAttendance({ school_id, student_id, academic_yea
     WHERE school_id = ? 
       AND student_id = ? 
       AND YEAR(attendance_date) = ?`,
-    [school_id, student_id, academic_year.split('-')[0]]
+    [school_id, student_id, academic_year.split("-")[0]],
   );
   return rows[0] || { total_working_days: 0, total_attendance: 0 };
 }
@@ -5276,8 +5305,8 @@ export async function getStudentAttendance({ school_id, student_id, academic_yea
 ///////////////////////////////admin card//////////////////////////////////////////
 // export async function getSchoolInfo(school_id) {
 //   const [rows] = await db.query(
-//     `SELECT school_name, address, phone, email 
-//      FROM schools 
+//     `SELECT school_name, address, phone, email
+//      FROM schools
 //      WHERE school_id = ? AND status = 1`,
 //     [school_id]
 //   );
@@ -5289,7 +5318,7 @@ export async function getExamById(exam_id) {
     `SELECT exam_id, exam_name, academic_year, start_date, end_date
      FROM exams 
      WHERE exam_id = ? AND deleted_at IS NULL`,
-    [exam_id]
+    [exam_id],
   );
   return rows[0] || null;
 }
@@ -5299,7 +5328,7 @@ export async function getClassById(class_id) {
     `SELECT class_id, class_name 
      FROM classes 
      WHERE class_id = ?`,
-    [class_id]
+    [class_id],
   );
   return rows[0] || null;
 }
@@ -5309,7 +5338,7 @@ export async function getSectionById(section_id) {
     `SELECT section_id, section_name 
      FROM sections 
      WHERE section_id = ?`,
-    [section_id]
+    [section_id],
   );
   return rows[0] || null;
 }
@@ -5334,7 +5363,7 @@ export async function getExamTimetableForAdmitCard({
       AND et.section_id = ?
       AND et.deleted_at IS NULL
     ORDER BY et.exam_date ASC, et.start_time ASC`,
-    [exam_id, class_id, section_id]
+    [exam_id, class_id, section_id],
   );
   return rows;
 }
@@ -5364,7 +5393,7 @@ export async function getStudentForAdmitCard({
       AND s.student_id = ?
       AND s.status = 1
       AND s.deleted_at IS NULL`,
-    [school_id, class_id, section_id, student_id]
+    [school_id, class_id, section_id, student_id],
   );
   return rows;
 }
@@ -5393,7 +5422,7 @@ export async function getStudentsForAdmitCard({
       AND s.status = 1
       AND s.deleted_at IS NULL
     ORDER BY s.roll_no ASC`,
-    [school_id, class_id, section_id]
+    [school_id, class_id, section_id],
   );
   return rows;
 }
@@ -5410,18 +5439,39 @@ export async function createRoute(school_id, routeData) {
     `INSERT INTO transport_routes 
       (school_id, route_name, vehicle_no, driver_name, driver_phone) 
      VALUES (?, ?, ?, ?, ?)`,
-    [school_id, route_name, vehicle_no || null, driver_name || null, driver_phone || null]
+    [
+      school_id,
+      route_name,
+      vehicle_no || null,
+      driver_name || null,
+      driver_phone || null,
+    ],
   );
   return result.insertId;
 }
 
 export async function updateRoute(school_id, routeData) {
-  const { transport_route_id, route_name, vehicle_no, driver_name, driver_phone, status } = routeData;
+  const {
+    transport_route_id,
+    route_name,
+    vehicle_no,
+    driver_name,
+    driver_phone,
+    status,
+  } = routeData;
   const [result] = await db.query(
     `UPDATE transport_routes 
      SET route_name = ?, vehicle_no = ?, driver_name = ?, driver_phone = ?, status = ?
      WHERE transport_route_id = ? AND school_id = ? AND deleted_at IS NULL`,
-    [route_name, vehicle_no || null, driver_name || null, driver_phone || null, status, transport_route_id, school_id]
+    [
+      route_name,
+      vehicle_no || null,
+      driver_name || null,
+      driver_phone || null,
+      status,
+      transport_route_id,
+      school_id,
+    ],
   );
   return result.affectedRows;
 }
@@ -5431,7 +5481,7 @@ export async function deleteRoute(school_id, transport_route_id) {
     `UPDATE transport_routes 
      SET deleted_at = CURRENT_TIMESTAMP, status = 0
      WHERE transport_route_id = ? AND school_id = ? AND deleted_at IS NULL`,
-    [transport_route_id, school_id]
+    [transport_route_id, school_id],
   );
   return result.affectedRows;
 }
@@ -5454,7 +5504,7 @@ export async function getRoutes(school_id) {
      WHERE tr.school_id = ? AND tr.deleted_at IS NULL
      GROUP BY tr.transport_route_id
      ORDER BY tr.route_name ASC`,
-    [school_id]
+    [school_id],
   );
   return rows;
 }
@@ -5463,7 +5513,7 @@ export async function getRouteById(school_id, transport_route_id) {
   const [rows] = await db.query(
     `SELECT * FROM transport_routes
      WHERE transport_route_id = ? AND school_id = ? AND deleted_at IS NULL`,
-    [transport_route_id, school_id]
+    [transport_route_id, school_id],
   );
   return rows[0] || null;
 }
@@ -5473,24 +5523,54 @@ export async function getRouteById(school_id, transport_route_id) {
 // ============================================================
 
 export async function createStop(school_id, stopData) {
-  const { transport_route_id, stop_name, distance_km, base_amount, fee_frequency, fee_head_id } = stopData;
+  const {
+    transport_route_id,
+    stop_name,
+    distance_km,
+    base_amount,
+    fee_frequency,
+    fee_head_id,
+  } = stopData;
   const [result] = await db.query(
     `INSERT INTO transport_route_stops 
       (transport_route_id, school_id, stop_name, distance_km, base_amount, fee_frequency, fee_head_id) 
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [transport_route_id, school_id, stop_name, distance_km || null, base_amount, fee_frequency, fee_head_id]
+    [
+      transport_route_id,
+      school_id,
+      stop_name,
+      distance_km || null,
+      base_amount,
+      fee_frequency,
+      fee_head_id,
+    ],
   );
   return result.insertId;
 }
 
 //removed hee_head_id
 export async function updateStop(school_id, stopData) {
-  const { transport_route_stop_id, stop_name, distance_km, base_amount, fee_frequency, status } = stopData;
+  const {
+    transport_route_stop_id,
+    stop_name,
+    distance_km,
+    base_amount,
+    fee_frequency,
+    status,
+  } = stopData;
   const [result] = await db.query(
     `UPDATE transport_route_stops 
      SET stop_name = ?, distance_km = ?, base_amount = ?, fee_frequency = ?, status = ?
      WHERE transport_route_stop_id = ? AND school_id = ? AND deleted_at IS NULL`,
-    [stop_name, distance_km || null, base_amount, fee_frequency, status, transport_route_stop_id, school_id]
+    [
+      stop_name,
+      distance_km || null,
+      base_amount,
+      fee_frequency,
+      status,
+      transport_route_stop_id,
+      school_id,
+    ],
   );
   return result.affectedRows;
 }
@@ -5500,7 +5580,7 @@ export async function deleteStop(school_id, transport_route_stop_id) {
     `UPDATE transport_route_stops 
      SET deleted_at = CURRENT_TIMESTAMP, status = 0
      WHERE transport_route_stop_id = ? AND school_id = ? AND deleted_at IS NULL`,
-    [transport_route_stop_id, school_id]
+    [transport_route_stop_id, school_id],
   );
   return result.affectedRows;
 }
@@ -5525,7 +5605,7 @@ export async function getStops(school_id, transport_route_id) {
      WHERE trs.school_id = ? AND trs.transport_route_id = ? AND trs.deleted_at IS NULL
      GROUP BY trs.transport_route_stop_id
      ORDER BY trs.stop_name ASC`,
-    [school_id, transport_route_id]
+    [school_id, transport_route_id],
   );
   return rows;
 }
@@ -5534,7 +5614,7 @@ export async function getStopById(school_id, transport_route_stop_id) {
   const [rows] = await db.query(
     `SELECT * FROM transport_route_stops
      WHERE transport_route_stop_id = ? AND school_id = ? AND deleted_at IS NULL`,
-    [transport_route_stop_id, school_id]
+    [transport_route_stop_id, school_id],
   );
   return rows[0] || null;
 }
@@ -5543,7 +5623,12 @@ export async function getStopById(school_id, transport_route_stop_id) {
 // TRANSPORT FEE QUERIES
 // ============================================================
 
-export async function getTransportFeeByStop(school_id, transport_route_stop_id, academic_year, connection = null) {
+export async function getTransportFeeByStop(
+  school_id,
+  transport_route_stop_id,
+  academic_year,
+  connection = null,
+) {
   const conn = connection || db;
   const [rows] = await conn.query(
     `SELECT * FROM transport_fees
@@ -5551,21 +5636,38 @@ export async function getTransportFeeByStop(school_id, transport_route_stop_id, 
        AND transport_route_stop_id = ? 
        AND academic_year = ?
        AND deleted_at IS NULL`,
-    [school_id, transport_route_stop_id, academic_year]
+    [school_id, transport_route_stop_id, academic_year],
   );
   return rows[0] || null;
 }
 
-export async function createTransportFee(school_id, feeData, connection = null) {
+export async function createTransportFee(
+  school_id,
+  feeData,
+  connection = null,
+) {
   const conn = connection || db;
-  const { transport_route_stop_id, fee_head_id, academic_year, base_amount, fee_frequency } = feeData;
-  
+  const {
+    transport_route_stop_id,
+    fee_head_id,
+    academic_year,
+    base_amount,
+    fee_frequency,
+  } = feeData;
+
   await conn.query(
     `INSERT INTO transport_fees 
       (school_id, transport_route_stop_id, fee_head_id, academic_year, base_amount, fee_frequency) 
      VALUES (?, ?, ?, ?, ?, ?)
      ON DUPLICATE KEY UPDATE status = status`,
-    [school_id, transport_route_stop_id, fee_head_id, academic_year, base_amount, fee_frequency]
+    [
+      school_id,
+      transport_route_stop_id,
+      fee_head_id,
+      academic_year,
+      base_amount,
+      fee_frequency,
+    ],
   );
 
   // Ab jo bhi row hai — existing ya nai — fetch karo
@@ -5575,17 +5677,21 @@ export async function createTransportFee(school_id, feeData, connection = null) 
        AND transport_route_stop_id = ? 
        AND academic_year = ?
        AND deleted_at IS NULL`,
-    [school_id, transport_route_stop_id, academic_year]
+    [school_id, transport_route_stop_id, academic_year],
   );
   return rows[0];
 }
 
-export async function getTransportFeeById(school_id, transport_fee_id, connection = null) {
+export async function getTransportFeeById(
+  school_id,
+  transport_fee_id,
+  connection = null,
+) {
   const conn = connection || db;
   const [rows] = await conn.query(
     `SELECT * FROM transport_fees
      WHERE transport_fee_id = ? AND school_id = ? AND deleted_at IS NULL`,
-    [transport_fee_id, school_id]
+    [transport_fee_id, school_id],
   );
   return rows[0] || null;
 }
@@ -5598,79 +5704,138 @@ export async function getActiveStudentTransport(student_id, academic_year) {
   const [rows] = await db.query(
     `SELECT * FROM student_transport
      WHERE student_id = ? AND academic_year = ? AND is_active = 1 AND deleted_at IS NULL`,
-    [student_id, academic_year]
+    [student_id, academic_year],
   );
   return rows[0] || null;
 }
 
 export async function createStudentTransport(transportData, connection = null) {
   const conn = connection || db;
-  const { student_id, school_id, transport_route_id, transport_route_stop_id, 
-          academic_year, academic_year_end, assigned_on } = transportData;
+  const {
+    student_id,
+    school_id,
+    transport_route_id,
+    transport_route_stop_id,
+    academic_year,
+    academic_year_end,
+    assigned_on,
+  } = transportData;
   const [result] = await conn.query(
     `INSERT INTO student_transport 
       (student_id, school_id, transport_route_id, transport_route_stop_id, 
        academic_year, academic_year_end, assigned_on) 
      VALUES (?, ?, ?, ?, ?, ?, ?)`,
-    [student_id, school_id, transport_route_id, transport_route_stop_id, 
-     academic_year, academic_year_end, assigned_on]
+    [
+      student_id,
+      school_id,
+      transport_route_id,
+      transport_route_stop_id,
+      academic_year,
+      academic_year_end,
+      assigned_on,
+    ],
   );
   return result.insertId;
 }
 
 export async function createStudentTransportFee(feeData, connection = null) {
   const conn = connection || db;
-  const { student_transport_id, student_id, school_id, transport_fee_id, academic_year, assigned_amount } = feeData;
+  const {
+    student_transport_id,
+    student_id,
+    school_id,
+    transport_fee_id,
+    academic_year,
+    assigned_amount,
+  } = feeData;
   const [result] = await conn.query(
     `INSERT INTO student_transport_fees 
       (student_transport_id, student_id, school_id, transport_fee_id, academic_year, assigned_amount) 
      VALUES (?, ?, ?, ?, ?, ?)`,
-    [student_transport_id, student_id, school_id, transport_fee_id, academic_year, assigned_amount]
+    [
+      student_transport_id,
+      student_id,
+      school_id,
+      transport_fee_id,
+      academic_year,
+      assigned_amount,
+    ],
   );
   return result.insertId;
 }
 
-export async function createTransportInstallments(installments, connection = null) {
+export async function createTransportInstallments(
+  installments,
+  connection = null,
+) {
   const conn = connection || db;
-  const values = installments.map(i => [
+  const values = installments.map((i) => [
     i.student_transport_fee_id,
     i.school_id,
     i.installment_no,
     i.amount,
     i.due_date,
     i.start_due_date,
-    i.end_due_date
+    i.end_due_date,
   ]);
   const [result] = await conn.query(
     `INSERT INTO student_transport_installments 
       (student_transport_fee_id, school_id, installment_no, amount, due_date, start_due_date, end_due_date) 
      VALUES ?`,
-    [values]
+    [values],
   );
   return result.affectedRows;
 }
 
-export async function discontinueStudentTransport(school_id, student_id, academic_year, discontinued_on, discontinue_reason) {
+export async function discontinueStudentTransport(
+  school_id,
+  student_id,
+  academic_year,
+  discontinued_on,
+  discontinue_reason,
+) {
   const [result] = await db.query(
     `UPDATE student_transport 
      SET is_active = 0, discontinued_on = ?, discontinue_reason = ?
      WHERE student_id = ? AND school_id = ? AND academic_year = ? AND is_active = 1 AND deleted_at IS NULL`,
-    [discontinued_on, discontinue_reason || null, student_id, school_id, academic_year]
+    [
+      discontinued_on,
+      discontinue_reason || null,
+      student_id,
+      school_id,
+      academic_year,
+    ],
   );
   return result.affectedRows;
 }
 
-export async function discontinueStudentTransportFee(school_id, student_id, academic_year, discontinued_on, discontinue_reason) {
+export async function discontinueStudentTransportFee(
+  school_id,
+  student_id,
+  academic_year,
+  discontinued_on,
+  discontinue_reason,
+) {
   const [result] = await db.query(
     `UPDATE student_transport_fees 
      SET discontinued_on = ?, discontinue_reason = ?
      WHERE student_id = ? AND school_id = ? AND academic_year = ? AND deleted_at IS NULL`,
-    [discontinued_on, discontinue_reason || null, student_id, school_id, academic_year]
+    [
+      discontinued_on,
+      discontinue_reason || null,
+      student_id,
+      school_id,
+      academic_year,
+    ],
   );
   return result.affectedRows;
 }
 
-export async function getStudentTransportDetails(school_id, student_id, academic_year) {
+export async function getStudentTransportDetails(
+  school_id,
+  student_id,
+  academic_year,
+) {
   const [rows] = await db.query(
     `SELECT 
       st.student_transport_id,
@@ -5702,12 +5867,16 @@ export async function getStudentTransportDetails(school_id, student_id, academic
        ON st.student_transport_id = stf.student_transport_id
        AND stf.deleted_at IS NULL
      WHERE st.school_id = ? AND st.student_id = ? AND st.academic_year = ? AND st.deleted_at IS NULL`,
-    [school_id, student_id, academic_year]
+    [school_id, student_id, academic_year],
   );
   return rows[0] || null;
 }
 
-export async function getRouteStudents(school_id, transport_route_id, academic_year) {
+export async function getRouteStudents(
+  school_id,
+  transport_route_id,
+  academic_year,
+) {
   const [rows] = await db.query(
     `SELECT 
       st.student_transport_id,
@@ -5738,7 +5907,7 @@ export async function getRouteStudents(school_id, transport_route_id, academic_y
        AND stf.deleted_at IS NULL
      WHERE st.school_id = ? AND st.transport_route_id = ? AND st.academic_year = ? AND st.deleted_at IS NULL
      ORDER BY trs.stop_name ASC, u.name ASC`,
-    [school_id, transport_route_id, academic_year]
+    [school_id, transport_route_id, academic_year],
   );
   return rows;
 }
@@ -5748,7 +5917,7 @@ export async function getTransportFeeHeadId(school_id) {
     `SELECT fee_head_id FROM fee_heads
      WHERE school_id = ? AND head_name = 'Transport Fee' AND deleted_at IS NULL
      LIMIT 1`,
-    [school_id]
+    [school_id],
   );
   return rows[0]?.fee_head_id || null;
 }
@@ -5759,7 +5928,7 @@ export async function getTotalStudents(school_id) {
     `SELECT COUNT(*) AS total 
      FROM students 
      WHERE school_id = ? AND status = 1 AND deleted_at IS NULL`,
-    [school_id]
+    [school_id],
   );
   return rows[0].total;
 }
@@ -5770,7 +5939,7 @@ export async function getTotalTeachers(school_id) {
     `SELECT COUNT(*) AS total 
      FROM teachers 
      WHERE school_id = ? AND status = 1`,
-    [school_id]
+    [school_id],
   );
   return rows[0].total;
 }
@@ -5781,7 +5950,7 @@ export async function getTotalAccountants(school_id) {
     `SELECT COUNT(*) AS total 
      FROM accountants 
      WHERE school_id = ? AND status = 1`,
-    [school_id]
+    [school_id],
   );
   return rows[0].total;
 }
@@ -5792,7 +5961,7 @@ export async function getTotalClasses(school_id) {
     `SELECT COUNT(*) AS total 
      FROM classes 
      WHERE school_id = ? AND status = 1`,
-    [school_id]
+    [school_id],
   );
   return rows[0].total;
 }
@@ -5803,14 +5972,14 @@ export async function getTotalSections(school_id) {
     `SELECT COUNT(*) AS total 
      FROM sections 
      WHERE school_id = ? AND status = 1`,
-    [school_id]
+    [school_id],
   );
   return rows[0].total;
 }
 
 // Aaj ke student attendance ka breakdown (P/A/L/H/OL)
 export async function getTodayStudentAttendance(school_id) {
-  const today = new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+  const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
 
   const [rows] = await db.query(
     `SELECT 
@@ -5819,13 +5988,13 @@ export async function getTodayStudentAttendance(school_id) {
      FROM student_attendance
      WHERE school_id = ? AND attendance_date = ?
      GROUP BY status`,
-    [school_id, today]
+    [school_id, today],
   );
 
   // Default structure — agar aaj koi attendance mark na hui ho
   const result = { P: 0, A: 0, L: 0, H: 0, OL: 0, total_marked: 0 };
 
-  rows.forEach(row => {
+  rows.forEach((row) => {
     result[row.status] = row.count;
     result.total_marked += row.count;
   });
@@ -5835,7 +6004,7 @@ export async function getTodayStudentAttendance(school_id) {
 
 // Aaj ke teacher attendance ka breakdown (P/A/L/H/OL)
 export async function getTodayTeacherAttendance(school_id) {
-  const today = new Date().toISOString().split('T')[0];
+  const today = new Date().toISOString().split("T")[0];
 
   const [rows] = await db.query(
     `SELECT 
@@ -5844,16 +6013,15 @@ export async function getTodayTeacherAttendance(school_id) {
      FROM teacher_attendance
      WHERE school_id = ? AND attendance_date = ?
      GROUP BY status`,
-    [school_id, today]
+    [school_id, today],
   );
 
   const result = { P: 0, A: 0, L: 0, H: 0, OL: 0, total_marked: 0 };
 
-  rows.forEach(row => {
+  rows.forEach((row) => {
     result[row.status] = row.count;
     result.total_marked += row.count;
   });
 
   return result;
 }
-

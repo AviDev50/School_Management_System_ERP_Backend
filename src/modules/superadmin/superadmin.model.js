@@ -6,13 +6,13 @@ export async function createSchool(
   school_code,
   email,
   phone,
-  address
+  address,
 ) {
   const [result] = await connection.query(
     `INSERT INTO schools 
      (school_name, school_code, email, phone, address)
      VALUES (?, ?, ?, ?, ?)`,
-    [school_name, school_code, email, phone, address]
+    [school_name, school_code, email, phone, address],
   );
 
   return result.insertId;
@@ -21,18 +21,18 @@ export async function createSchool(
 export async function getUserByEmail(conn, user_email) {
   const [rows] = await conn.query(
     "SELECT user_id FROM users WHERE user_email = ?",
-    [user_email]
+    [user_email],
   );
   return rows[0];
 }
 
 export async function createUser(conn, data) {
-  const {schoolId,name, user_email, password, role} = data;
+  const { schoolId, name, user_email, password, role } = data;
 
   const [result] = await conn.query(
     `INSERT INTO users (name, user_email, password,role,school_id)
      VALUES (?, ?, ?, ?, ?)`,
-    [name, user_email, password,role,schoolId]
+    [name, user_email, password, role, schoolId],
   );
 
   return result.insertId;
@@ -42,14 +42,13 @@ export async function createSchoolAdmin(conn, userId, schoolId) {
   await conn.query(
     `INSERT INTO school_admins (user_id, school_id)
      VALUES (?, ?)`,
-    [userId, schoolId]
+    [userId, schoolId],
   );
 }
 
 async function generateUniqueClassCode(connection, schoolId, className) {
-  
   let baseCode = className
-    .replace(/[^a-zA-Z0-9]/g, '')
+    .replace(/[^a-zA-Z0-9]/g, "")
     .substring(0, 3)
     .toUpperCase();
 
@@ -60,7 +59,7 @@ async function generateUniqueClassCode(connection, schoolId, className) {
     const [rows] = await connection.query(
       `SELECT class_id FROM classes 
        WHERE school_id = ? AND class_code = ?`,
-      [schoolId, finalCode]
+      [schoolId, finalCode],
     );
 
     if (rows.length === 0) break;
@@ -73,20 +72,18 @@ async function generateUniqueClassCode(connection, schoolId, className) {
 }
 
 export async function createClasses(connection, schoolId, classes) {
-
   for (const className of classes) {
-
-  const classCode = await generateUniqueClassCode(
+    const classCode = await generateUniqueClassCode(
       connection,
       schoolId,
-      className
+      className,
     );
 
     await connection.query(
       `INSERT INTO classes 
        (school_id, class_name, class_code, class_order)
        VALUES (?, ?, ?, 0)`,
-      [schoolId, className, classCode]
+      [schoolId, className, classCode],
     );
   }
 }
@@ -123,7 +120,7 @@ export async function getSchoolAdminProfile(userId, schoolId) {
       AND u.status = 1
       AND sa.status = 1
     `,
-    [userId, schoolId]
+    [userId, schoolId],
   );
 
   return rows[0];
@@ -132,63 +129,113 @@ export async function getSchoolAdminProfile(userId, schoolId) {
 // Default role permissions template
 const DEFAULT_ROLE_PERMISSIONS = {
   school_admin: [
-    'view_students', 'add_student', 'edit_student', 'delete_student',
-    'view_teachers', 'add_teacher', 'edit_teacher', 'delete_teacher',
-    'view_classes', 'manage_classes', 'view_sections', 'manage_sections',
-    'view_subjects', 'view_timetable', 'manage_timetable',
-    'view_fees', 'manage_fees', 'view_payments', 'collect_payment', 'generate_receipt',
-    'view_notices', 'create_notice', 'edit_notice',
-    'manage_school_settings', 'manage_users','manage_transport',
-    'add_accountant', 'view_accountants', 'edit_accountants',
-    'view_hw_from_student', 'teacher_create_homework', 'submit_homework',
-    'view_school_profile', 'notification.send', 'notification.delete',
-    'manage_permissions',
-    'notification.view',
-    'view_school_admin_profile'  ////need to add when new school register
+    "view_students",
+    "add_student",
+    "edit_student",
+    "delete_student",
+    "view_teachers",
+    "add_teacher",
+    "edit_teacher",
+    "delete_teacher",
+    "view_classes",
+    "manage_classes",
+    "view_sections",
+    "manage_sections",
+    "view_subjects",
+    "view_timetable",
+    "manage_timetable",
+    "view_fees",
+    "manage_fees",
+    "view_payments",
+    "collect_payment",
+    "generate_receipt",
+    "view_notices",
+    "create_notice",
+    "edit_notice",
+    "manage_school_settings",
+    "manage_users",
+    "manage_transport",
+    "add_accountant",
+    "view_accountants",
+    "edit_accountants",
+    "view_hw_from_student",
+    "teacher_create_homework",
+    "submit_homework",
+    "view_school_profile",
+    "notification.send",
+    "notification.delete",
+    "manage_permissions",
+    "notification.view",
+    "view_school_admin_profile", ////need to add when new school register
   ],
   teacher: [
-    'view_students',
-    'view_timetable',
-    'mark_attendance',
-    'view_notices',
-    'teacher_create_homework',
-    'view_hw_from_student',
-    'notification.view',
-    'view_one_teacher_profile'
+    "view_students",
+    "view_timetable",
+    "mark_attendance",
+    "view_notices",
+    "teacher_create_homework",
+    "view_hw_from_student",
+    "notification.view",
+    "view_one_teacher_profile",
   ],
   accountant: [
-    'view_students','add_student','edit_student','delete_student',
-    'view_teachers','add_teacher','edit_teacher','delete_teacher',
-    'view_classes','manage_classes','view_sections','manage_sections',
-    'view_subjects','view_timetable','manage_timetable',
-    'view_fees','manage_fees','view_payments','collect_payment','generate_receipt',
-    'view_notices','create_notice','edit_notice',
-    'manage_school_settings','manage_users','manage_transport',
-    'add_accountant','view_accountants','edit_accountants',
-    'view_hw_from_student','teacher_create_homework','submit_homework',
-    'view_school_profile','notification.send','notification.delete',
+    "view_students",
+    "add_student",
+    "edit_student",
+    "delete_student",
+    "view_teachers",
+    "add_teacher",
+    "edit_teacher",
+    "delete_teacher",
+    "view_classes",
+    "manage_classes",
+    "view_sections",
+    "manage_sections",
+    "view_subjects",
+    "view_timetable",
+    "manage_timetable",
+    "view_fees",
+    "manage_fees",
+    "view_payments",
+    "collect_payment",
+    "generate_receipt",
+    "view_notices",
+    "create_notice",
+    "edit_notice",
+    "manage_school_settings",
+    "manage_users",
+    "manage_transport",
+    "add_accountant",
+    "view_accountants",
+    "edit_accountants",
+    "view_hw_from_student",
+    "teacher_create_homework",
+    "submit_homework",
+    "view_school_profile",
+    "notification.send",
+    "notification.delete",
     // manage_permissions intentionally removed
-    'notification.view'
+    "notification.view",
   ],
   student: [
-    'view_timetable',
-    'view_notices',
-    'submit_homework',
-    'notification.view',
-    'view_one_student_profile',
-    'view_one_student_attendance'
-  ]
+    "view_timetable",
+    "view_notices",
+    "submit_homework",
+    "notification.view",
+    "view_one_student_profile",
+    "view_one_student_attendance",
+  ],
 };
 
 export async function seedRolePermissions(connection, schoolId) {
   // Step 1: Saari permissions fetch karo
   const [permissions] = await connection.query(
-  `SELECT permission_id, \`key\` FROM permissions`
+    `SELECT permission_id, \`key\` FROM permissions`,
   );
 
   // Step 2: Key se id map banao — easy lookup ke liye
   const permissionMap = {};
-  permissions.forEach(p => {
+  permissions.forEach((p) => {
     permissionMap[p.key] = p.permission_id;
   });
 
@@ -207,13 +254,12 @@ export async function seedRolePermissions(connection, schoolId) {
   if (insertValues.length > 0) {
     await connection.query(
       `INSERT IGNORE INTO role_permissions (role, permission_id, school_id) VALUES ?`,
-      [insertValues]
+      [insertValues],
     );
   }
 }
 
 export async function updateSchool(connection, schoolId, data) {
-
   const fields = [];
   const values = [];
 
@@ -250,15 +296,14 @@ export async function updateSchool(connection, schoolId, data) {
 
   await connection.query(
     `UPDATE schools SET ${fields.join(", ")} WHERE school_id = ?`,
-    values
+    values,
   );
-
 }
 
 export async function getSuperAdminByEmail(email) {
   const [rows] = await db.query(
     `SELECT * FROM super_admin WHERE email = ? AND deleted_at IS NULL`,
-    [email]
+    [email],
   );
   return rows[0] || null;
 }
@@ -266,28 +311,31 @@ export async function getSuperAdminByEmail(email) {
 export async function createSuperAdmin({ name, email, password }) {
   const [result] = await db.query(
     `INSERT INTO super_admin (name, email, password) VALUES (?, ?, ?)`,
-    [name, email, password]
+    [name, email, password],
   );
 
   return {
     super_admin_id: result.insertId,
     name,
-    email
+    email,
   };
 }
 
 export async function insertGradeRules(school_id, rules) {
-  const values = rules.map(rule => [
+  const values = rules.map((rule) => [
     school_id,
     rule.min_percentage,
     rule.max_percentage,
     rule.grade,
-    rule.grade_point
+    rule.grade_point,
   ]);
 
-  await db.query(`
+  await db.query(
+    `
     INSERT INTO school_grade_rules 
       (school_id, min_percentage, max_percentage, grade, grade_point)
     VALUES ?
-  `, [values]);
+  `,
+    [values],
+  );
 }

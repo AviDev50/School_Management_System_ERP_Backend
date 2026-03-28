@@ -1,26 +1,27 @@
 // Generate receipt HTML
 export function generateReceiptHTML(data) {
-  const receiptNumber = `RCP/${new Date(data.paid_on).getFullYear()}/${String(data.payment_id).padStart(6, '0')}`;
-  const totalAmount = parseFloat(data.amount) + parseFloat(data.fine_amount || 0);
-  
+  const receiptNumber = `RCP/${new Date(data.paid_on).getFullYear()}/${String(data.payment_id).padStart(6, "0")}`;
+  const totalAmount =
+    parseFloat(data.amount) + parseFloat(data.fine_amount || 0);
+
   const formatDate = (date) => {
-    return new Date(date).toLocaleString('en-IN', {
-      day: '2-digit',
-      month: 'short',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-      hour12: true
+    return new Date(date).toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: true,
     });
   };
-  
+
   const formatCurrency = (amount) => {
-    return new Intl.NumberFormat('en-IN', {
-      style: 'currency',
-      currency: 'INR'
+    return new Intl.NumberFormat("en-IN", {
+      style: "currency",
+      currency: "INR",
     }).format(amount);
   };
-  
+
   return `
 <!DOCTYPE html>
 <html lang="en">
@@ -224,9 +225,9 @@ export function generateReceiptHTML(data) {
   <div class="receipt-container">
     <!-- Header -->
     <div class="receipt-header">
-      <div class="school-name">${data.school_name || 'School Name'}</div>
-      <div class="school-address">${data.school_address || 'School Address'}</div>
-      <div class="school-address">Phone: ${data.school_phone || 'N/A'} | Email: ${data.school_email || 'N/A'}</div>
+      <div class="school-name">${data.school_name || "School Name"}</div>
+      <div class="school-address">${data.school_address || "School Address"}</div>
+      <div class="school-address">Phone: ${data.school_phone || "N/A"} | Email: ${data.school_email || "N/A"}</div>
     </div>
     
     <!-- Title -->
@@ -241,8 +242,8 @@ export function generateReceiptHTML(data) {
         <span class="info-label">Date:</span> ${formatDate(data.paid_on)}
       </div>
       <div>
-        <span class="status-badge ${data.status === 'success' ? 'status-success' : 'status-pending'}">
-          ${data.status === 'success' ? '✓ PAID' : '⏳ PENDING'}
+        <span class="status-badge ${data.status === "success" ? "status-success" : "status-pending"}">
+          ${data.status === "success" ? "✓ PAID" : "⏳ PENDING"}
         </span>
       </div>
     </div>
@@ -271,32 +272,44 @@ export function generateReceiptHTML(data) {
         <div class="details-label">Fee Type:</div>
         <div class="details-value">${data.fee_head_name}</div>
       </div>
-      ${data.installment_no ? `
+      ${
+        data.installment_no
+          ? `
       <div class="details-row">
         <div class="details-label">Installment:</div>
-        <div class="details-value">#${data.installment_no} (Due: ${new Date(data.due_date).toLocaleDateString('en-IN')})</div>
+        <div class="details-value">#${data.installment_no} (Due: ${new Date(data.due_date).toLocaleDateString("en-IN")})</div>
       </div>
-      ` : ''}
+      `
+          : ""
+      }
       <div class="details-row">
         <div class="details-label">Academic Year:</div>
         <div class="details-value">${data.academic_year}</div>
       </div>
       <div class="details-row">
         <div class="details-label">Payment Mode:</div>
-        <div class="details-value">${data.payment_mode.toUpperCase()}${data.transaction_ref ? ` (${data.transaction_ref})` : ''}</div>
+        <div class="details-value">${data.payment_mode.toUpperCase()}${data.transaction_ref ? ` (${data.transaction_ref})` : ""}</div>
       </div>
-      ${data.cheque_number ? `
+      ${
+        data.cheque_number
+          ? `
       <div class="details-row">
         <div class="details-label">Cheque Details:</div>
-        <div class="details-value">No: ${data.cheque_number}, Bank: ${data.bank_name}, Date: ${new Date(data.cheque_date).toLocaleDateString('en-IN')}</div>
+        <div class="details-value">No: ${data.cheque_number}, Bank: ${data.bank_name}, Date: ${new Date(data.cheque_date).toLocaleDateString("en-IN")}</div>
       </div>
-      ` : ''}
-      ${data.remarks ? `
+      `
+          : ""
+      }
+      ${
+        data.remarks
+          ? `
       <div class="details-row">
         <div class="details-label">Remarks:</div>
         <div class="details-value">${data.remarks}</div>
       </div>
-      ` : ''}
+      `
+          : ""
+      }
     </div>
     
     <!-- Amount Breakdown -->
@@ -305,12 +318,16 @@ export function generateReceiptHTML(data) {
         <span>Fee Amount:</span>
         <span>${formatCurrency(data.amount)}</span>
       </div>
-      ${data.fine_amount > 0 ? `
+      ${
+        data.fine_amount > 0
+          ? `
       <div class="amount-row">
         <span>Late Fee:</span>
         <span>${formatCurrency(data.fine_amount)}</span>
       </div>
-      ` : ''}
+      `
+          : ""
+      }
       <div class="amount-total">
         <span>Total Amount Paid:</span>
         <span>${formatCurrency(totalAmount)}</span>
@@ -330,7 +347,7 @@ export function generateReceiptHTML(data) {
     <!-- Footer -->
     <div class="footer">
       <p>This is a computer-generated receipt and does not require a signature.</p>
-      <p>For any queries, please contact: ${data.school_email || 'accounts@school.com'}</p>
+      <p>For any queries, please contact: ${data.school_email || "accounts@school.com"}</p>
       <p style="margin-top: 10px; font-size: 10px;">Generated on: ${formatDate(new Date())}</p>
     </div>
   </div>
