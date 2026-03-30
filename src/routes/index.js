@@ -13,6 +13,7 @@ const router = Router();
  router.use("/student", student);
  router.use("/teacher", teacher);
  router.use("/accountant", accountant);
+
 //  router.use("/accountant",authMiddleware,checkRole(["accountant"]), accountant);
  
  
