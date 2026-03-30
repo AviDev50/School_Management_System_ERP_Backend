@@ -16,6 +16,7 @@ import {
 import { getFullUrl } from "../../utils/baseurl.js";
 import { clearPermissionCache } from "../../middlewares/permission.middleware.js";
 import dayjs from "dayjs";
+import { getCurrentAcademicYear} from "../../utils/academicYear.utils.js";
 
 // Common function for all
 export async function registerUserService(data, connection) {
@@ -195,8 +196,13 @@ export async function registerStudentService(data) {
     throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
   }
 
-  let { selected_fee_heads, academic_year } = data;
-  console.log("selected_fee_heads:", selected_fee_heads);
+  //from frontend old way we take academic_year
+  //let { selected_fee_heads, academic_year } = data;
+
+  //new way from utils we take academic_year
+   let { selected_fee_heads } = data;
+   const { year_name: academic_year } = await getCurrentAcademicYear(school_id);
+  
 
   if (typeof selected_fee_heads === "string") {
     try {
@@ -2442,17 +2448,18 @@ export function getInstallmentStatus(installment) {
 
 //***************************Student view fee services here**********************************************
 
-//Here we Get current academic year
-function getCurrentAcademicYear() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = now.getMonth() + 1;
+//commented for new flow academic year we use from utils everywhere where academic_year used
+// //Here we Get current academic year
+// function getCurrentAcademicYear() {
+//   const now = new Date();
+//   const year = now.getFullYear();
+//   const month = now.getMonth() + 1;
 
-  if (month < 4) {
-    return `${year - 1}-${year.toString().slice(-2)}`;
-  }
-  return `${year}-${(year + 1).toString().slice(-2)}`;
-}
+//   if (month < 4) {
+//     return `${year - 1}-${year.toString().slice(-2)}`;
+//   }
+//   return `${year}-${(year + 1).toString().slice(-2)}`;
+// }
 
 //Here we Get student fees with fine calculation
 export async function getStudentFeesService(
@@ -5659,17 +5666,19 @@ export async function assignStudentTransportService(school_id, body) {
     student_id,
     transport_route_id,
     transport_route_stop_id,
-    academic_year,
-    academic_year_end,
+    // academic_year,             // now taking from utility
+    // academic_year_end,         // now taking from utility
     assigned_on,
   } = body;
+
+  const { year_name: academic_year, end_date: academic_year_end } = await getCurrentAcademicYear(school_id);
 
   if (!student_id) throw new Error("student_id is required");
   if (!transport_route_id) throw new Error("transport_route_id is required");
   if (!transport_route_stop_id)
     throw new Error("transport_route_stop_id is required");
-  if (!academic_year) throw new Error("academic_year is required");
-  if (!academic_year_end) throw new Error("academic_year_end is required");
+  // if (!academic_year) throw new Error("academic_year is required");
+  // if (!academic_year_end) throw new Error("academic_year_end is required");
   if (!assigned_on) throw new Error("assigned_on is required");
 
   const existing = await schoolAdminModel.getActiveStudentTransport(
@@ -5931,4 +5940,15 @@ export async function getDashboardStatsService(school_id) {
     today_student_attendance: todayStudentAttendance,
     today_teacher_attendance: todayTeacherAttendance,
   };
+}
+
+// to Get all academic years
+export async function getAcademicYearsService(school_id) {
+  const years = await schoolAdminModel.getAcademicYearsBySchool(school_id);
+
+  if (!years.length) {
+    throw new Error("No academic years found");
+  }
+
+  return years;
 }

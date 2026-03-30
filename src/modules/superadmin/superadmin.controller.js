@@ -12,6 +12,9 @@ export async function createSchoolWithAdmin(req, res) {
       user_email,
       password,
       classes,
+       year_name, 
+       start_date, 
+       end_date
     } = req.body;
 
     // Required fields
@@ -228,6 +231,186 @@ export async function addGradeRules(req, res) {
     return res.status(500).json({
       success: false,
       message: "Internal server error",
+    });
+  }
+}
+
+///////////////////////////academic year/////////////////////////////////////
+// Create academic year
+export async function createAcademicYear(req, res) {
+  try {
+    const school_id = req.user.role === 'super_admin' 
+  ? req.body.school_id 
+  : req.user.school_id;
+    const data = req.body;
+
+    const result = await superAdminService.createAcademicYearService(school_id, data);
+
+    return res.status(201).json({
+      success: true,
+      message: "Academic year created successfully",
+      data: result
+    });
+
+  } catch (error) {
+    console.error("Create Academic Year Error:", error.message);
+
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        success: false,
+        message: "This academic year already exists"
+      });
+    }
+
+    if (
+      error.message.includes("required") ||
+      error.message.includes("invalid") ||
+      error.message.includes("must be after")
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
+    });
+  }
+}
+
+// Get current academic year
+export async function getCurrentAcademicYear(req, res) {
+  try {
+    const school_id = req.user.role === 'super_admin' 
+  ? req.body.school_id 
+  : req.user.school_id;
+
+    const result = await superAdminService.getCurrentAcademicYearService(school_id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Current academic year fetched successfully",
+      data: result
+    });
+
+  } catch (error) {
+    console.error("Get Current Academic Year Error:", error.message);
+
+    if (error.message.includes("No current")) {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
+    });
+  }
+}
+
+// Update academic year
+export async function updateAcademicYear(req, res) {
+  try {
+    const school_id = req.user.role === 'super_admin' 
+  ? req.body.school_id 
+  : req.user.school_id;
+    const { academic_year_id, year_name, start_date, end_date, status } = req.body;
+
+    const result = await superAdminService.updateAcademicYearService(
+      academic_year_id,
+      school_id,
+      { year_name, start_date, end_date, status }
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "Academic year updated successfully",
+      data: result
+    });
+
+  } catch (error) {
+    console.error("Update Academic Year Error:", error.message);
+
+    if (error.code === "ER_DUP_ENTRY") {
+      return res.status(409).json({
+        success: false,
+        message: "This academic year already exists"
+      });
+    }
+
+    if (
+      error.message.includes("required") ||
+      error.message.includes("invalid") ||
+      error.message.includes("must be after") ||
+      error.message.includes("Cannot deactivate")
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    if (error.message.includes("not found")) {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
+    });
+  }
+}
+
+// Set current academic year
+export async function setCurrentAcademicYear(req, res) {
+  try {
+ const school_id = req.user.role === 'super_admin' 
+  ? req.body.school_id 
+  : req.user.school_id;
+    const { academic_year_id } = req.body;
+
+    const result = await superAdminService.setCurrentAcademicYearService(
+      academic_year_id,
+      school_id
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: `${result.year_name} has been set as the current academic year`,
+      data: result
+    });
+
+  } catch (error) {
+    console.error("Set Current Academic Year Error:", error.message);
+
+    if (
+      error.message.includes("already set") ||
+      error.message.includes("Cannot set an inactive") ||
+      error.message.includes("required")
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    if (error.message.includes("not found")) {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
     });
   }
 }

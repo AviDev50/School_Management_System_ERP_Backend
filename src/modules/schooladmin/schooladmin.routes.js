@@ -131,6 +131,7 @@ import {
   getStudentTransport,
   getRouteStudents,
   getDashboardStats,
+  getAcademicYears
   // createNotificationWithPush
 } from "./schooladmin.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
@@ -1133,5 +1134,14 @@ router.get(
   checkPermission("manage_school_settings"),
   getDashboardStats,
 );
+
+router.get(
+  "/getAcademicYears",
+  authMiddleware,
+  checkPermission("manage_school_settings"),
+  getAcademicYears,
+);
+
+
 
 export default router;

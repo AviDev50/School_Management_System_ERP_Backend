@@ -14,6 +14,9 @@ export async function createSchoolWithAdminService(data) {
     user_email,
     password,
     classes,
+    year_name,
+    start_date, 
+    end_date 
   } = data;
 
   const connection = await db.getConnection();
@@ -54,6 +57,14 @@ export async function createSchoolWithAdminService(data) {
     await superAdminModel.createSchoolAdmin(connection, userId, schoolId);
 
     await superAdminModel.seedRolePermissions(connection, schoolId);
+
+    await superAdminModel.createAcademicYearForSchool(
+  connection, 
+  schoolId, 
+  year_name, 
+  start_date, 
+  end_date
+);
 
     await connection.commit();
 
@@ -202,4 +213,110 @@ export async function addGradeRules(school_id, rules) {
   }
 
   await superAdminModel.insertGradeRules(school_id, rules);
+}
+
+////////////////////////////// Create academic year///////////////////////////////////////////////////////
+export async function createAcademicYearService(school_id, data) {
+  const { year_name, start_date, end_date } = data;
+
+  if (!year_name || !start_date || !end_date) {
+    throw new Error("year_name, start_date and end_date are required");
+  }
+
+  const yearFormat = /^\d{4}-\d{2}$/;
+  if (!yearFormat.test(year_name)) {
+    throw new Error("year_name format is invalid, expected format: 2025-26");
+  }
+
+  if (new Date(end_date) <= new Date(start_date)) {
+    throw new Error("end_date must be after start_date");
+  }
+
+  const insertId = await superAdminModel.createAcademicYear(school_id, {
+    year_name,
+    start_date,
+    end_date
+  });
+
+  return { academic_year_id: insertId, year_name, start_date, end_date };
+}
+
+
+// Get current academic year
+export async function getCurrentAcademicYearService(school_id) {
+  const year = await superAdminModel.getCurrentAcademicYear(school_id);
+
+  if (!year) {
+    throw new Error("No current academic year is set");
+  }
+
+  return year;
+}
+
+// Update academic year
+export async function updateAcademicYearService(academic_year_id, school_id, data) {
+  const { year_name, start_date, end_date, status } = data;
+
+  if (!academic_year_id) {
+    throw new Error("academic_year_id is required");
+  }
+
+  if (!year_name || !start_date || !end_date) {
+    throw new Error("year_name, start_date and end_date are required");
+  }
+
+  const yearFormat = /^\d{4}-\d{2}$/;
+  if (!yearFormat.test(year_name)) {
+    throw new Error("year_name format is invalid, expected format: 2025-26");
+  }
+
+  if (new Date(end_date) <= new Date(start_date)) {
+    throw new Error("end_date must be after start_date");
+  }
+
+  const existing = await superAdminModel.getAcademicYearById(academic_year_id, school_id);
+  if (!existing) {
+    throw new Error("Academic year not found");
+  }
+
+  if (existing.is_current === 1 && status === 0) {
+    throw new Error("Cannot deactivate the current academic year");
+  }
+
+  const affectedRows = await superAdminModel.updateAcademicYear(
+    academic_year_id,
+    school_id,
+    { year_name, start_date, end_date, status: status ?? existing.status }
+  );
+
+  if (!affectedRows) {
+    throw new Error("Update failed, please try again");
+  }
+
+  return { academic_year_id, year_name, start_date, end_date };
+}
+
+// Set current academic year
+export async function setCurrentAcademicYearService(academic_year_id, school_id) {
+
+  if (!academic_year_id) {
+    throw new Error("academic_year_id is required");
+  }
+
+  const existing = await superAdminModel.getAcademicYearById(academic_year_id, school_id);
+  if (!existing) {
+    throw new Error("Academic year not found");
+  }
+
+  if (existing.is_current === 1) {
+    throw new Error("This academic year is already set as current");
+  }
+
+  if (existing.status === 0) {
+    throw new Error("Cannot set an inactive academic year as current");
+  }
+
+  await superAdminModel.setCurrentAcademicYear(academic_year_id, school_id);
+
+  return { academic_year_id, year_name: existing.year_name };
 }

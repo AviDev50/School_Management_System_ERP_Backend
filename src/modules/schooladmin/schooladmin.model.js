@@ -1919,27 +1919,26 @@ export async function findFeeHeadById(fee_head_id, school_id) {
   return rows[0] || null;
 }
 
-export async function feeHeadNameExists(
-  school_id,
-  head_name,
-  excludeId = null,
-) {
+export async function feeHeadNameExists(school_id, head_name, excludeId = null) {
   let query = `
     SELECT fee_head_id 
     FROM fee_heads 
-    WHERE school_id = ? AND head_name = ? AND deleted_at IS NULL AND status = 1
+    WHERE school_id = ? AND head_name = ? 
   `;
-
+  
   const params = [school_id, head_name];
-
+  
   if (excludeId) {
     query += ` AND fee_head_id != ?`;
     params.push(excludeId);
   }
-
+  
   const [rows] = await db.query(query, params);
   return rows.length > 0;
 }
+
+//to handle soft delete removed this 
+//WHERE school_id = ? AND head_code = ? AND deleted_at IS NULL
 
 export async function feeHeadCodeExists(
   school_id,
@@ -1951,7 +1950,7 @@ export async function feeHeadCodeExists(
   let query = `
     SELECT fee_head_id 
     FROM fee_heads 
-    WHERE school_id = ? AND head_code = ? AND deleted_at IS NULL
+    WHERE school_id = ? AND head_code = ?
   `;
 
   const params = [school_id, head_code];
@@ -6024,4 +6023,16 @@ export async function getTodayTeacherAttendance(school_id) {
   });
 
   return result;
+}
+
+//to Get all academic years of a school
+export async function getAcademicYearsBySchool(school_id) {
+  const [rows] = await db.query(
+    `SELECT academic_year_id, year_name, start_date, end_date, is_current, status, created_at
+     FROM academic_years
+     WHERE school_id = ? AND deleted_at IS NULL
+     ORDER BY start_date DESC`,
+    [school_id]
+  );
+  return rows;
 }

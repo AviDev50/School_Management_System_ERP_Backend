@@ -1,5 +1,6 @@
 import * as schoolAdminService from "./schooladmin.service.js";
 import { validationResult, body, param, query } from "express-validator";
+import { getCurrentAcademicYear } from "../../utils/academicYear.utils.js"
 
 export async function registerTeacher(req, res) {
   try {
@@ -4223,6 +4224,37 @@ export async function getDashboardStats(req, res) {
     return res.status(500).json({
       success: false,
       message: "Internal server error. Please try again later.",
+    });
+  }
+}
+
+////////////////////////academic year//////////////////
+// Get all academic years
+export async function getAcademicYears(req, res) {
+  try {
+     const { school_id } = req.user;
+
+    const result = await schoolAdminService.getAcademicYearsService(school_id);
+
+    return res.status(200).json({
+      success: true,
+      message: "Academic years fetched successfully",
+      data: result
+    });
+
+  } catch (error) {
+    console.error("Get Academic Years Error:", error.message);
+
+    if (error.message.includes("not found") || error.message.includes("No academic")) {
+      return res.status(404).json({
+        success: false,
+        message: error.message
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
     });
   }
 }

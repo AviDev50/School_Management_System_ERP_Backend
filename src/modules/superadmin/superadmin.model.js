@@ -339,3 +339,87 @@ export async function insertGradeRules(school_id, rules) {
     [values],
   );
 }
+
+///////////////////////////////academic_year////////////////////////////////////////////////////////////
+
+export async function createAcademicYearForSchool(connection, school_id, year_name, start_date, end_date) {
+  await connection.query(
+    `INSERT INTO academic_years (school_id, year_name, start_date, end_date, is_current, status)
+     VALUES (?, ?, ?, ?, 1, 1)`,
+    [school_id, year_name, start_date, end_date]
+  );
+}
+
+// Create academic year
+export async function createAcademicYear(school_id, data) {
+  const { year_name, start_date, end_date } = data;
+  const [result] = await db.query(
+    `INSERT INTO academic_years (school_id, year_name, start_date, end_date, is_current, status)
+     VALUES (?, ?, ?, ?, 0, 1)`,
+    [school_id, year_name, start_date, end_date]
+  );
+  return result.insertId;
+}
+
+// Get current academic year
+export async function getCurrentAcademicYear(school_id) {
+  const [rows] = await db.query(
+    `SELECT academic_year_id, year_name, start_date, end_date
+     FROM academic_years
+     WHERE school_id = ? AND is_current = 1 
+     AND deleted_at IS NULL AND status = 1
+     LIMIT 1`,
+    [school_id]
+  );
+  return rows[0] || null;
+}
+
+// Get academic year by id
+export async function getAcademicYearById(academic_year_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT academic_year_id, year_name, start_date, end_date, is_current, status
+     FROM academic_years
+     WHERE academic_year_id = ? AND school_id = ? AND deleted_at IS NULL`,
+    [academic_year_id, school_id]
+  );
+  return rows[0] || null;
+}
+
+// Update academic year
+export async function updateAcademicYear(academic_year_id, school_id, data) {
+  const { year_name, start_date, end_date, status } = data;
+  const [result] = await db.query(
+    `UPDATE academic_years
+     SET year_name = ?, start_date = ?, end_date = ?, status = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE academic_year_id = ? AND school_id = ? AND deleted_at IS NULL`,
+    [year_name, start_date, end_date, status, academic_year_id, school_id]
+  );
+  return result.affectedRows;
+}
+
+// Set as current — pehle sab 0 phir ye 1
+export async function setCurrentAcademicYear(academic_year_id, school_id) {
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    await conn.query(
+      `UPDATE academic_years SET is_current = 0 
+       WHERE school_id = ?`,
+      [school_id]
+    );
+
+    await conn.query(
+      `UPDATE academic_years SET is_current = 1, updated_at = CURRENT_TIMESTAMP
+       WHERE academic_year_id = ? AND school_id = ? AND deleted_at IS NULL`,
+      [academic_year_id, school_id]
+    );
+
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
