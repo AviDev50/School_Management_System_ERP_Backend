@@ -1,3 +1,4 @@
+import db from "../config/db.js";
 
 
 // Get current academic year

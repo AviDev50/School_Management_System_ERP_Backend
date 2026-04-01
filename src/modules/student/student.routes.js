@@ -4,10 +4,6 @@ import {
   getStudentAttendanceForStudentSide,
   submitHomework,
   getStudentHomeworkSubjectWise,
-  initiatePayment,
-  verifyPayment,
-  getPaymentHistory,
-  handleWebhook,
   getStudentFeesStudentSide,
 } from "./student.controller.js";
 import { getMyNotifications } from "../schooladmin/schooladmin.controller.js";
@@ -51,7 +47,7 @@ router.get(
   getStudentHomeworkSubjectWise,
 );
 
-///////////////////////////student side fee payment/////////////////////////////
+// ///////////////////////////student side fee payment/////////////////////////////
 //get student fees same api call here
 router.get(
   "/getStudentFeesStudentSide",
@@ -60,30 +56,30 @@ router.get(
   getStudentFeesStudentSide,
 );
 
-router.post(
-  "/initiatePayment",
-  authMiddleware,
-  checkPermission("submit_homework"),
-  initiatePayment,
-);
+// router.post(
+//   "/initiatePayment",
+//   authMiddleware,
+//   checkPermission("submit_homework"),
+//   initiatePayment,
+// );
 
-router.post(
-  "/verifyPayment",
-  authMiddleware,
-  checkPermission("submit_homework"),
-  verifyPayment,
-);
+// router.post(
+//   "/verifyPayment",
+//   authMiddleware,
+//   checkPermission("submit_homework"),
+//   verifyPayment,
+// );
 
-//payment receipt generate from here
-router.get(
-  "/getPaymentHistory",
-  authMiddleware,
-  checkPermission("submit_homework"),
-  getPaymentHistory,
-);
+// //payment receipt generate from here
+// router.get(
+//   "/getPaymentHistory",
+//   authMiddleware,
+//   checkPermission("submit_homework"),
+//   getPaymentHistory,
+// );
 
-// NO authMiddleware - Razorpay directly calls this , not added in server
-router.post("/webhook", handleWebhook);
+// // NO authMiddleware - Razorpay directly calls this , not added in server
+// router.post("/webhook", handleWebhook);
 
 ////////////////////////////////////student side api reuse from school admin/////////////////////////////////
 
