@@ -239,10 +239,11 @@ export async function addGradeRules(req, res) {
 // Create academic year
 export async function createAcademicYear(req, res) {
   try {
-    const school_id = req.user.role === 'super_admin' 
-  ? req.body.school_id 
-  : req.user.school_id;
-    const data = req.body;
+  //   const school_id = req.user.role === 'super_admin' 
+  // ? req.body.school_id 
+  // : req.user.school_id;
+  //   const data = req.body;
+   const {school_id} = req.body
 
     const result = await superAdminService.createAcademicYearService(school_id, data);
 
@@ -283,9 +284,11 @@ export async function createAcademicYear(req, res) {
 // Get current academic year
 export async function getCurrentAcademicYear(req, res) {
   try {
-    const school_id = req.user.role === 'super_admin' 
-  ? req.body.school_id 
-  : req.user.school_id;
+    
+  //   const school_id = req.user.role === 'super_admin' 
+  // ? req.body.school_id 
+  // : req.user.school_id;
+  const {school_id} = req.query
 
     const result = await superAdminService.getCurrentAcademicYearService(school_id);
 
@@ -315,10 +318,8 @@ export async function getCurrentAcademicYear(req, res) {
 // Update academic year
 export async function updateAcademicYear(req, res) {
   try {
-    const school_id = req.user.role === 'super_admin' 
-  ? req.body.school_id 
-  : req.user.school_id;
-    const { academic_year_id, year_name, start_date, end_date, status } = req.body;
+    
+    const { school_id,academic_year_id, year_name, start_date, end_date, status } = req.body;
 
     const result = await superAdminService.updateAcademicYearService(
       academic_year_id,
@@ -371,10 +372,7 @@ export async function updateAcademicYear(req, res) {
 // Set current academic year
 export async function setCurrentAcademicYear(req, res) {
   try {
- const school_id = req.user.role === 'super_admin' 
-  ? req.body.school_id 
-  : req.user.school_id;
-    const { academic_year_id } = req.body;
+    const { school_id,academic_year_id } = req.body;
 
     const result = await superAdminService.setCurrentAcademicYearService(
       academic_year_id,
