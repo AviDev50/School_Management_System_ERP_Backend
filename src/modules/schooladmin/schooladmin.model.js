@@ -2510,6 +2510,7 @@ export async function getStudentPaymentHistory(student_id, limit = 10) {
     SELECT 
       p.payment_id,
       p.fee_id,
+      p.student_fee_installment_id,  --  added this for new fine calculationl logic
       fh.head_name as fee_head_name,
       p.amount,
       p.fine_amount,

@@ -124,7 +124,6 @@ export async function loginService(
       user_email: user.user_email,
       role: user.role,
       ...roleSpecificData,
-      device_token,
       permissions,
     },
   };

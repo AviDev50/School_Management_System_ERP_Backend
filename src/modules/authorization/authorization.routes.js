@@ -7,9 +7,8 @@ const router = express.Router();
 
 // Public routes (no authentication required)
 router.post("/login", authController.login);
-//router.post('/super-admin/login', authController.superAdminLogin);
-//router.post('/logout', authController.logout);
 
+router.post('/logout', authMiddleware, authController.logout);
 // Protected routes (authentication required)
 // Token + Role check needed
 router.get("/me", authMiddleware, authController.getCurrentUser);

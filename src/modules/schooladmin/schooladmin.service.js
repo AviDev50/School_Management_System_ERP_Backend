@@ -2384,7 +2384,7 @@ export function calculateFine(installment, fineRule) {
   if (!fineRule) return 0;
 
   const today = new Date();
-  const endDueDate = new Date(installment.end_due_date); // ✅ Changed
+  const endDueDate = new Date(installment.end_due_date);
 
   // Not overdue - check against end_due_date
   if (today <= endDueDate) {
@@ -2528,73 +2528,67 @@ export async function getStudentFeesService(
   let currentYearTotalFine = 0;
   let previousYearTotalFine = 0;
 
-  for (const fee of studentFees) {
-    //Here we Get installments
-    const installments = await schoolAdminModel.getStudentFeeInstallments(
-      fee.student_fee_id,
-    );
-    const connection = await db.getConnection();
-    //Here we Get applicable fine rule
-    const fineRule = await schoolAdminModel.getActiveFineRule(
-      connection,
-      school_id,
-      fee.fee_head_id,
-    );
-    connection.release();
-    //Here we Calculate fine for each installment
-    const installmentsWithFine = installments.map((inst) => {
-      const calculatedStatus = getInstallmentStatus(inst);
-      const fine =
-        inst.status === "pending" && calculatedStatus === "overdue"
-          ? calculateFine(inst, fineRule)
-          : 0;
+   // 7. Payment history — normal + transport combined
+  const normalPaymentHistory =
+    await schoolAdminModel.getStudentPaymentHistory(student_id);
+  const transportPaymentHistory =
+    await schoolAdminModel.getStudentTransportPaymentHistory(student_id);
 
-      return {
-        ...inst,
-        calculated_status: calculatedStatus,
-        fine_amount: fine,
-        total_amount: parseFloat(inst.amount) + fine,
-      };
-    });
+  const paymentHistory = [...normalPaymentHistory, ...transportPaymentHistory]
+    .sort((a, b) => new Date(b.paid_on) - new Date(a.paid_on))
+    .slice(0, 10);
 
-    //Here we Sum up fines for this fee
-    const totalFine = installmentsWithFine.reduce(
-      (sum, inst) => sum + inst.fine_amount,
-      0,
-    );
+  //commented for fixing fine calculation
+  // for (const fee of studentFees) {
+  //   //Here we Get installments
+  //   const installments = await schoolAdminModel.getStudentFeeInstallments(
+  //     fee.student_fee_id,
+  //   );
+  //   const connection = await db.getConnection();
+  //   //Here we Get applicable fine rule
+  //   const fineRule = await schoolAdminModel.getActiveFineRule(
+  //     connection,
+  //     school_id,
+  //     fee.fee_head_id,
+  //   );
+  //   connection.release();
+  //   //Here we Calculate fine for each installment
+  //   const installmentsWithFine = installments.map((inst) => {
+  //     const calculatedStatus = getInstallmentStatus(inst);
+  //     const fine =
+  //       inst.status === "pending" && calculatedStatus === "overdue"
+  //         ? calculateFine(inst, fineRule)
+  //         : 0;
 
-    //Here we Track fines by year
-    if (fee.academic_year === currentYear) {
-      currentYearTotalFine += totalFine;
-    } else {
-      previousYearTotalFine += totalFine;
-    }
+  //     return {
+  //       ...inst,
+  //       calculated_status: calculatedStatus,
+  //       fine_amount: fine,
+  //       total_amount: parseFloat(inst.amount) + fine,
+  //     };
+  //   });
 
-    // Calculate actual pending (excludes waived installments)
-    const actualPending = installmentsWithFine
-      .filter(
-        (inst) =>
-          inst.status === "pending" || inst.calculated_status === "overdue",
-      )
-      .reduce((sum, inst) => sum + parseFloat(inst.amount), 0);
+  //   //Here we Sum up fines for this fee
+  //   const totalFine = installmentsWithFine.reduce(
+  //     (sum, inst) => sum + inst.fine_amount,
+  //     0,
+  //   );
 
-    feeBreakdown.push({
-      student_fee_id: fee.student_fee_id,
-      fee_id: fee.fee_id,
-      fee_head_name: fee.fee_head_name,
-      academic_year: fee.academic_year,
-      class_name: fee.class_name,
-      base_amount: parseFloat(fee.base_amount),
-      fee_frequency: fee.fee_frequency,
-      total_amount: parseFloat(fee.assigned_amount),
-      paid_amount: parseFloat(fee.paid_amount),
-      pending_amount: actualPending, //  Correct pending
-      fine_amount: totalFine,
-      status: fee.status,
-      assigned_on: fee.assigned_on,
-      installments: installmentsWithFine,
-    });
-  }
+  //   //Here we Track fines by year
+  //   if (fee.academic_year === currentYear) {
+  //     currentYearTotalFine += totalFine;
+  //   } else {
+  //     previousYearTotalFine += totalFine;
+  //   }
+
+  //   // Calculate actual pending (excludes waived installments)
+  //   const actualPending = installmentsWithFine
+  //     .filter(
+  //       (inst) =>
+  //         inst.status === "pending" || inst.calculated_status === "overdue",
+  //     )
+  //     .reduce((sum, inst) => sum + parseFloat(inst.amount), 0);
+
   //   feeBreakdown.push({
   //     student_fee_id: fee.student_fee_id,
   //     fee_id: fee.fee_id,
@@ -2605,13 +2599,91 @@ export async function getStudentFeesService(
   //     fee_frequency: fee.fee_frequency,
   //     total_amount: parseFloat(fee.assigned_amount),
   //     paid_amount: parseFloat(fee.paid_amount),
-  //     pending_amount: parseFloat(fee.pending_amount),
+  //     pending_amount: actualPending, //  Correct pending
   //     fine_amount: totalFine,
   //     status: fee.status,
   //     assigned_on: fee.assigned_on,
   //     installments: installmentsWithFine,
   //   });
-  // }
+  // } 
+
+  //new fine calculation based
+  for (const fee of studentFees) {
+  //Here we Get installments
+  const installments = await schoolAdminModel.getStudentFeeInstallments(
+    fee.student_fee_id,
+  );
+  const connection = await db.getConnection();
+  //Here we Get applicable fine rule
+  const fineRule = await schoolAdminModel.getActiveFineRule(
+    connection,
+    school_id,
+    fee.fee_head_id,
+  );
+  connection.release();
+  
+  //Here we Calculate fine for each installment
+  const installmentsWithFine = installments.map((inst) => {
+    const calculatedStatus = getInstallmentStatus(inst);
+    
+    let fine = 0;
+    
+    // ✅ Paid installments - get fine from payment table
+    if (inst.status === "paid") {
+      // Find payment for this installment from payment history
+      const payment = paymentHistory.find(
+        p => p.student_fee_installment_id === inst.id
+      );
+      fine = payment ? parseFloat(payment.fine_amount || 0) : 0;
+    } 
+    // ✅ Pending overdue - calculate fine
+    else if (inst.status === "pending" && calculatedStatus === "overdue") {
+      fine = calculateFine(inst, fineRule);
+    }
+
+    return {
+      ...inst,
+      calculated_status: calculatedStatus,
+      fine_amount: fine,
+      total_amount: parseFloat(inst.amount) + fine,
+    };
+  });
+
+  //Here we Sum up fines for this fee
+  const totalFine = installmentsWithFine.reduce(
+    (sum, inst) => sum + inst.fine_amount,
+    0,
+  );
+
+  //Here we Track fines by year
+  if (fee.academic_year === currentYear) {
+    currentYearTotalFine += totalFine;
+  } else {
+    previousYearTotalFine += totalFine;
+  }
+
+  // ✅ Calculate actual pending (excludes waived)
+  const actualPending = installmentsWithFine
+    .filter(inst => inst.status === 'pending' || inst.calculated_status === 'overdue')
+    .reduce((sum, inst) => sum + parseFloat(inst.amount), 0);
+
+  feeBreakdown.push({
+    student_fee_id: fee.student_fee_id,
+    fee_id: fee.fee_id,
+    fee_head_name: fee.fee_head_name,
+    academic_year: fee.academic_year,
+    class_name: fee.class_name,
+    base_amount: parseFloat(fee.base_amount),
+    fee_frequency: fee.fee_frequency,
+    total_amount: parseFloat(fee.assigned_amount),
+    paid_amount: parseFloat(fee.paid_amount),
+    pending_amount: actualPending,  // ✅ Correct pending
+    fine_amount: totalFine,
+    status: fee.status,
+    assigned_on: fee.assigned_on,
+    installments: installmentsWithFine,
+  });
+}
 
   // 6. Transport fees breakdown
   for (const tf of studentTransportFees) {
@@ -2672,15 +2744,15 @@ export async function getStudentFeesService(
   //   (f) => f.academic_year !== currentYear && f.status !== "paid",
   // );
 
-  // 7. Payment history — normal + transport combined
-  const normalPaymentHistory =
-    await schoolAdminModel.getStudentPaymentHistory(student_id);
-  const transportPaymentHistory =
-    await schoolAdminModel.getStudentTransportPaymentHistory(student_id);
+  // // 7. Payment history — normal + transport combined // upar add kiya hai fine rule ke liye
+  // const normalPaymentHistory =
+  //   await schoolAdminModel.getStudentPaymentHistory(student_id);
+  // const transportPaymentHistory =
+  //   await schoolAdminModel.getStudentTransportPaymentHistory(student_id);
 
-  const paymentHistory = [...normalPaymentHistory, ...transportPaymentHistory]
-    .sort((a, b) => new Date(b.paid_on) - new Date(a.paid_on))
-    .slice(0, 10);
+  // const paymentHistory = [...normalPaymentHistory, ...transportPaymentHistory]
+  //   .sort((a, b) => new Date(b.paid_on) - new Date(a.paid_on))
+  //   .slice(0, 10);
 
   // 8. Summary
   const currentYearFees = feeBreakdown.filter(
