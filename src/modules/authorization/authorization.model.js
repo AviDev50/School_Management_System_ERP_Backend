@@ -2,30 +2,23 @@
 // import jwt from "jsonwebtoken";
 import db from "../../config/db.js";
 
-//here we  Get user by email (for login)
-export async function getUserByEmail(user_email, connection = null) {
-  const conn = connection || (await db.getConnection());
-  try {
-    const [users] = await conn.query(
-      `SELECT 
-        user_id, 
-        school_id, 
-        name, 
-        user_email, 
-        password, 
-        role, 
-        status,
-        created_at
-      FROM users 
-      WHERE user_email = ?`,
-      [user_email],
-    );
-    return users[0] || null;
-  } finally {
-    if (!connection) conn.release();
-  }
+export async function getUserByEmail(user_email) {
+  const [users] = await db.query(
+    `SELECT 
+      user_id, 
+      school_id, 
+      name, 
+      user_email, 
+      password, 
+      role, 
+      status,
+      created_at
+    FROM users 
+    WHERE user_email = ?`,
+    [user_email]
+  );
+  return users[0] || null;
 }
-
 // Save device token (update if exists)
 export async function saveDeviceToken(user_id, device_token, device_type) {
   const query = `
@@ -42,18 +35,11 @@ export async function saveDeviceToken(user_id, device_token, device_type) {
 }
 
 // Update last login timestamp
-export async function updateLastLogin(userId, connection = null) {
-  const conn = connection || (await db.getConnection());
-  try {
-    await conn.query(
-      `UPDATE users 
-       SET updated_at = CURRENT_TIMESTAMP 
-       WHERE user_id = ?`,
-      [userId],
-    );
-  } finally {
-    if (!connection) conn.release();
-  }
+export async function updateLastLogin(userId) {
+  await db.query(
+    `UPDATE users SET updated_at = CURRENT_TIMESTAMP WHERE user_id = ?`,
+    [userId]
+  );
 }
 
 export async function getPermissionsForUser(user_id, school_id, role) {
@@ -93,21 +79,6 @@ export async function getPermissionsForUser(user_id, school_id, role) {
 
   return [...rolePermSet];
 }
-
-// // Update super admin last login
-// export async function updateSuperAdminLastLogin(adminId, connection = null) {
-//   const conn = connection || await db.getConnection();
-//   try {
-//     await conn.query(
-//       `UPDATE super_admin
-//        SET updated_at = CURRENT_TIMESTAMP
-//        WHERE super_admin_id = ?`,
-//       [adminId]
-//     );
-//   } finally {
-//     if (!connection) conn.release();
-//   }
-// }
 
 export async function getStudentByUserId(user_id, school_id) {
   const [rows] = await db.query(
@@ -161,4 +132,28 @@ export async function checkEmailExists(user_email, connection = null) {
   } finally {
     if (!connection) conn.release();
   }
+}
+
+// authorization.model.js
+
+// Single device logout
+export async function deactivateDeviceToken(user_id, device_type) {
+  const [result] = await db.query(
+    `UPDATE device_tokens 
+     SET is_active = 0, updated_at = CURRENT_TIMESTAMP
+     WHERE user_id = ? AND device_type = ?`,
+    [user_id, device_type]
+  );
+  return result;
+}
+
+// All devices logout
+export async function deactivateAllDeviceTokens(user_id) {
+  const [result] = await db.query(
+    `UPDATE device_tokens 
+     SET is_active = 0, updated_at = CURRENT_TIMESTAMP
+     WHERE user_id = ?`,
+    [user_id]
+  );
+  return result;
 }

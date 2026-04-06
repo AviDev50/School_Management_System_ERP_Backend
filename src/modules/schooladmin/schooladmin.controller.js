@@ -3348,7 +3348,7 @@ export async function assignRolePermissions(req, res) {
 export async function removeRolePermission(req, res) {
   try {
     const { role, permission_ids } = req.body;
-    const { school_id } = req.user; // ← token se
+    const { school_id } = req.user;
 
     if (!role || !permission_ids) {
       return res.status(400).json({
@@ -3606,6 +3606,7 @@ export async function collectFeePayment(req, res) {
       payment_gateway,
       remarks,
     } = req.body;
+    console.log(req.body)
 
     if (!student_id) {
       return res

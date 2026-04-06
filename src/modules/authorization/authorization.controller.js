@@ -1,4 +1,5 @@
 import * as authService from "./authorization.service.js";
+import * as authModel from "./authorization.model.js";
 
 //new with token
 export async function login(req, res) {
@@ -12,17 +13,20 @@ export async function login(req, res) {
       });
     }
 
-    // Optional: device_type validation agar device_token diya ho
-    if (
-      device_token &&
-      device_type &&
-      !["android", "ios", "web"].includes(device_type)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "device_type must be android, ios, or web",
-      });
-    }
+   // Agar device_token hai toh device_type bhi mandatory hai
+if (device_token && !device_type) {
+  return res.status(400).json({
+    success: false,
+    message: "device_type is required when device_token is provided"
+  });
+}
+
+if (device_token && device_type && !["android", "ios", "web"].includes(device_type)) {
+  return res.status(400).json({
+    success: false,
+    message: "device_type must be android, ios, or web"
+  });
+}
 
     const result = await authService.loginService(
       user_email,
@@ -141,6 +145,40 @@ export async function getCurrentUser(req, res) {
     return res.status(500).json({
       success: false,
       message: "Internal server error",
+    });
+  }
+}
+
+// authorization.controller.js
+export async function logout(req, res) {
+  try {
+    const { device_type } = req.body;
+    const user_id = req.user.user_id;
+
+    // Agar device_type diya hai toh sirf us device ka token deactivate karo
+    // Nahi diya toh us user ke saare tokens deactivate karo
+    if (device_type) {
+      if (!["android", "ios", "web"].includes(device_type)) {
+        return res.status(400).json({
+          success: false,
+          message: "device_type must be android, ios, or web"
+        });
+      }
+      await authModel.deactivateDeviceToken(user_id, device_type);
+    } else {
+      await authModel.deactivateAllDeviceTokens(user_id);
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: "Logout successful"
+    });
+
+  } catch (error) {
+    console.error("Logout Error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error. Please try again later."
     });
   }
 }
