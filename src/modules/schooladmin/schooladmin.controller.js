@@ -1,6 +1,7 @@
 import * as schoolAdminService from "./schooladmin.service.js";
 import { validationResult, body, param, query } from "express-validator";
 import { getCurrentAcademicYear } from "../../utils/academicYear.utils.js"
+import {   clearUserPermissionCache,clearPermissionCache  } from '../../middlewares/permission.middleware.js';
 
 export async function registerTeacher(req, res) {
   try {
@@ -3291,7 +3292,7 @@ export async function getRolePermissions(req, res) {
 export async function assignRolePermissions(req, res) {
   try {
     const { role, permission_ids } = req.body;
-    const { school_id } = req.user; // ← token se
+    const { school_id } = req.user;
 
     if (!role || !permission_ids) {
       return res.status(400).json({
@@ -3328,6 +3329,9 @@ export async function assignRolePermissions(req, res) {
       permission_ids,
       school_id,
     );
+
+    //Us school ke saare cached permissions clear  kar rahe hai yaha
+    clearPermissionCache();
 
     return res.status(200).json({
       success: true,
@@ -3389,6 +3393,9 @@ export async function removeRolePermission(req, res) {
       permissionIds,
       school_id,
     );
+
+      //Us school ke saare cached permissions clear  kar rahe hai yaha
+clearPermissionCache();
 
     if (result.affectedRows === 0) {
       return res.status(404).json({
@@ -3501,6 +3508,8 @@ export async function saveUserPermissions(req, res) {
       school_id,
     );
 
+        clearUserPermissionCache(user_id); //for clearing cache
+
     return res.status(200).json({
       success: true,
       message: "User permissions saved successfully",
@@ -3520,77 +3529,6 @@ export async function saveUserPermissions(req, res) {
 // ============================================
 // CONTROLLER - paymentController.js final version
 // ============================================
-
-//old without transport
-// export async function collectFeePayment(req, res) {
-//   try {
-//     const school_id = req.user.school_id;
-//     const user_id = req.user.user_id;
-
-//     const {
-//       student_id,
-//       installment_ids,
-//       payment_mode,
-//       transaction_ref,
-//       payment_gateway,
-//       remarks,
-//     } = req.body;
-
-//     if (!student_id) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Student ID is required",
-//       });
-//     }
-
-//     if (!Array.isArray(installment_ids) || installment_ids.length === 0) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "At least one installment is required",
-//       });
-//     }
-
-//     if (!payment_mode) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "Payment mode is required",
-//       });
-//     }
-
-//     const result = await schoolAdminService.collectFeePaymentService({
-//       school_id,
-//       student_id,
-//       installment_ids,
-//       payment_mode,
-//       transaction_ref,
-//       payment_gateway,
-//       remarks,
-//     });
-
-//     return res.status(200).json({
-//       success: true,
-//       message: "Payment collected successfully",
-//       data: result,
-//     });
-//   } catch (error) {
-//     console.error("Fee Payment Error:", error.message);
-
-//     const statusMap = {
-//       "Student not found in this school": 404,
-//       "No pending installments found": 404,
-//       "Some installments are already paid or invalid": 400,
-//       "Installments belong to multiple fee records": 400,
-//       "Fee record not found": 404,
-//     };
-
-//     const statusCode = statusMap[error.message] || 500;
-
-//     return res.status(statusCode).json({
-//       success: false,
-//       message: error.message || "Failed to collect payment",
-//     });
-//   }
-// }
 
 //new with transport
 export async function collectFeePayment(req, res) {
@@ -3891,39 +3829,6 @@ export async function generateMarksheet(req, res) {
       .json({ success: false, message: "Internal server error" });
   }
 }
-
-//old
-// export async function generateMarksheet(req, res) {
-//   try {
-//     const { school_id } = req.user;
-//     const { student_id, academic_year } = req.query;
-
-//     if (!student_id || !academic_year) {
-//       return res.status(400).json({
-//         success: false,
-//         message: "student_id and academic_year are required",
-//       });
-//     }
-
-//     const data = await schoolAdminService.generateMarksheetService({
-//       school_id,
-//       student_id,
-//       academic_year,
-//     });
-
-//     res.json({
-//       success: true,
-//       data,
-//     });
-//   } catch (error) {
-//     res.status(400).json({
-//       success: false,
-//       message: error.message,
-//     });
-//   }
-// }
-
-//////////////////////admit card////////////////////////////////
 
 export async function generateAdmitCard(req, res) {
   try {
