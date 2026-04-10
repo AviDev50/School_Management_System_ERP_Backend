@@ -81,11 +81,16 @@ class PushNotificationService {
   // Handle failed tokens
   async handleFailedTokens(response, tokens) {
     const failedTokens = [];
-    response.responses.forEach((resp, idx) => {
-      if (!resp.success) {
-        failedTokens.push(tokens[idx]);
-      }
-    });
+ // SAHI — sirf invalid tokens deactivate karo
+response.responses.forEach((resp, idx) => {
+  if (
+    !resp.success &&
+    (resp.error?.code === "messaging/invalid-registration-token" ||
+      resp.error?.code === "messaging/registration-token-not-registered")
+  ) {
+    failedTokens.push(tokens[idx]);
+  }
+});
 
     if (failedTokens.length > 0) {
       await schoolAdminModel.deactivateDeviceTokens(failedTokens);

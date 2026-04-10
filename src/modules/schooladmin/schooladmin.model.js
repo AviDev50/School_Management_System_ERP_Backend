@@ -4081,15 +4081,27 @@ export const getNotificationRecipientsCount = async ({
 /**
  * Get total recipients count for a notification
  */
+//old
+// export const getRecipientsCount = async (connection, notification_id) => {
+//   const query = `
+//     SELECT COUNT(*) AS count
+//     FROM notification_recipients
+//     WHERE notification_id = ?
+//   `;
+
+//   const conn = connection || db;
+//   const [rows] = await conn.query(query, [notification_id]);
+//   return rows[0].count;
+// };
+
+//new
 export const getRecipientsCount = async (connection, notification_id) => {
   const query = `
     SELECT COUNT(*) AS count
     FROM notification_recipients
     WHERE notification_id = ?
   `;
-
-  const conn = connection || db;
-  const [rows] = await conn.query(query, [notification_id]);
+  const [rows] = await connection.query(query, [notification_id]);
   return rows[0].count;
 };
 
@@ -4292,23 +4304,23 @@ export async function deactivateDeviceTokens(tokens) {
   return result;
 }
 
-// Create notification with push
-export async function createNotificationWithPush(
-  school_id,
-  sender_id,
-  title,
-  description,
-) {
-  const query =
-    "INSERT INTO notifications (school_id, sender_id, title, description) VALUES (?, ?, ?, ?)";
-  const [result] = await db.query(query, [
-    school_id,
-    sender_id,
-    title,
-    description,
-  ]);
-  return result.insertId;
-}
+// // Create notification with push
+// export async function createNotificationWithPush(
+//   school_id,
+//   sender_id,
+//   title,
+//   description,
+// ) {
+//   const query =
+//     "INSERT INTO notifications (school_id, sender_id, title, description) VALUES (?, ?, ?, ?)";
+//   const [result] = await db.query(query, [
+//     school_id,
+//     sender_id,
+//     title,
+//     description,
+//   ]);
+//   return result.insertId;
+// }
 
 //////////////////////role-permissions////////////////////////////////////////////
 // Get all permissions
@@ -6002,7 +6014,6 @@ export async function getTodayStudentAttendance(school_id) {
   return result;
 }
 
-// Aaj ke teacher attendance ka breakdown (P/A/L/H/OL)
 export async function getTodayTeacherAttendance(school_id) {
   const today = new Date().toISOString().split("T")[0];
 
@@ -6011,6 +6022,29 @@ export async function getTodayTeacherAttendance(school_id) {
        status,
        COUNT(*) AS count
      FROM teacher_attendance
+     WHERE school_id = ? AND attendance_date = ?
+     GROUP BY status`,
+    [school_id, today],
+  );
+
+  const result = { P: 0, A: 0, L: 0, H: 0, OL: 0, total_marked: 0 };
+
+  rows.forEach((row) => {
+    result[row.status] = row.count;
+    result.total_marked += row.count;
+  });
+
+  return result;
+}
+
+export async function getTodayAccountantAttendance(school_id) {
+  const today = new Date().toISOString().split("T")[0];
+
+  const [rows] = await db.query(
+    `SELECT 
+       status,
+       COUNT(*) AS count
+     FROM accountant_attendance
      WHERE school_id = ? AND attendance_date = ?
      GROUP BY status`,
     [school_id, today],
