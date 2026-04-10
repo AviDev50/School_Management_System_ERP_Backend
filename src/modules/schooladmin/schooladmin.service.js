@@ -4058,6 +4058,11 @@ export const createNotification = async ({
     }
 
     await connection.commit();
+    // Pehle count lo — connection release se pehle
+const count = await schoolAdminModel.getRecipientsCount(
+  connection,
+  notificationId
+);
 
     // 4. PUSH NOTIFICATION BHEJO (transaction ke baad)
     // Transaction commit hone ke baad push bhejenge taaki DB rollback ho to push na jaye
@@ -4075,12 +4080,9 @@ export const createNotification = async ({
     }
 
     return {
-      notification_id: notificationId,
-      recipients_count: await schoolAdminModel.getRecipientsCount(
-        connection,
-        notificationId,
-      ),
-    };
+  notification_id: notificationId,
+  recipients_count: count,
+};
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -5993,6 +5995,7 @@ export async function getDashboardStatsService(school_id) {
     totalSections,
     todayStudentAttendance,
     todayTeacherAttendance,
+    todayAccountantAttendance,
   ] = await Promise.all([
     schoolAdminModel.getTotalStudents(school_id),
     schoolAdminModel.getTotalTeachers(school_id),
@@ -6001,6 +6004,7 @@ export async function getDashboardStatsService(school_id) {
     schoolAdminModel.getTotalSections(school_id),
     schoolAdminModel.getTodayStudentAttendance(school_id),
     schoolAdminModel.getTodayTeacherAttendance(school_id),
+    schoolAdminModel.getTodayAccountantAttendance(school_id),
   ]);
 
   return {
@@ -6011,6 +6015,7 @@ export async function getDashboardStatsService(school_id) {
     total_sections: totalSections,
     today_student_attendance: todayStudentAttendance,
     today_teacher_attendance: todayTeacherAttendance,
+    today_accountant_attendance: todayAccountantAttendance,
   };
 }
 

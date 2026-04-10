@@ -83,11 +83,9 @@ export const checkPermission = (permissionKey) => {
   };
 };
 
-
 export const clearPermissionCache = () => {
   permissionCache.clear();
 };
-
 
 export const clearUserPermissionCache = (user_id) => {
   for (const key of permissionCache.keys()) {
