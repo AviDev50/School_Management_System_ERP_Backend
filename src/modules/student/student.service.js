@@ -1,17 +1,17 @@
 import db from "../../config/db.js";
-import bcrypt from "bcrypt";
-import * as studentModel from "./student.model.js";
-import crypto from "crypto";
-import Razorpay from "razorpay";
-import * as schoolAdminModel from "../schooladmin/schooladmin.model.js";
+import bcrypt from 'bcrypt';
+import * as studentModel from './student.model.js';
+import crypto from 'crypto';
+import Razorpay from 'razorpay';
+import * as schoolAdminModel from "../schooladmin/schooladmin.model.js"
 
 export async function getStudentAttendanceForStudentSideService(
   school_id,
-  student_id,
+  student_id
 ) {
   return await studentModel.getStudentAttendanceByStudentId(
     school_id,
-    student_id,
+    student_id
   );
 }
 
@@ -43,7 +43,9 @@ export async function submitHomework(req) {
   }
 
   // 🔹 Single PDF — optional, null bhi allowed
-  const attachment = req.file ? req.file.path.replace(/\\/g, "/") : null;
+  const attachment = req.file
+    ? req.file.path.replace(/\\/g, "/")
+    : null;
 
   await studentModel.submitHomework({
     homework_id,
@@ -63,7 +65,7 @@ export async function getStudentHomeworkSubjectWiseService({
   baseUrl,
 }) {
   if (!student_id) throw new Error("Student ID missing");
-  if (!school_id) throw new Error("School ID missing");
+  if (!school_id)  throw new Error("School ID missing");
 
   const rows = await studentModel.getStudentHomeworkSubjectWise(
     student_id,
@@ -71,12 +73,12 @@ export async function getStudentHomeworkSubjectWiseService({
   );
 
   return rows.map((hw) => ({
-    subject_id: hw.subject_id,
+    subject_id:   hw.subject_id,
     subject_name: hw.subject_name,
-    homework_id: hw.homework_id,
-    description: hw.description,
-    due_date: hw.due_date,
-    status: hw.status,
+    homework_id:  hw.homework_id,
+    description:  hw.description,
+    due_date:     hw.due_date,
+    status:       hw.status,
     submitted_at: hw.submitted_at,
 
     // Teacher ki PDF — optional

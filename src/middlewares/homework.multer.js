@@ -44,5 +44,5 @@ export const teacherHomeworkUpload = multer({
 export const studentHomeworkUpload = multer({
   storage: studentStorage,
   fileFilter: pdfOnlyFilter,
-  limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
+  limits: { fileSize: 1 * 1024 * 1024 },
 });

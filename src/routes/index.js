@@ -4,9 +4,17 @@ import superAdmin from "../modules/superadmin/superadmin.routes.js"
 import student from "../modules/student/student.routes.js"
 import teacher from "../modules/teacher/teacher.routes.js"
 import accountant from "../modules/accountant/accountant.routes.js"
-import {authMiddleware} from "../middlewares/auth.middleware.js";
-import studentImport from "../modules/studentImport/studentImport.routes.js"
+import { authMiddleware} from "../middlewares/auth.middleware.js";
+import studentImport from "../modules/StudentImport/studentImport.routes.js"
+import notification from "../modules/inapp+pushnotification/pushnotification.routes.js"
 const router = Router();
+
+// router.use("/schooladmin", schooladmin);
+// router.use("/superAdmin", superAdmin);
+// router.use("/student", student);
+// router.use("/teacher", teacher);
+// router.use("/accountant", accountant);
+//router.use("/authorization", authRoutes);
 
 //Direct module routes
  router.use("/schooladmin", schooladmin);
@@ -15,7 +23,7 @@ const router = Router();
  router.use("/teacher", teacher);
  router.use("/accountant", accountant);
  router.use("/studentImport", studentImport);
-
+ router.use("/notification", notification);
 //  router.use("/accountant",authMiddleware,checkRole(["accountant"]), accountant);
  
  

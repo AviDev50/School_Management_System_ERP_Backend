@@ -6,10 +6,15 @@ import {
   getStudentHomeworkSubjectWise,
   getStudentFeesStudentSide,
 } from "./student.controller.js";
-import { getMyNotifications } from "../schooladmin/schooladmin.controller.js";
-import { studentHomeworkUpload } from "../../middlewares/homework.multer.js";
-import { authMiddleware } from "../../middlewares/auth.middleware.js";
-import { studentUpload } from "../../middlewares/student.multer.js";
+import {
+  getMyNotifications,
+  markAllAsRead
+} from "../inapp+pushnotification/pushnotification.controller.js"
+import { 
+  studentHomeworkUpload 
+} from "../../middlewares/homework.multer.js";
+import { authMiddleware } from '../../middlewares/auth.middleware.js';
+import {studentUpload} from "../../middlewares/student.multer.js"
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
@@ -19,15 +24,15 @@ const router = express.Router();
 router.get(
   "/getStudentDetailsByIdStudentSide",
   authMiddleware,
-  checkPermission("submit_homework"),
+  checkPermission("view_one_student_profile"),
   getStudentDetailsByIdStudentSide,
 );
 
 router.get(
   "/getStudentAttendanceForStudentSide",
   authMiddleware,
-  checkPermission("view_students"),
-  getStudentAttendanceForStudentSide,
+  checkPermission("view_one_student_attendance"), 
+  getStudentAttendanceForStudentSide
 );
 
 ///////////////homework/////////////////////////////////////////////////////////////////
@@ -47,7 +52,14 @@ router.get(
   getStudentHomeworkSubjectWise,
 );
 
-// ///////////////////////////student side fee payment/////////////////////////////
+router.get(
+  "/getMyNotifications",
+  authMiddleware,
+  checkPermission("notification.view"),
+  getMyNotifications,
+);
+
+///////////////////////////student side fee payment/////////////////////////////
 //get student fees same api call here
 router.get(
   "/getStudentFeesStudentSide",
@@ -56,38 +68,13 @@ router.get(
   getStudentFeesStudentSide,
 );
 
-// router.post(
-//   "/initiatePayment",
-//   authMiddleware,
-//   checkPermission("submit_homework"),
-//   initiatePayment,
-// );
-
-// router.post(
-//   "/verifyPayment",
-//   authMiddleware,
-//   checkPermission("submit_homework"),
-//   verifyPayment,
-// );
-
-// //payment receipt generate from here
-// router.get(
-//   "/getPaymentHistory",
-//   authMiddleware,
-//   checkPermission("submit_homework"),
-//   getPaymentHistory,
-// );
-
-// // NO authMiddleware - Razorpay directly calls this , not added in server
-// router.post("/webhook", handleWebhook);
-
-////////////////////////////////////student side api reuse from school admin/////////////////////////////////
-
-router.get(
-  "/getMyNotifications",
+router.put(
+  "/markAllAsRead",
   authMiddleware,
-  checkPermission("notification.view"),
-  getMyNotifications,
+  checkPermission("notification.send"),
+  markAllAsRead,
 );
+
+
 
 export default router;

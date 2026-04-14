@@ -9,7 +9,7 @@ import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
 const router = express.Router();
-import { getAllClasses,getMyNotifications } from "../schooladmin/schooladmin.controller.js";
+import { getAllClasses,createSection,updateSection,getAllSections,deleteSection } from "../schooladmin/schooladmin.controller.js";
 
 router.get(
   "/getAllClasses",
@@ -18,27 +18,47 @@ router.get(
   getAllClasses,
 );
 
+router.post(
+  "/createSection",
+  authMiddleware,
+  checkPermission("manage_sections"),
+  createSection,
+);
+
+//best way layered architecture
+router.put(
+  "/updateSection",
+  authMiddleware,
+  checkPermission("manage_sections"),
+  updateSection,
+);
+
+router.get(
+  "/getAllSections",
+  authMiddleware,
+  checkPermission("manage_sections"),
+  getAllSections,
+);
+
+router.delete(
+  "/deleteSection",
+  authMiddleware,
+  checkPermission("manage_sections"),
+  deleteSection,
+);
+
 router.get(
   "/getAccountantByIdAccountantSide",
   authMiddleware,
-  checkPermission("view_accountants"),
+  checkPermission("manage_sections"),
   getAccountantByIdAccountantSide,
 );
 
 router.get(
   "/getAccountantAttendanceForAccountantSide",
   authMiddleware,
- checkPermission("view_accountants"),
+ checkPermission("manage_sections"),
   getAccountantAttendanceForAccountantSide
 );
-
-router.get(
-  "/getMyNotifications",
-  authMiddleware,
-  checkPermission("notification.view"),
-  getMyNotifications,
-);
-
-
 
 export default router
