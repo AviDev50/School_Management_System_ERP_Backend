@@ -1,6 +1,5 @@
 import * as studentService from "./student.service.js";
-import * as schoolAdminService from "../schooladmin/schooladmin.service.js";
-import crypto from "crypto";
+import * as schoolAdminService from "../schooladmin/schooladmin.service.js"
 
 //used service of schooladmin here
 export async function getStudentDetailsByIdStudentSide(req, res) {
@@ -10,7 +9,7 @@ export async function getStudentDetailsByIdStudentSide(req, res) {
     const result = await schoolAdminService.getStudentByIdService(
       student_id,
       school_id,
-      req,
+      req
     );
 
     if (!result) {
@@ -25,6 +24,7 @@ export async function getStudentDetailsByIdStudentSide(req, res) {
       message: "Student details fetched successfully",
       data: result,
     });
+
   } catch (error) {
     return res.status(400).json({
       success: false,
@@ -48,7 +48,7 @@ export async function getStudentAttendanceForStudentSide(req, res) {
     const result =
       await studentService.getStudentAttendanceForStudentSideService(
         school_id,
-        student_id,
+        student_id
       );
 
     res.json({
@@ -65,6 +65,7 @@ export async function getStudentAttendanceForStudentSide(req, res) {
 }
 
 ///////////////homework/////////////////////////////////////////////////////////////////
+
 
 export async function submitHomework(req, res) {
   try {
@@ -85,9 +86,7 @@ export async function submitHomework(req, res) {
       return res.status(409).json({ success: false, message: err.message });
     }
 
-    return res
-      .status(500)
-      .json({ success: false, message: "Internal server error" });
+    return res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -105,9 +104,7 @@ export async function getStudentHomeworkSubjectWise(req, res) {
     return res.json({ success: true, data });
   } catch (err) {
     console.error("getStudentHomeworkSubjectWise error:", err.message);
-    return res
-      .status(500)
-      .json({ success: false, message: "Internal server error" });
+    return res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -119,24 +116,24 @@ export async function getStudentFeesStudentSide(req, res) {
     const { academic_year } = req.query;
 
     // Auto-detect based on role
-    if (req.user.role === "student") {
+    if (req.user.role === 'student') {
       // Student apni hi fees dekh sakta
       student_id = req.user.student_id;
-
+      
       if (!student_id) {
         return res.status(403).json({
           success: false,
-          message: "Student ID not found in session",
+          message: "Student ID not found in session"
         });
       }
     } else {
       // Accountant/Admin query param se le sakta
       student_id = req.query.student_id;
-
+      
       if (!student_id) {
         return res.status(400).json({
           success: false,
-          message: "student_id is required",
+          message: "student_id is required"
         });
       }
     }
@@ -167,5 +164,4 @@ export async function getStudentFeesStudentSide(req, res) {
     });
   }
 }
-
 

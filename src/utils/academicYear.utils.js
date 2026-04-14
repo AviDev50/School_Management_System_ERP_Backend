@@ -1,6 +1,5 @@
 import db from "../config/db.js";
 
-
 // Get current academic year
 export async function getCurrentAcademicYears(school_id) {
   const [rows] = await db.query(
@@ -15,7 +14,7 @@ export async function getCurrentAcademicYears(school_id) {
 }
 
 // Ye function saari services mein use hoga
-// Frontend se academic_year lene ki zarurat nahi padegi
+// Frontend se academic_year lene ki zarurat nahi padegi ab hamko 
 export async function getCurrentAcademicYear(school_id) {
   const year = await getCurrentAcademicYears(school_id);
 
