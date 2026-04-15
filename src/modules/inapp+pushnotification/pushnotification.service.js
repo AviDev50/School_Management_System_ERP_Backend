@@ -4,7 +4,8 @@ import * as pushNotificationModel from "./pushnotification.model.js"
 import pushNotificationService from "../helper/pushNotificationService.js";
 
 ///////////////////in-app notifications////////////////////////////
-//with push notification
+
+//this api working for push and in-app both notification 
 export const createNotification = async ({
   school_id,
   sender_id,
@@ -18,13 +19,13 @@ export const createNotification = async ({
     await connection.beginTransaction();
 
     // 1. Create notification
-    const notificationId = await schoolAdminModel.createNotification(
+    const notificationId = await pushNotificationModel.createNotification(
       connection,
       { school_id, sender_id, title, description },
     );
 
     // 2. Create targets
-    await schoolAdminModel.createNotificationTargets(connection, {
+    await pushNotificationModel.createNotificationTargets(connection, {
       notification_id: notificationId,
       school_id,
       targets,
@@ -38,7 +39,7 @@ export const createNotification = async ({
       });
 
       if (recipientIds.length > 0) {
-        await schoolAdminModel.createNotificationRecipients(connection, {
+        await pushNotificationModel.createNotificationRecipients(connection, {
           notification_id: notificationId,
           school_id,
           recipient_ids: recipientIds,
@@ -59,7 +60,7 @@ export const createNotification = async ({
 
     return {
       notification_id: notificationId,
-      recipients_count: await schoolAdminModel.getRecipientsCount(
+      recipients_count: await pushNotificationModel.getRecipientsCount(
         connection,
         notificationId,
       ),
@@ -83,32 +84,32 @@ export const getRecipientsByTarget = async (
 
   switch (target_type) {
     case "individual":
-      return await schoolAdminModel.getIndividualRecipients(connection, {
+      return await pushNotificationModel.getIndividualRecipients(connection, {
         school_id,
         user_id: target_user_id,
       });
 
     case "class_section":
-      return await schoolAdminModel.getClassSectionRecipients(connection, {
+      return await pushNotificationModel.getClassSectionRecipients(connection, {
         school_id,
         class_id,
         section_id,
       });
 
     case "class":
-      return await schoolAdminModel.getClassRecipients(connection, {
+      return await pushNotificationModel.getClassRecipients(connection, {
         school_id,
         class_id,
       });
 
     case "role_based":
-      return await schoolAdminModel.getRoleBasedRecipients(connection, {
+      return await pushNotificationModel.getRoleBasedRecipients(connection, {
         school_id,
         role,
       });
 
     case "school_wide":
-      return await schoolAdminModel.getSchoolWideRecipients(connection, {
+      return await pushNotificationModel.getSchoolWideRecipients(connection, {
         school_id,
       });
 
@@ -123,7 +124,7 @@ export const getRecipientsByTarget = async (
 export const getMyNotifications = async ({ recipient_id, school_id, page, limit, is_read }) => {
   const offset = (page - 1) * limit;
 
-  const notifications = await schoolAdminModel.getMyNotifications({
+  const notifications = await pushNotificationModel.getMyNotifications({
     recipient_id,
     school_id,
     limit,
@@ -131,13 +132,13 @@ export const getMyNotifications = async ({ recipient_id, school_id, page, limit,
     is_read
   });
 
-  const totalCount = await schoolAdminModel.getMyNotificationsCount({
+  const totalCount = await pushNotificationModel.getMyNotificationsCount({
     recipient_id,
     school_id,
     is_read
   });
 
-  const unreadCount = await schoolAdminModel.getUnreadCount({
+  const unreadCount = await pushNotificationModel.getUnreadCount({
     recipient_id,
     school_id
   });
@@ -158,7 +159,7 @@ export const getMyNotifications = async ({ recipient_id, school_id, page, limit,
  * Get unread notification count for user
  */
 export const getUnreadCount = async ({ recipient_id, school_id }) => {
-  return await schoolAdminModel.getUnreadCount({ recipient_id, school_id });
+  return await pushNotificationModel.getUnreadCount({ recipient_id, school_id });
 };
 
 /**
@@ -169,7 +170,7 @@ export const getNotificationById = async ({
   recipient_id,
   school_id,
 }) => {
-  return await schoolAdminModel.getNotificationById({
+  return await pushNotificationModel.getNotificationById({
     notification_id,
     recipient_id,
     school_id,
@@ -180,7 +181,7 @@ export const getNotificationById = async ({
  * Mark notification as read
  */
 export const markAsRead = async ({ notification_id, recipient_id }) => {
-  const result = await schoolAdminModel.markAsRead({
+  const result = await pushNotificationModel.markAsRead({
     notification_id,
     recipient_id,
   });
@@ -192,7 +193,7 @@ export const markAsRead = async ({ notification_id, recipient_id }) => {
  * Mark all notifications as read for user
  */
 export const markAllAsRead = async ({ recipient_id, school_id }) => {
-  return await schoolAdminModel.markAllAsRead({ recipient_id, school_id });
+  return await pushNotificationModel.markAllAsRead({ recipient_id, school_id });
 };
 
 /**
@@ -207,7 +208,7 @@ export const updateNotification = async ({
   status,
 }) => {
   // Check if user is the sender
-  const notification = await schoolAdminModel.getNotificationBySender({
+  const notification = await pushNotificationModel.getNotificationBySender({
     notification_id,
     school_id,
     sender_id,
@@ -226,7 +227,7 @@ export const updateNotification = async ({
     return notification;
   }
 
-  const result = await schoolAdminModel.updateNotification({
+  const result = await pushNotificationModel.updateNotification({
     notification_id,
     updateData,
   });
@@ -240,7 +241,7 @@ export const updateNotification = async ({
 export const deleteNotification = async ({ notification_ids, is_all, school_id, sender_id }) => {
   if (is_all === 1) {
     // Delete all notifications by sender
-    const result = await schoolAdminModel.deleteAllNotificationsBySender({
+    const result = await pushNotificationModel.deleteAllNotificationsBySender({
       school_id,
       sender_id
     });
@@ -251,14 +252,14 @@ export const deleteNotification = async ({ notification_ids, is_all, school_id, 
     
     for (const notification_id of notification_ids) {
       // Check if user is the sender
-      const notification = await schoolAdminModel.getNotificationBySender({
+      const notification = await pushNotificationModel.getNotificationBySender({
         notification_id,
         school_id,
         sender_id
       });
 
       if (notification) {
-        const result = await schoolAdminModel.deleteNotification({ notification_id });
+        const result = await pushNotificationModel.deleteNotification({ notification_id });
         if (result.affectedRows > 0) {
           deletedCount++;
         }
@@ -281,7 +282,7 @@ export const getNotificationRecipients = async ({
 }) => {
   const offset = (page - 1) * limit;
 
-  const recipients = await schoolAdminModel.getNotificationRecipients({
+  const recipients = await pushNotificationModel.getNotificationRecipients({
     notification_id,
     school_id,
     limit,
@@ -289,7 +290,7 @@ export const getNotificationRecipients = async ({
     is_read,
   });
 
-  const totalCount = await schoolAdminModel.getNotificationRecipientsCount({
+  const totalCount = await pushNotificationModel.getNotificationRecipientsCount({
     notification_id,
     school_id,
     is_read,
@@ -317,25 +318,25 @@ export const getSentNotifications = async ({
 }) => {
   const offset = (page - 1) * limit;
 
-  const notifications = await schoolAdminModel.getSentNotifications({
+  const notifications = await pushNotificationModel.getSentNotifications({
     sender_id,
     school_id,
     limit,
     offset,
   });
 
-  const totalCount = await schoolAdminModel.getSentNotificationsCount({
+  const totalCount = await pushNotificationModel.getSentNotificationsCount({
     sender_id,
     school_id,
   });
 
   // Add recipients count for each notification
   for (const notification of notifications) {
-    notification.recipients_count = await schoolAdminModel.getRecipientsCount(
+    notification.recipients_count = await pushNotificationModel.getRecipientsCount(
       null,
       notification.notification_id,
     );
-    notification.read_count = await schoolAdminModel.getReadCount(
+    notification.read_count = await pushNotificationModel.getReadCount(
       null,
       notification.notification_id,
     );
@@ -358,13 +359,13 @@ export const getSentNotifications = async ({
 
 // 1. Save Device Token
 export async function saveDeviceToken(user_id, device_token, device_type) {
-  return await schoolAdminModel.saveDeviceToken(user_id, device_token, device_type);
+  return await pushNotificationModel.saveDeviceToken(user_id, device_token, device_type);
 }
 
 // 2. Subscribe User to Topics
 export async function subscribeUserToTopics(user_id,school_id) {
   // Get user details
-  const user = await schoolAdminModel.getUserByIId(user_id,school_id);
+  const user = await pushNotificationModel.getUserByIId(user_id,school_id);
   if (!user) {
     throw new Error('User not found');
   }
@@ -376,7 +377,7 @@ export async function subscribeUserToTopics(user_id,school_id) {
 
   // If student, add class/section topics
   if (user.role === 'student') {
-    const student = await schoolAdminModel.getStudentByUserId(user_id);
+    const student = await pushNotificationModel.getStudentByUserId(user_id);
     if (student && student.class_id && student.section_id) {
       topics.push(`school_${user.school_id}_class_${student.class_id}`);
       topics.push(`school_${user.school_id}_class_${student.class_id}_section_${student.section_id}`);
@@ -399,13 +400,13 @@ async function getRecipientsByTargets(school_id, targets) {
     if (target.target_type === 'individual') {
       users = [target.target_user_id];
     } else if (target.target_type === 'class_section') {
-      users = await schoolAdminModel.getUsersByClassSection(school_id, target.class_id, target.section_id);
+      users = await pushNotificationModel.getUsersByClassSection(school_id, target.class_id, target.section_id);
     } else if (target.target_type === 'class') {
-      users = await schoolAdminModel.getUsersByClass(school_id, target.class_id);
+      users = await pushNotificationModel.getUsersByClass(school_id, target.class_id);
     } else if (target.target_type === 'role_based') {
-      users = await schoolAdminModel.getUsersByRole(school_id, target.role);
+      users = await pushNotificationModel.getUsersByRole(school_id, target.role);
     } else if (target.target_type === 'school_wide') {
-      users = await schoolAdminModel.getUsersBySchool(school_id);
+      users = await pushNotificationModel.getUsersBySchool(school_id);
     }
 
     users.forEach(user_id => recipientSet.add(user_id));

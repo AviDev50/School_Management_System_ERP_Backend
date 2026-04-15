@@ -165,7 +165,7 @@ export const createNotification = [
         }
       }
 
-      const result = await schoolAdminService.createNotification({
+      const result = await pushNotificationService.createNotification({
         school_id,
         sender_id,
         title,
@@ -212,7 +212,7 @@ export const getMyNotifications = [
 
       // If ID provided, return single notification
       if (notification_id) {
-        const notification = await schoolAdminService.getNotificationById({
+        const notification = await pushNotificationService.getNotificationById({
           notification_id,
           recipient_id,
           school_id
@@ -239,7 +239,7 @@ export const getMyNotifications = [
         ? (req.query.is_read === '1' || req.query.is_read === 'true' ? 1 : 0)
         : undefined;
 
-      const result = await schoolAdminService.getMyNotifications({
+      const result = await pushNotificationService.getMyNotifications({
         recipient_id,
         school_id,
         page,
@@ -271,7 +271,7 @@ export const getUnreadCount = async (req, res) => {
     const recipient_id = req.user.user_id;
     const school_id = req.user.school_id;
 
-    const count = await schoolAdminService.getUnreadCount({
+    const count = await pushNotificationService.getUnreadCount({
       recipient_id,
       school_id
     });
@@ -307,7 +307,7 @@ export const getNotificationById = [
       const recipient_id = req.user.user_id;
       const school_id = req.user.school_id;
 
-      const notification = await schoolAdminService.getNotificationById({
+      const notification = await pushNotificationService.getNotificationById({
         notification_id,
         recipient_id,
         school_id
@@ -351,7 +351,7 @@ export const markAsRead = [
       const notification_id = parseInt(req.params.id);
       const recipient_id = req.user.user_id;
 
-      const result = await schoolAdminService.markAsRead({
+      const result = await pushNotificationService.markAsRead({
         notification_id,
         recipient_id
       });
@@ -382,7 +382,7 @@ export const markAllAsRead = async (req, res) => {
     const recipient_id = req.user.user_id;
     const school_id = req.user.school_id;
 
-    const result = await schoolAdminService.markAllAsRead({
+    const result = await pushNotificationService.markAllAsRead({
       recipient_id,
       school_id
     });
@@ -418,7 +418,7 @@ export const updateNotification = [
       const sender_id = req.user.user_id;
       const { title, description, status } = req.body;
 
-      const result = await schoolAdminService.updateNotification({
+      const result = await pushNotificationService.updateNotification({
         notification_id,
         school_id,
         sender_id,
@@ -478,7 +478,7 @@ export const deleteNotification = [
         });
       }
 
-      const result = await schoolAdminService.deleteNotification({
+      const result = await pushNotificationService.deleteNotification({
         notification_ids: is_all === 1 ? null : notification_ids,
         is_all,
         school_id,
@@ -529,7 +529,7 @@ export const getNotificationRecipients = [
         ? (req.query.is_read === '1' || req.query.is_read === 'true' ? 1 : 0)
         : undefined;
 
-      const result = await schoolAdminService.getNotificationRecipients({
+      const result = await pushNotificationService.getNotificationRecipients({
         notification_id,
         school_id,
         page,
@@ -571,7 +571,7 @@ export const getSentNotifications = [
       const page = parseInt(req.query.page) || 1;
       const limit = parseInt(req.query.limit) || 20;
 
-      const result = await schoolAdminService.getSentNotifications({
+      const result = await pushNotificationService.getSentNotifications({
         sender_id,
         school_id,
         page,
@@ -613,7 +613,7 @@ export async function saveDeviceToken(req, res) {
   }
 
   try {
-    await schoolAdminService.saveDeviceToken(user_id, device_token, device_type);
+    await pushNotificationService.saveDeviceToken(user_id, device_token, device_type);
     return res.status(200).json({ success: true, message: 'Device token saved successfully' });
   } catch (error) {
     console.error('Error saving device token:', error);
@@ -627,7 +627,7 @@ export async function subscribeUserToTopics(req, res) {
   const school_id = req.user.school_id;
 
   try {
-    const topics = await schoolAdminService.subscribeUserToTopics(user_id,school_id);
+    const topics = await pushNotificationService.subscribeUserToTopics(user_id,school_id);
     return res.status(200).json({ success: true, message: 'User subscribed to topics successfully', topics });
   } catch (error) {
     console.error('Error subscribing user to topics:', error);

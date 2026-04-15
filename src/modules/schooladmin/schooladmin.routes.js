@@ -81,13 +81,6 @@ import {
   deleteExamMarks,
   getSchoolAdminProfile,
   getStudentDetailsById,
-  getAllPermissions,
-  getRolePermissions,
-  assignRolePermissions,
-  removeRolePermission,
-  getUsersByRole,
-  getUserPermissions,
-  saveUserPermissions,
   createTeacherHomework,
   getHomeworks,
   getHomeworkById,
@@ -690,34 +683,6 @@ router.get(
   getStudentDetailsById,
 );
 
-/////////////////////////role-permissions/////////////////////////////////////////////////////////////
-router.get(
-  "/getAllPermissions",
-  authMiddleware,
-  checkPermission("manage_permissions"),
-  getAllPermissions,
-);
-
-router.get(
-  "/getRolePermissions/:role",
-  authMiddleware,
-  checkPermission("manage_permissions"),
-  getRolePermissions,
-);
-
-router.post(
-  "/assignRolePermissions",
-  authMiddleware,
-  checkPermission("manage_permissions"),
-  assignRolePermissions,
-);
-
-router.post(
-  "/removeRolePermission",
-  authMiddleware,
-  checkPermission("manage_permissions"),
-  removeRolePermission,
-);
 
 router.post(
   "/collectFeePayment",
@@ -733,24 +698,7 @@ router.post(
   discontinueFee,
 );
 
-router.get(
-  "/getUsersByRole/:role",
-  authMiddleware,
-  checkPermission("manage_permissions"),
-  getUsersByRole,
-);
-router.get(
-  "/getUserPermissions/:user_id/permissions",
-  authMiddleware,
-  checkPermission("manage_permissions"),
-  getUserPermissions,
-);
-router.post(
-  "/saveUserPermissions",
-  authMiddleware,
-  checkPermission("manage_permissions"),
-  saveUserPermissions,
-);
+
 
 ///////////////////////////homework//////////////////////////////////
 router.post(
