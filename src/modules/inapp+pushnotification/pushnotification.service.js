@@ -2,6 +2,7 @@ import db from "../../config/db.js";
 import bcrypt from "bcrypt";
 import * as pushNotificationModel from "./pushnotification.model.js"
 import pushNotificationService from "../helper/pushNotificationService.js";
+import e from "cors";
 
 ///////////////////in-app notifications////////////////////////////
 
@@ -37,13 +38,28 @@ export const createNotification = async ({
         school_id,
         target,
       });
+      
+      //old when sender receives sended notification issue 
+      // if (recipientIds.length > 0) {
+      //   await pushNotificationModel.createNotificationRecipients(connection, {
+      //     notification_id: notificationId,
+      //     school_id,
+      //     recipient_ids: recipientIds,
+      //   });
+      // }
 
-      if (recipientIds.length > 0) {
-        await pushNotificationModel.createNotificationRecipients(connection, {
-          notification_id: notificationId,
-          school_id,
-          recipient_ids: recipientIds,
-        });
+      //new 
+            if (recipientIds.length > 0) {
+        // EXCLUDE SENDER from recipients
+        const filteredRecipients = recipientIds.filter(id => id !== sender_id);
+        
+        if (filteredRecipients.length > 0) {
+          await pushNotificationModel.createNotificationRecipients(connection, {
+            notification_id: notificationId,
+            school_id,
+            recipient_ids: filteredRecipients,  // Sender excluded
+          });
+        }
       }
     }
 
