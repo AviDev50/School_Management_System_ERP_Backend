@@ -8,13 +8,11 @@ import {
 } from "./student.controller.js";
 import {
   getMyNotifications,
-  markAllAsRead
-} from "../inapp+pushnotification/pushnotification.controller.js"
-import { 
-  studentHomeworkUpload 
-} from "../../middlewares/homework.multer.js";
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
-import {studentUpload} from "../../middlewares/student.multer.js"
+  markAllAsRead,
+} from "../inapp+pushnotification/pushnotification.controller.js";
+import { studentHomeworkUpload } from "../../middlewares/homework.multer.js";
+import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { studentUpload } from "../../middlewares/student.multer.js";
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
@@ -31,8 +29,8 @@ router.get(
 router.get(
   "/getStudentAttendanceForStudentSide",
   authMiddleware,
-  checkPermission("view_one_student_attendance"), 
-  getStudentAttendanceForStudentSide
+  checkPermission("view_one_student_attendance"),
+  getStudentAttendanceForStudentSide,
 );
 
 ///////////////homework/////////////////////////////////////////////////////////////////
@@ -74,7 +72,5 @@ router.put(
   checkPermission("notification.send"),
   markAllAsRead,
 );
-
-
 
 export default router;

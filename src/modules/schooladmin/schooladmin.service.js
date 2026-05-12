@@ -2,7 +2,7 @@ import fs from "fs";
 import db from "../../config/db.js";
 import bcrypt from "bcrypt";
 import * as schoolAdminModel from "./schooladmin.model.js";
-import { generateReceiptHTML } from '../helper/receiptTemplate.js';
+import { generateReceiptHTML } from "../helper/receiptTemplate.js";
 import pushNotificationService from "../helper/pushNotificationService.js";
 import {
   getFeeByClassAndFeeHead,
@@ -10,18 +10,21 @@ import {
   getFeeInstallmentTemplate,
   createStudentInstallmentsFromTemplate,
 } from "../helper/feeHelper.js";
-import { buildUpdateQuery,deleteOldFileIfReplaced } from "../../utils/updateBuilder.js";
-import {getFullUrl} from "../../utils/baseUrl.js";
+import {
+  buildUpdateQuery,
+  deleteOldFileIfReplaced,
+} from "../../utils/updateBuilder.js";
+import { getFullUrl } from "../../utils/baseUrl.js";
 import { clearPermissionCache } from "../../middlewares/permission.middleware.js";
 import dayjs from "dayjs";
-import { getCurrentAcademicYear} from "../../utils/academicYear.utils.js";
+import { getCurrentAcademicYear } from "../../utils/academicYear.utils.js";
 
-// Common function for all 
+// Common function for all
 export async function registerUserService(data, connection) {
   const existing = await schoolAdminModel.findUserByEmailAndSchool(
     data.user_email,
     data.school_id,
-    connection
+    connection,
   );
 
   if (existing.length > 0) {
@@ -36,12 +39,242 @@ export async function registerUserService(data, connection) {
     name: data.name,
     user_email: data.user_email,
     password: hashedPassword,
-    role: data.role
+    role: data.role,
   };
 
   return await schoolAdminModel.insertUser(userData, connection);
 }
 
+//old service without student limit check
+// export async function registerStudentService(data) {
+//   const connection = await db.getConnection();
+
+//   const {
+//     name,
+//     user_email,
+//     password,
+//     school_id,
+//     section_id,
+//     class_id,
+//     gender,
+// 	roll_no,
+//     dob,
+//     mobile_number,
+//     father_name,
+//     mother_name,
+//     address,
+//     religion,
+// 	passed_out,
+//     transfer,
+//     blood_group,
+//     category,
+//     aadhar_number,
+//     father_occupation,
+//     father_mobile,
+//     mother_occupation,
+//     mother_mobile,
+//     guardian_name,
+//     emergency_contact_number,
+//     city,
+//     state,
+//     pincode,
+//   } = data;
+
+//   const requiredFields = {
+//     name,
+//     user_email,
+//     password,
+//     school_id,
+//     section_id,
+//     class_id,
+//     gender,
+//     dob,
+//     mobile_number,
+//     father_name,
+//     mother_name,
+//     address,
+//     religion,
+//   };
+
+//   const missingFields = Object.keys(requiredFields).filter(
+//     (field) => !requiredFields[field],
+//   );
+
+//   if (missingFields.length > 0) {
+//     throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
+//   }
+
+//   //from frontend old way we take academic_year
+//   //let { selected_fee_heads, academic_year } = data;
+//   //new way from utils we take academic_year
+//    let { selected_fee_heads } = data;
+//    const { year_name: academic_year } = await getCurrentAcademicYear(school_id);
+
+//   if (typeof selected_fee_heads === "string") {
+//     try {
+//       selected_fee_heads = JSON.parse(selected_fee_heads); //here we takes js string and convert it into a js object
+//     } catch (e) {
+//       selected_fee_heads = [];
+//     }
+//   }
+
+//   //here for safety we takes empty array for fee_heads
+//   if (!Array.isArray(selected_fee_heads)) {
+//     selected_fee_heads = [];
+//   }
+
+//   try {
+//     await connection.beginTransaction();
+
+//      // Fetch school_code and increment admission_seq atomically
+// await connection.query(
+//   `UPDATE schools SET admission_seq = admission_seq + 1 WHERE school_id = ?`,
+//   [school_id]
+// );
+
+// const [[school]] = await connection.query(
+//   `SELECT school_code, admission_seq FROM schools WHERE school_id = ? FOR UPDATE`,
+//   [school_id]
+// );
+
+// const year = new Date().getFullYear();
+// const seq = String(school.admission_seq).padStart(4, '0');
+// const newAdmissionNo = `${school.school_code}-${year}-${seq}`;
+// // e.g. DPS-2025-0001
+
+//     const {
+//       name,
+//       user_email,
+//       password,
+//       section_id,
+//       class_id,
+//       gender,
+//       dob,
+//       mobile_number,
+//       father_name,
+//       mother_name,
+//       address,
+//       student_photo,
+//       aadhar_card,
+//       father_photo,
+//       mother_photo,
+//       religion,
+//     } = data;
+//     // console.log("Parsed fee heads:", selected_fee_heads);
+//     // console.log(data);
+
+//     // here we Create user
+//     const user_id = await registerUserService(
+//       {
+//         name,
+//         user_email,
+//         password,
+//         role: "student",
+//         school_id,
+//       },
+//       connection,
+//     );
+
+//     // here we Create student
+//     const student_id = await schoolAdminModel.createStudent(
+//       {
+//         school_id,
+//         user_id,
+//         section_id,
+//         class_id,
+//         admission_no:newAdmissionNo,
+//         gender,
+//         dob,
+// 		roll_no,
+//         mobile_number,
+//         father_name,
+//         mother_name,
+//         address,
+//         student_photo,
+//         aadhar_card,
+//         father_photo,
+//         mother_photo,
+//         religion,
+// 		  academic_year,
+// 		 passed_out,
+//   transfer,
+//   blood_group,
+//   category,
+//   aadhar_number,
+//   father_occupation,
+//   father_mobile,
+//   mother_occupation,
+//   mother_mobile,
+//   guardian_name,
+//   emergency_contact_number,
+//   city,
+//   state,
+//   pincode,
+//       },
+//       connection,
+//     );
+
+//     // here we Assign fees
+//     for (const fee_head_id of selected_fee_heads) {
+//       //here we get fee structure
+//       const fee = await getFeeByClassAndFeeHead(
+//         school_id,
+//         class_id,
+//         fee_head_id,
+//         academic_year,
+//         connection,
+//       );
+
+//       if (!fee) continue;
+
+//       const studentFee = await assignFeeToSingleStudent(
+//         student_id,
+//         fee.fee_id,
+//         academic_year,
+//         class_id,
+// 		school_id,
+//         fee.total_amount,
+//         connection,
+//       );
+
+//       const student_fee_id = studentFee.id;
+
+//       //here we copy installments
+//       const installments = await getFeeInstallmentTemplate(
+//         fee.fee_id,
+//         connection,
+//       );
+
+//       await createStudentInstallmentsFromTemplate(
+//         student_fee_id,
+//         installments,
+//         connection,
+//       );
+//     }
+
+//     await connection.commit();
+
+// 	  const [studentData] = await connection.query(
+//   `SELECT s.*, u.name, u.user_email
+//    FROM students s
+//    JOIN users u ON s.user_id = u.user_id
+//    WHERE s.student_id = ?`,
+//   [student_id]
+// );
+
+//   return {
+//   student: studentData[0],
+//   fees_assigned: selected_fee_heads.length,
+// };
+//   } catch (err) {
+//     await connection.rollback();
+//     throw err;
+//   } finally {
+//     connection.release();
+//   }
+// }
+
+//new with student limit check not added in server also db alter not added in server
 export async function registerStudentService(data) {
   const connection = await db.getConnection();
 
@@ -53,14 +286,14 @@ export async function registerStudentService(data) {
     section_id,
     class_id,
     gender,
-	roll_no,
+    roll_no,
     dob,
     mobile_number,
     father_name,
     mother_name,
     address,
     religion,
-	passed_out,
+    passed_out,
     transfer,
     blood_group,
     category,
@@ -100,21 +333,17 @@ export async function registerStudentService(data) {
     throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
   }
 
-  //from frontend old way we take academic_year
-  //let { selected_fee_heads, academic_year } = data;
-  //new way from utils we take academic_year
-   let { selected_fee_heads } = data;
-   const { year_name: academic_year } = await getCurrentAcademicYear(school_id);
+  let { selected_fee_heads } = data;
+  const { year_name: academic_year } = await getCurrentAcademicYear(school_id);
 
   if (typeof selected_fee_heads === "string") {
     try {
-      selected_fee_heads = JSON.parse(selected_fee_heads); //here we takes js string and convert it into a js object
+      selected_fee_heads = JSON.parse(selected_fee_heads);
     } catch (e) {
       selected_fee_heads = [];
     }
   }
 
-  //here for safety we takes empty array for fee_heads
   if (!Array.isArray(selected_fee_heads)) {
     selected_fee_heads = [];
   }
@@ -122,42 +351,41 @@ export async function registerStudentService(data) {
   try {
     await connection.beginTransaction();
 
-     // Fetch school_code and increment admission_seq atomically
-await connection.query(
-  `UPDATE schools SET admission_seq = admission_seq + 1 WHERE school_id = ?`,
-  [school_id]
-);
+    // ✅ Single query - limit check + school_code + FOR UPDATE
+    const [[school]] = await connection.query(
+      `SELECT school_code, admission_seq, student_limit FROM schools WHERE school_id = ? FOR UPDATE`,
+      [school_id],
+    );
 
-const [[school]] = await connection.query(
-  `SELECT school_code, admission_seq FROM schools WHERE school_id = ? FOR UPDATE`,
-  [school_id]
-);
+    // ✅ Student limit check
+    const [[{ count }]] = await connection.query(
+      `SELECT COUNT(*) as count FROM students WHERE school_id = ? AND status = 1 AND deleted_at IS NULL`,
+      [school_id],
+    );
 
-const year = new Date().getFullYear();
-const seq = String(school.admission_seq).padStart(4, '0');
-const newAdmissionNo = `${school.school_code}-${year}-${seq}`;
-// e.g. DPS-2025-0001 
+    if (school.student_limit && count >= school.student_limit) {
+      throw new Error(
+        `Student limit reached. Maximum allowed: ${school.student_limit}`,
+      );
+    }
 
-    const {
-      name,
-      user_email,
-      password,
-      section_id,
-      class_id,
-      gender,
-      dob,
-      mobile_number,
-      father_name,
-      mother_name,
-      address,
-      student_photo,
-      aadhar_card,
-      father_photo,
-      mother_photo,
-      religion,
-    } = data;
-    // console.log("Parsed fee heads:", selected_fee_heads);
-    // console.log(data);
+    // ✅ Increment admission_seq
+    await connection.query(
+      `UPDATE schools SET admission_seq = admission_seq + 1 WHERE school_id = ?`,
+      [school_id],
+    );
+
+    // ✅ Fetch updated seq
+    const [[updatedSchool]] = await connection.query(
+      `SELECT admission_seq FROM schools WHERE school_id = ?`,
+      [school_id],
+    );
+
+    const year = new Date().getFullYear();
+    const seq = String(updatedSchool.admission_seq).padStart(4, "0");
+    const newAdmissionNo = `${school.school_code}-${year}-${seq}`;
+
+    const { student_photo, aadhar_card, father_photo, mother_photo } = data;
 
     // here we Create user
     const user_id = await registerUserService(
@@ -178,10 +406,10 @@ const newAdmissionNo = `${school.school_code}-${year}-${seq}`;
         user_id,
         section_id,
         class_id,
-        admission_no:newAdmissionNo,
+        admission_no: newAdmissionNo,
         gender,
         dob,
-		roll_no,
+        roll_no,
         mobile_number,
         father_name,
         mother_name,
@@ -191,28 +419,27 @@ const newAdmissionNo = `${school.school_code}-${year}-${seq}`;
         father_photo,
         mother_photo,
         religion,
-		  academic_year,
-		 passed_out,
-  transfer,
-  blood_group,
-  category,
-  aadhar_number,
-  father_occupation,
-  father_mobile,
-  mother_occupation,
-  mother_mobile,
-  guardian_name,
-  emergency_contact_number,
-  city,
-  state,
-  pincode,
+        academic_year,
+        passed_out,
+        transfer,
+        blood_group,
+        category,
+        aadhar_number,
+        father_occupation,
+        father_mobile,
+        mother_occupation,
+        mother_mobile,
+        guardian_name,
+        emergency_contact_number,
+        city,
+        state,
+        pincode,
       },
       connection,
     );
 
     // here we Assign fees
     for (const fee_head_id of selected_fee_heads) {
-      //here we get fee structure
       const fee = await getFeeByClassAndFeeHead(
         school_id,
         class_id,
@@ -228,14 +455,13 @@ const newAdmissionNo = `${school.school_code}-${year}-${seq}`;
         fee.fee_id,
         academic_year,
         class_id,
-		school_id,
+        school_id,
         fee.total_amount,
         connection,
       );
 
       const student_fee_id = studentFee.id;
 
-      //here we copy installments
       const installments = await getFeeInstallmentTemplate(
         fee.fee_id,
         connection,
@@ -249,19 +475,19 @@ const newAdmissionNo = `${school.school_code}-${year}-${seq}`;
     }
 
     await connection.commit();
-	  
-	  const [studentData] = await connection.query(
-  `SELECT s.*, u.name, u.user_email
-   FROM students s
-   JOIN users u ON s.user_id = u.user_id
-   WHERE s.student_id = ?`,
-  [student_id]
-);
 
-  return {
-  student: studentData[0],
-  fees_assigned: selected_fee_heads.length,
-};
+    const [studentData] = await connection.query(
+      `SELECT s.*, u.name, u.user_email
+       FROM students s
+       JOIN users u ON s.user_id = u.user_id
+       WHERE s.student_id = ?`,
+      [student_id],
+    );
+
+    return {
+      student: studentData[0],
+      fees_assigned: selected_fee_heads.length,
+    };
   } catch (err) {
     await connection.rollback();
     throw err;
@@ -290,15 +516,15 @@ export async function registerTeacherService(data) {
       joining_date,
       teacher_photo,
       aadhar_card,
-	  employee_id,
+      employee_id,
       gender,
       dob,
       employment_type,
       designation,
     } = data;
-	  
-	 const requiredFields = {
-     school_id,
+
+    const requiredFields = {
+      school_id,
       name,
       user_email,
       password,
@@ -311,20 +537,20 @@ export async function registerTeacherService(data) {
       joining_date,
       teacher_photo,
       aadhar_card,
-	  employee_id,
+      employee_id,
       gender,
       dob,
       employment_type,
       designation,
-  };
+    };
 
-  const missingFields = Object.keys(requiredFields).filter(
-    (field) => !requiredFields[field],
-  );
+    const missingFields = Object.keys(requiredFields).filter(
+      (field) => !requiredFields[field],
+    );
 
-  if (missingFields.length > 0) {
-    throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
-  }
+    if (missingFields.length > 0) {
+      throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
+    }
 
     const user_id = await registerUserService(
       {
@@ -332,9 +558,9 @@ export async function registerTeacherService(data) {
         user_email,
         password,
         role: "teacher",
-        school_id
+        school_id,
       },
-      connection
+      connection,
     );
 
     await schoolAdminModel.createTeacher(
@@ -350,18 +576,17 @@ export async function registerTeacherService(data) {
         joining_date,
         teacher_photo,
         aadhar_card,
-		employee_id,
+        employee_id,
         gender,
         dob,
         employment_type,
         designation,
       },
-      connection
+      connection,
     );
 
     await connection.commit();
-    return { user_id };         
-
+    return { user_id };
   } catch (err) {
     await connection.rollback();
     throw err;
@@ -376,7 +601,7 @@ export async function registerAccountantService(data) {
   try {
     await connection.beginTransaction();
 
-      const {
+    const {
       name,
       user_email,
       password,
@@ -388,10 +613,10 @@ export async function registerAccountantService(data) {
       father_name,
       mother_name,
       accountant_photo,
-      aadhar_card
+      aadhar_card,
     } = data;
-	  
-	 const requiredFields = {
+
+    const requiredFields = {
       name,
       user_email,
       password,
@@ -403,47 +628,46 @@ export async function registerAccountantService(data) {
       father_name,
       mother_name,
       accountant_photo,
-      aadhar_card
-  };
+      aadhar_card,
+    };
 
-  const missingFields = Object.keys(requiredFields).filter(
-    (field) => !requiredFields[field],
-  );
+    const missingFields = Object.keys(requiredFields).filter(
+      (field) => !requiredFields[field],
+    );
 
-  if (missingFields.length > 0) {
-    throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
-  }
-	  	  
+    if (missingFields.length > 0) {
+      throw new Error(`Missing required fields: ${missingFields.join(", ")}`);
+    }
+
     const user_id = await registerUserService(
       {
         name,
         user_email,
         password,
         role: "accountant",
-        school_id
+        school_id,
       },
-      connection
+      connection,
     );
 
     await schoolAdminModel.createAccountant(
       {
-      school_id,
-      user_id,
-      qualification,
-      mobile_number,
-      experience_years,
-      address,
-      father_name,
-      mother_name,
-      accountant_photo,
-      aadhar_card
+        school_id,
+        user_id,
+        qualification,
+        mobile_number,
+        experience_years,
+        address,
+        father_name,
+        mother_name,
+        accountant_photo,
+        aadhar_card,
       },
-      connection
+      connection,
     );
 
     await connection.commit();
     return { user_id };
-
   } catch (err) {
     await connection.rollback();
     throw err;
@@ -541,12 +765,8 @@ export async function getTotalTeachersListService(data, req) {
     offset,
   });
 
-  const mappedResult = result.map(row => {
-    const {
-      teacher_photo,
-      aadhar_card,
-      ...safeData
-    } = row;
+  const mappedResult = result.map((row) => {
+    const { teacher_photo, aadhar_card, ...safeData } = row;
 
     return {
       ...safeData,
@@ -557,7 +777,7 @@ export async function getTotalTeachersListService(data, req) {
 
       aadhar_card_url: aadhar_card
         ? `${baseUrl}/${aadhar_card.replace(/\\/g, "/")}`
-        : null
+        : null,
     };
   });
 
@@ -592,12 +812,8 @@ export async function getTotalAccountantsListService(data, req) {
     offset,
   });
 
-  const mappedResult = result.map(row => {
-    const {
-      accountant_photo,
-      aadhar_card,
-      ...safeData
-    } = row;
+  const mappedResult = result.map((row) => {
+    const { accountant_photo, aadhar_card, ...safeData } = row;
 
     return {
       ...safeData,
@@ -608,7 +824,7 @@ export async function getTotalAccountantsListService(data, req) {
 
       aadhar_card_url: aadhar_card
         ? `${baseUrl}/${aadhar_card.replace(/\\/g, "/")}`
-        : null
+        : null,
     };
   });
 
@@ -628,13 +844,10 @@ export async function getTotalAccountantsListService(data, req) {
 }
 
 export async function getStudentByIdService(student_id, school_id, req) {
-  const result = await schoolAdminModel.getStudentById(
-    student_id,
-    school_id
-  );
+  const result = await schoolAdminModel.getStudentById(student_id, school_id);
 
   //if (!result.length) return null;
-	   if (!result) return null; 
+  if (!result) return null;
 
   //const row = result[0];
   const baseUrl = `${req.protocol}://${req.get("host")}`;
@@ -662,21 +875,14 @@ export async function getStudentByIdService(student_id, school_id, req) {
 }
 
 export async function getTeacherByIdService(teacher_id, school_id, req) {
-  const result = await schoolAdminModel.getTeacherById(
-    teacher_id,
-    school_id
-  );
+  const result = await schoolAdminModel.getTeacherById(teacher_id, school_id);
 
   if (!result.length) return null;
 
   const row = result[0];
   const baseUrl = `${req.protocol}://${req.get("host")}`;
 
-  const {
-    teacher_photo,
-    aadhar_card,
-    ...safeData
-  } = row;
+  const { teacher_photo, aadhar_card, ...safeData } = row;
 
   const buildUrl = (filePath) => {
     if (!filePath) return null;
@@ -690,12 +896,10 @@ export async function getTeacherByIdService(teacher_id, school_id, req) {
   };
 }
 
-
-
 export async function getAccountantByIdService(accountant_id, school_id, req) {
   const result = await schoolAdminModel.getAccountantById(
     accountant_id,
-    school_id
+    school_id,
   );
 
   if (!result.length) return null;
@@ -703,11 +907,7 @@ export async function getAccountantByIdService(accountant_id, school_id, req) {
   const row = result[0];
   const baseUrl = `${req.protocol}://${req.get("host")}`;
 
-  const {
-    accountant_photo,
-    aadhar_card,
-    ...safeData
-  } = row;
+  const { accountant_photo, aadhar_card, ...safeData } = row;
 
   return {
     ...safeData,
@@ -718,11 +918,9 @@ export async function getAccountantByIdService(accountant_id, school_id, req) {
 
     aadhar_card_url: aadhar_card
       ? `${baseUrl}/${aadhar_card.replace(/\\/g, "/")}`
-      : null
+      : null,
   };
 }
-
-
 
 export async function createClassService(school_id, data) {
   return await schoolAdminModel.createClass(school_id, data);
@@ -790,12 +988,12 @@ export async function updateSectionService(section_id, school_id, data) {
        FROM students
        WHERE section_id = ?
        AND deleted_at IS NULL`,
-      [section_id]
+      [section_id],
     );
 
     if (parsedCapacity < count.total) {
       throw new Error(
-        `Capacity cannot be less than current students (${count.total})`
+        `Capacity cannot be less than current students (${count.total})`,
       );
     }
 
@@ -805,7 +1003,7 @@ export async function updateSectionService(section_id, school_id, data) {
   const affectedRows = await schoolAdminModel.updateSection(
     section_id,
     school_id,
-    data
+    data,
   );
 
   return affectedRows > 0;
@@ -820,7 +1018,11 @@ export async function deleteSectionService(section_id, school_id) {
   return true;
 }
 
-export async function createSubjectService(school_id, subject_name, assessment_model) {
+export async function createSubjectService(
+  school_id,
+  subject_name,
+  assessment_model,
+) {
   try {
     // trim to avoid "Math" vs "Math "
     // const cleanedSubjectName = subject_name.trim();
@@ -828,14 +1030,18 @@ export async function createSubjectService(school_id, subject_name, assessment_m
     const existingSubject = await schoolAdminModel.getSubjectByName(
       school_id,
       subject_name,
-      assessment_model
+      assessment_model,
     );
 
     if (existingSubject) {
       throw new Error("Subject already exists");
     }
 
-    return await schoolAdminModel.createSubject(school_id,subject_name,assessment_model);
+    return await schoolAdminModel.createSubject(
+      school_id,
+      subject_name,
+      assessment_model,
+    );
   } catch (error) {
     throw error;
   }
@@ -851,7 +1057,7 @@ export async function updateSubjectService(
     subject_id,
     subject_name,
     assessment_model,
-    school_id
+    school_id,
   );
   return true;
 }
@@ -870,11 +1076,7 @@ export async function createTimetableService(data) {
 }
 
 export async function updateTimetableService(timetable_id, school_id, data) {
-  return await schoolAdminModel.updateTimetable(
-    timetable_id,
-    school_id,
-    data
-  );
+  return await schoolAdminModel.updateTimetable(timetable_id, school_id, data);
 }
 
 export async function deleteTimetableService(timetable_id) {
@@ -902,7 +1104,7 @@ export async function updateStudentService(data) {
     const oldPhotos = await schoolAdminModel.getStudentPhotosById(
       student_id,
       school_id,
-      connection
+      connection,
     );
 
     // ===== USER UPDATE =====
@@ -912,8 +1114,10 @@ export async function updateStudentService(data) {
       data.password = await bcrypt.hash(data.password, 10);
     }
 
-    const { fields: userFields, values: userValues } =
-      buildUpdateQuery(data, userAllowedFields);
+    const { fields: userFields, values: userValues } = buildUpdateQuery(
+      data,
+      userAllowedFields,
+    );
 
     if (userFields.length > 0) {
       await schoolAdminModel.updateUserByStudentId(
@@ -921,7 +1125,7 @@ export async function updateStudentService(data) {
         school_id,
         userFields,
         userValues,
-        connection
+        connection,
       );
     }
 
@@ -942,25 +1146,27 @@ export async function updateStudentService(data) {
       "aadhar_card",
       "father_photo",
       "mother_photo",
-		 "academic_year",
-	   "passed_out",
-  "transfer",
-  "blood_group",
-  "category",
-  "aadhar_number",
-  "father_occupation",
-  "father_mobile",
-  "mother_occupation",
-  "mother_mobile",
-  "guardian_name",
-  "emergency_contact_number",
-  "city",
-  "state",
-  "pincode"
+      "academic_year",
+      "passed_out",
+      "transfer",
+      "blood_group",
+      "category",
+      "aadhar_number",
+      "father_occupation",
+      "father_mobile",
+      "mother_occupation",
+      "mother_mobile",
+      "guardian_name",
+      "emergency_contact_number",
+      "city",
+      "state",
+      "pincode",
     ];
 
-    const { fields: studentFields, values: studentValues } =
-      buildUpdateQuery(data, studentAllowedFields);
+    const { fields: studentFields, values: studentValues } = buildUpdateQuery(
+      data,
+      studentAllowedFields,
+    );
 
     if (studentFields.length > 0) {
       await schoolAdminModel.updateStudentById(
@@ -968,7 +1174,7 @@ export async function updateStudentService(data) {
         school_id,
         studentFields,
         studentValues,
-        connection
+        connection,
       );
     }
 
@@ -998,7 +1204,7 @@ export async function updateTeacherService(teacher_id, data, school_id) {
     const oldPhotos = await schoolAdminModel.getTeacherPhotosById(
       teacher_id,
       school_id,
-      connection
+      connection,
     );
 
     // ===== USER UPDATE =====
@@ -1008,8 +1214,10 @@ export async function updateTeacherService(teacher_id, data, school_id) {
       data.password = await bcrypt.hash(data.password, 10);
     }
 
-    const { fields: userFields, values: userValues } =
-      buildUpdateQuery(data, userAllowedFields);
+    const { fields: userFields, values: userValues } = buildUpdateQuery(
+      data,
+      userAllowedFields,
+    );
 
     if (userFields.length > 0) {
       await schoolAdminModel.updateUserByTeacherId(
@@ -1017,30 +1225,32 @@ export async function updateTeacherService(teacher_id, data, school_id) {
         school_id,
         userFields,
         userValues,
-        connection
+        connection,
       );
     }
 
     // ===== TEACHER UPDATE =====
-  const teacherAllowedFields = [
-  "qualification",
-  "experience_years",
-  "joining_date",
-  "mobile_number",
-  "address",
-  "father_name",
-  "mother_name",
-  "employee_id",
-  "gender",
-  "dob",
-  "employment_type",
-  "designation",	  
-  "teacher_photo",
-  "aadhar_card",
-];
+    const teacherAllowedFields = [
+      "qualification",
+      "experience_years",
+      "joining_date",
+      "mobile_number",
+      "address",
+      "father_name",
+      "mother_name",
+      "employee_id",
+      "gender",
+      "dob",
+      "employment_type",
+      "designation",
+      "teacher_photo",
+      "aadhar_card",
+    ];
 
-    const { fields: teacherFields, values: teacherValues } =
-      buildUpdateQuery(data, teacherAllowedFields);
+    const { fields: teacherFields, values: teacherValues } = buildUpdateQuery(
+      data,
+      teacherAllowedFields,
+    );
 
     if (teacherFields.length > 0) {
       await schoolAdminModel.updateTeacherById(
@@ -1048,7 +1258,7 @@ export async function updateTeacherService(teacher_id, data, school_id) {
         school_id,
         teacherFields,
         teacherValues,
-        connection
+        connection,
       );
     }
 
@@ -1067,11 +1277,7 @@ export async function updateTeacherService(teacher_id, data, school_id) {
   }
 }
 
-export async function updateAccountantService(
-  accountant_id,
-  data,
-  school_id
-) {
+export async function updateAccountantService(accountant_id, data, school_id) {
   const connection = await db.getConnection();
 
   try {
@@ -1080,7 +1286,7 @@ export async function updateAccountantService(
     const oldPhotos = await schoolAdminModel.getAccountantPhotosById(
       accountant_id,
       school_id,
-      connection
+      connection,
     );
 
     // ===== USER UPDATE =====
@@ -1090,8 +1296,10 @@ export async function updateAccountantService(
       data.password = await bcrypt.hash(data.password, 10);
     }
 
-    const { fields: userFields, values: userValues } =
-      buildUpdateQuery(data, userAllowedFields);
+    const { fields: userFields, values: userValues } = buildUpdateQuery(
+      data,
+      userAllowedFields,
+    );
 
     if (userFields.length > 0) {
       await schoolAdminModel.updateUserByAccountantId(
@@ -1099,22 +1307,24 @@ export async function updateAccountantService(
         school_id,
         userFields,
         userValues,
-        connection
+        connection,
       );
     }
 
     // ===== ACCOUNTANT UPDATE =====
     const accountantAllowedFields = [
-"qualification",
-"mobile_number",
-"address",
-"father_name",
-"mother_name",
-"experience_years"
+      "qualification",
+      "mobile_number",
+      "address",
+      "father_name",
+      "mother_name",
+      "experience_years",
     ];
 
-    const { fields: accFields, values: accValues } =
-      buildUpdateQuery(data, accountantAllowedFields);
+    const { fields: accFields, values: accValues } = buildUpdateQuery(
+      data,
+      accountantAllowedFields,
+    );
 
     if (accFields.length > 0) {
       await schoolAdminModel.updateAccountantById(
@@ -1122,7 +1332,7 @@ export async function updateAccountantService(
         school_id,
         accFields,
         accValues,
-        connection
+        connection,
       );
     }
 
@@ -1141,28 +1351,22 @@ export async function updateAccountantService(
   }
 }
 
-
 export async function deleteStudentService(student_id, school_id) {
   const connection = await db.getConnection();
 
   try {
     await connection.beginTransaction();
 
-    await schoolAdminModel.softDeleteStudent(
-      student_id,
-      school_id,
-      connection
-    );
+    await schoolAdminModel.softDeleteStudent(student_id, school_id, connection);
 
     await schoolAdminModel.softDeleteUserByStudentId(
       student_id,
       school_id,
-      connection
+      connection,
     );
 
     await connection.commit();
     return true;
-
   } catch (err) {
     await connection.rollback();
     throw err;
@@ -1177,21 +1381,16 @@ export async function deleteTeacherService(teacher_id, school_id) {
   try {
     await connection.beginTransaction();
 
-    await schoolAdminModel.softDeleteTeacher(
-      teacher_id,
-      school_id,
-      connection
-    );
+    await schoolAdminModel.softDeleteTeacher(teacher_id, school_id, connection);
 
     await schoolAdminModel.softDeleteUserByTeacherId(
       teacher_id,
       school_id,
-      connection
+      connection,
     );
 
     await connection.commit();
     return true;
-
   } catch (err) {
     await connection.rollback();
     throw err;
@@ -1209,18 +1408,17 @@ export async function deleteAccountantService(accountant_id, school_id) {
     await schoolAdminModel.softDeleteAccountant(
       accountant_id,
       school_id,
-      connection
+      connection,
     );
 
     await schoolAdminModel.softDeleteUserByAccountantId(
       accountant_id,
       school_id,
-      connection
+      connection,
     );
 
     await connection.commit();
     return true;
-
   } catch (err) {
     await connection.rollback();
     throw err;
@@ -1229,28 +1427,21 @@ export async function deleteAccountantService(accountant_id, school_id) {
   }
 }
 
- export async function getAllClassListService(school_id) {
+export async function getAllClassListService(school_id) {
   if (!school_id) {
     throw new Error("school_id is required");
   }
 
-  const rows =
-    await schoolAdminModel.getAllClassListById(school_id);
+  const rows = await schoolAdminModel.getAllClassListById(school_id);
 
   return rows;
 }
 
- const VALID_STATUS = ["P", "A", "L", "H", "OL"];
+const VALID_STATUS = ["P", "A", "L", "H", "OL"];
 
 export async function createStudentAttendanceService(school_id, data, user_id) {
-  const {
-    student_id,
-    class_id,
-    section_id,
-    attendance_date,
-    status,
-    remarks
-  } = data;
+  const { student_id, class_id, section_id, attendance_date, status, remarks } =
+    data;
 
   if (!student_id || !class_id || !section_id || !attendance_date || !status) {
     throw new Error("All required fields must be provided");
@@ -1262,7 +1453,7 @@ export async function createStudentAttendanceService(school_id, data, user_id) {
 
   const existing = await schoolAdminModel.checkStudentAttendanceExists(
     student_id,
-    attendance_date
+    attendance_date,
   );
 
   if (existing) {
@@ -1277,7 +1468,7 @@ export async function createStudentAttendanceService(school_id, data, user_id) {
     attendance_date,
     status,
     remarks,
-    marked_by: user_id
+    marked_by: user_id,
   });
 }
 
@@ -1288,7 +1479,13 @@ export async function getStudentAttendanceService(school_id, filters) {
 export async function createBulkAttendanceService(school_id, data, user_id) {
   const { class_id, section_id, attendance_date, students } = data;
 
-  if (!class_id || !section_id || !attendance_date || !students || !Array.isArray(students)) {
+  if (
+    !class_id ||
+    !section_id ||
+    !attendance_date ||
+    !students ||
+    !Array.isArray(students)
+  ) {
     throw new Error("Invalid request data");
   }
 
@@ -1307,12 +1504,14 @@ export async function createBulkAttendanceService(school_id, data, user_id) {
       validationErrors.push(`Row ${index + 1}: student_id is required`);
     }
     if (!student.status || !VALID_STATUS.includes(student.status)) {
-      validationErrors.push(`Row ${index + 1}: Invalid status for student ${student.student_id}`);
+      validationErrors.push(
+        `Row ${index + 1}: Invalid status for student ${student.student_id}`,
+      );
     }
   });
 
   if (validationErrors.length > 0) {
-    throw new Error(`Validation errors: ${validationErrors.join(', ')}`);
+    throw new Error(`Validation errors: ${validationErrors.join(", ")}`);
   }
 
   //here we Call model to insert bulk data
@@ -1322,26 +1521,27 @@ export async function createBulkAttendanceService(school_id, data, user_id) {
     section_id,
     attendance_date,
     students,
-    marked_by: user_id
+    marked_by: user_id,
   });
 
   return result;
 }
 
-
 // here we define Helper function
 function isValidDate(dateString) {
   const regex = /^\d{4}-\d{2}-\d{2}$/;
   if (!regex.test(dateString)) return false;
-  
+
   const date = new Date(dateString);
   return date instanceof Date && !isNaN(date);
 }
 
 export async function getStudentsListService(school_id, class_id, section_id) {
-  
-  const classInfo = await schoolAdminModel.getClassSectionInfo(class_id, section_id);
-  
+  const classInfo = await schoolAdminModel.getClassSectionInfo(
+    class_id,
+    section_id,
+  );
+
   if (!classInfo) {
     throw new Error("Class or section not found");
   }
@@ -1349,7 +1549,7 @@ export async function getStudentsListService(school_id, class_id, section_id) {
   const students = await schoolAdminModel.getStudentsByClassSection(
     school_id,
     class_id,
-    section_id
+    section_id,
   );
 
   return {
@@ -1357,10 +1557,10 @@ export async function getStudentsListService(school_id, class_id, section_id) {
       class_id: parseInt(class_id),
       class_name: classInfo.class_name,
       section_id: parseInt(section_id),
-      section_name: classInfo.section_name
+      section_name: classInfo.section_name,
     },
     students,
-    total_students: students.length
+    total_students: students.length,
   };
 }
 
@@ -1388,7 +1588,9 @@ export async function updateBulkAttendanceService(school_id, data, user_id) {
 
     // status optional, but if present must be valid
     if (s.status !== undefined && !VALID_STATUS.includes(s.status)) {
-      errors.push(`Row ${index + 1}: Invalid status for student ${s.student_id}`);
+      errors.push(
+        `Row ${index + 1}: Invalid status for student ${s.student_id}`,
+      );
     }
   });
 
@@ -1400,12 +1602,15 @@ export async function updateBulkAttendanceService(school_id, data, user_id) {
     school_id,
     attendance_date,
     students,
-    marked_by: user_id
+    marked_by: user_id,
   });
 }
 
-
-export async function updateStudentAttendanceService(attendance_id, school_id, data) {
+export async function updateStudentAttendanceService(
+  attendance_id,
+  school_id,
+  data,
+) {
   if (data.status && !VALID_STATUS.includes(data.status)) {
     throw new Error("Invalid attendance status");
   }
@@ -1413,7 +1618,7 @@ export async function updateStudentAttendanceService(attendance_id, school_id, d
   const updated = await schoolAdminModel.updateAttendance(
     attendance_id,
     school_id,
-    data
+    data,
   );
 
   if (!updated) {
@@ -1426,7 +1631,7 @@ export async function updateStudentAttendanceService(attendance_id, school_id, d
 export async function deleteStudentAttendanceService(attendance_id, school_id) {
   const deleted = await schoolAdminModel.deleteAttendance(
     attendance_id,
-    school_id
+    school_id,
   );
 
   if (!deleted) {
@@ -1439,7 +1644,7 @@ export async function deleteStudentAttendanceService(attendance_id, school_id) {
 export async function createTeacherAttendanceService(
   school_id,
   data,
-  marked_by
+  marked_by,
 ) {
   const { teacher_id, attendance_date, status, remarks } = data;
 
@@ -1451,11 +1656,10 @@ export async function createTeacherAttendanceService(
     throw new Error("Invalid attendance status");
   }
 
-  const exists =
-    await schoolAdminModel.checkTeacherAttendanceExists(
-      teacher_id,
-      attendance_date
-    );
+  const exists = await schoolAdminModel.checkTeacherAttendanceExists(
+    teacher_id,
+    attendance_date,
+  );
 
   if (exists) {
     throw new Error("Attendance already marked for this date");
@@ -1467,7 +1671,7 @@ export async function createTeacherAttendanceService(
     attendance_date,
     status,
     remarks,
-    marked_by
+    marked_by,
   });
 }
 
@@ -1475,46 +1679,37 @@ export async function getTeacherAttendanceService(school_id, filters) {
   const { attendance_date } = filters;
 
   if (!attendance_date) {
-    throw new Error('attendance_date is required');
+    throw new Error("attendance_date is required");
   }
 
-  return await schoolAdminModel.getTeacherAttendance(
-    school_id,
-    filters
-  );
+  return await schoolAdminModel.getTeacherAttendance(school_id, filters);
 }
-
 
 export async function updateTeacherAttendanceService(
   attendance_id,
   school_id,
-  data
+  data,
 ) {
   if (data.status && !VALID_STATUS.includes(data.status)) {
     throw new Error("Invalid attendance status");
   }
 
-  const updated =
-    await schoolAdminModel.updateTeacherAttendance(
-      attendance_id,
-      school_id,
-      data
-    );
+  const updated = await schoolAdminModel.updateTeacherAttendance(
+    attendance_id,
+    school_id,
+    data,
+  );
 
   if (!updated) {
     throw new Error("Attendance record not found");
   }
 }
 
-export async function deleteTeacherAttendanceService(
-  attendance_id,
-  school_id
-) {
-  const deleted =
-    await schoolAdminModel.deleteTeacherAttendance(
-      attendance_id,
-      school_id
-    );
+export async function deleteTeacherAttendanceService(attendance_id, school_id) {
+  const deleted = await schoolAdminModel.deleteTeacherAttendance(
+    attendance_id,
+    school_id,
+  );
 
   if (!deleted) {
     throw new Error("Attendance record not found");
@@ -1524,7 +1719,7 @@ export async function deleteTeacherAttendanceService(
 export async function createAccountantAttendanceService(
   school_id,
   data,
-  marked_by
+  marked_by,
 ) {
   const { accountant_id, attendance_date, status, remarks } = data;
 
@@ -1536,11 +1731,10 @@ export async function createAccountantAttendanceService(
     throw new Error("Invalid attendance status");
   }
 
-  const exists =
-    await schoolAdminModel.checkAccountantAttendanceExists(
-      accountant_id,
-      attendance_date
-    );
+  const exists = await schoolAdminModel.checkAccountantAttendanceExists(
+    accountant_id,
+    attendance_date,
+  );
 
   if (exists) {
     throw new Error("Attendance already marked for this date");
@@ -1552,7 +1746,7 @@ export async function createAccountantAttendanceService(
     attendance_date,
     status,
     remarks,
-    marked_by
+    marked_by,
   });
 }
 
@@ -1560,30 +1754,26 @@ export async function getAccountantAttendanceService(school_id, filters) {
   const { attendance_date } = filters;
 
   if (!attendance_date) {
-    throw new Error('attendance_date is required');
+    throw new Error("attendance_date is required");
   }
 
-  return await schoolAdminModel.getAccountantAttendance(
-    school_id,
-    filters
-  );
+  return await schoolAdminModel.getAccountantAttendance(school_id, filters);
 }
 
 export async function updateAccountantAttendanceService(
   attendance_id,
   school_id,
-  data
+  data,
 ) {
   if (data.status && !VALID_STATUS.includes(data.status)) {
     throw new Error("Invalid attendance status");
   }
 
-  const updated =
-    await schoolAdminModel.updateAccountantAttendance(
-      attendance_id,
-      school_id,
-      data
-    );
+  const updated = await schoolAdminModel.updateAccountantAttendance(
+    attendance_id,
+    school_id,
+    data,
+  );
 
   if (!updated) {
     throw new Error("Attendance record not found");
@@ -1592,147 +1782,180 @@ export async function updateAccountantAttendanceService(
 
 export async function deleteAccountantAttendanceService(
   attendance_id,
-  school_id
+  school_id,
 ) {
-  const deleted =
-    await schoolAdminModel.deleteAccountantAttendance(
-      attendance_id,
-      school_id
-    );
+  const deleted = await schoolAdminModel.deleteAccountantAttendance(
+    attendance_id,
+    school_id,
+  );
 
   if (!deleted) {
     throw new Error("Attendance record not found");
   }
 }
 
-export async function getStudentsForAttendanceService(school_id, class_id, section_id, date) {
-  const students = await schoolAdminModel.getStudentsByClassSectionForAttendance(
-    school_id, 
-    class_id, 
-    section_id, 
-    date
-  );
+export async function getStudentsForAttendanceService(
+  school_id,
+  class_id,
+  section_id,
+  date,
+) {
+  const students =
+    await schoolAdminModel.getStudentsByClassSectionForAttendance(
+      school_id,
+      class_id,
+      section_id,
+      date,
+    );
 
   return {
     date: date,
     class_id: parseInt(class_id),
     section_id: parseInt(section_id),
     total_students: students.length,
-    students: students
+    students: students,
   };
 }
 
-
 export async function createFeeHeadService(data) {
-  const { school_id, head_name, head_code, description, is_mandatory, status } = data;
-  
+  const { school_id, head_name, head_code, description, is_mandatory, status } =
+    data;
+
   // Check if name already exists
-  const nameExists = await schoolAdminModel.feeHeadNameExists(school_id, head_name);
+  const nameExists = await schoolAdminModel.feeHeadNameExists(
+    school_id,
+    head_name,
+  );
   if (nameExists) {
-    throw new Error('Fee head with this name already exists');
+    throw new Error("Fee head with this name already exists");
   }
-  
+
   // here we Check if code already exists (if provided)
   if (head_code) {
-    const codeExists = await schoolAdminModel.feeHeadCodeExists(school_id, head_code);
+    const codeExists = await schoolAdminModel.feeHeadCodeExists(
+      school_id,
+      head_code,
+    );
     if (codeExists) {
-      throw new Error('Fee head with this code already exists');
+      throw new Error("Fee head with this code already exists");
     }
   }
-  
+
   const fee_head_id = await schoolAdminModel.createFeeHead({
     school_id,
     head_name: head_name.trim(),
     head_code: head_code ? head_code.trim().toUpperCase() : null,
     description: description ? description.trim() : null,
     is_mandatory: is_mandatory || 0,
-    status: status !== undefined ? status : 1
+    status: status !== undefined ? status : 1,
   });
-  
+
   return {
     fee_head_id,
-    message: 'Fee head created successfully'
+    message: "Fee head created successfully",
   };
 }
 
 export async function getFeeHeadsService(school_id) {
   const feeHeads = await schoolAdminModel.findFeeHeadsBySchool(school_id);
-  
+
   return {
     count: feeHeads.length,
-    fee_heads: feeHeads
+    fee_heads: feeHeads,
   };
 }
 
 export async function getFeeHeadByIdService(fee_head_id, school_id) {
-  const feeHead = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
-  
+  const feeHead = await schoolAdminModel.findFeeHeadById(
+    fee_head_id,
+    school_id,
+  );
+
   if (!feeHead) {
-    throw new Error('Fee head not found');
+    throw new Error("Fee head not found");
   }
-  
+
   return feeHead;
 }
 
 export async function updateFeeHeadService(fee_head_id, school_id, data) {
   const { head_name, head_code, description, is_mandatory, status } = data;
-  
-  const existing = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+
+  const existing = await schoolAdminModel.findFeeHeadById(
+    fee_head_id,
+    school_id,
+  );
   if (!existing) {
-    throw new Error('Fee head not found');
+    throw new Error("Fee head not found");
   }
-  
+
   // here we Check if new name conflicts with another fee head
-  const nameExists = await schoolAdminModel.feeHeadNameExists(school_id, head_name, fee_head_id);
+  const nameExists = await schoolAdminModel.feeHeadNameExists(
+    school_id,
+    head_name,
+    fee_head_id,
+  );
   if (nameExists) {
-    throw new Error('Fee head with this name already exists');
+    throw new Error("Fee head with this name already exists");
   }
-  
+
   //here we Check if new code conflicts with another fee head
   if (head_code) {
-    const codeExists = await schoolAdminModel.feeHeadCodeExists(school_id, head_code, fee_head_id);
+    const codeExists = await schoolAdminModel.feeHeadCodeExists(
+      school_id,
+      head_code,
+      fee_head_id,
+    );
     if (codeExists) {
-      throw new Error('Fee head with this code already exists');
+      throw new Error("Fee head with this code already exists");
     }
   }
-  
+
   const updated = await schoolAdminModel.updateFeeHead(fee_head_id, school_id, {
     head_name: head_name.trim(),
     head_code: head_code ? head_code.trim().toUpperCase() : null,
     description: description ? description.trim() : null,
-    is_mandatory: is_mandatory !== undefined ? is_mandatory : existing.is_mandatory,
-    status: status !== undefined ? status : existing.status
+    is_mandatory:
+      is_mandatory !== undefined ? is_mandatory : existing.is_mandatory,
+    status: status !== undefined ? status : existing.status,
   });
-  
+
   if (!updated) {
-    throw new Error('Failed to update fee head');
+    throw new Error("Failed to update fee head");
   }
-  
+
   return {
-    message: 'Fee head updated successfully'
+    message: "Fee head updated successfully",
   };
 }
 
 export async function deleteFeeHeadService(fee_head_id, school_id) {
-
-  const existing = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+  const existing = await schoolAdminModel.findFeeHeadById(
+    fee_head_id,
+    school_id,
+  );
   if (!existing) {
-    throw new Error('Fee head not found');
+    throw new Error("Fee head not found");
   }
-  
+
   const inUse = await schoolAdminModel.isFeeHeadInUse(fee_head_id, school_id);
   if (inUse) {
-    throw new Error('Cannot delete fee head as it is already assigned to fees. Please deactivate it instead.');
+    throw new Error(
+      "Cannot delete fee head as it is already assigned to fees. Please deactivate it instead.",
+    );
   }
-  
-  const deleted = await schoolAdminModel.softDeleteFeeHead(fee_head_id, school_id);
-  
+
+  const deleted = await schoolAdminModel.softDeleteFeeHead(
+    fee_head_id,
+    school_id,
+  );
+
   if (!deleted) {
-    throw new Error('Failed to delete fee head');
+    throw new Error("Failed to delete fee head");
   }
-  
+
   return {
-    message: 'Fee head deleted successfully'
+    message: "Fee head deleted successfully",
   };
 }
 
@@ -1746,42 +1969,50 @@ export async function createFineRuleService(data) {
     max_fine_cap,
     applicable_to,
     fee_head_id,
-    status
+    status,
   } = data;
-  
+
   //here we Validate rule name doesn't exist
-  const nameExists = await schoolAdminModel.fineRuleNameExists(school_id, rule_name);
+  const nameExists = await schoolAdminModel.fineRuleNameExists(
+    school_id,
+    rule_name,
+  );
   if (nameExists) {
-    throw new Error('Fine rule with this name already exists');
+    throw new Error("Fine rule with this name already exists");
   }
-  
+
   //here we Validate fee_head_id if applicable_to is specific_fee_head
-  if (applicable_to === 'specific_fee_head') {
+  if (applicable_to === "specific_fee_head") {
     if (!fee_head_id) {
-      throw new Error('fee_head_id is required when applicable_to is specific_fee_head');
+      throw new Error(
+        "fee_head_id is required when applicable_to is specific_fee_head",
+      );
     }
-    
-    const feeHead = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+
+    const feeHead = await schoolAdminModel.findFeeHeadById(
+      fee_head_id,
+      school_id,
+    );
     if (!feeHead) {
-      throw new Error('Invalid fee_head_id');
+      throw new Error("Invalid fee_head_id");
     }
   }
-  
+
   //here we Validate grace_period_days
   if (grace_period_days < 0) {
-    throw new Error('Grace period days cannot be negative');
+    throw new Error("Grace period days cannot be negative");
   }
-  
+
   //here we Validate fine_amount
   if (fine_amount <= 0) {
-    throw new Error('Fine amount must be greater than 0');
+    throw new Error("Fine amount must be greater than 0");
   }
-  
+
   //here we Validate max_fine_cap
   if (max_fine_cap && max_fine_cap < fine_amount) {
-    throw new Error('Maximum fine cap cannot be less than fine amount');
+    throw new Error("Maximum fine cap cannot be less than fine amount");
   }
-  
+
   const fine_rule_id = await schoolAdminModel.createFineRule({
     school_id,
     rule_name: rule_name.trim(),
@@ -1789,33 +2020,39 @@ export async function createFineRuleService(data) {
     fine_amount,
     grace_period_days: grace_period_days || 0,
     max_fine_cap: max_fine_cap || null,
-    applicable_to: applicable_to || 'all_fees',
-    fee_head_id: applicable_to === 'specific_fee_head' ? fee_head_id : null,
-    status: status !== undefined ? status : 1
+    applicable_to: applicable_to || "all_fees",
+    fee_head_id: applicable_to === "specific_fee_head" ? fee_head_id : null,
+    status: status !== undefined ? status : 1,
   });
-  
+
   return {
     fine_rule_id,
-    message: 'Fine rule created successfully'
+    message: "Fine rule created successfully",
   };
 }
 
 export async function getFineRulesService(school_id, includeInactive = false) {
-  const fineRules = await schoolAdminModel.findFineRulesBySchool(school_id, includeInactive);
-  
+  const fineRules = await schoolAdminModel.findFineRulesBySchool(
+    school_id,
+    includeInactive,
+  );
+
   return {
     count: fineRules.length,
-    fine_rules: fineRules
+    fine_rules: fineRules,
   };
 }
 
 export async function getFineRuleByIdService(fine_rule_id, school_id) {
-  const fineRule = await schoolAdminModel.findFineRuleById(fine_rule_id, school_id);
-  
+  const fineRule = await schoolAdminModel.findFineRuleById(
+    fine_rule_id,
+    school_id,
+  );
+
   if (!fineRule) {
-    throw new Error('Fine rule not found');
+    throw new Error("Fine rule not found");
   }
-  
+
   return fineRule;
 }
 
@@ -1828,85 +2065,105 @@ export async function updateFineRuleService(fine_rule_id, school_id, data) {
     max_fine_cap,
     applicable_to,
     fee_head_id,
-    status
+    status,
   } = data;
-  
-  const existing = await schoolAdminModel.findFineRuleById(fine_rule_id, school_id);
+
+  const existing = await schoolAdminModel.findFineRuleById(
+    fine_rule_id,
+    school_id,
+  );
   if (!existing) {
-    throw new Error('Fine rule not found');
+    throw new Error("Fine rule not found");
   }
-  
+
   //here we Validate rule name doesn't conflict
-  const nameExists = await schoolAdminModel.fineRuleNameExists(school_id, rule_name, fine_rule_id);
+  const nameExists = await schoolAdminModel.fineRuleNameExists(
+    school_id,
+    rule_name,
+    fine_rule_id,
+  );
   if (nameExists) {
-    throw new Error('Fine rule with this name already exists');
+    throw new Error("Fine rule with this name already exists");
   }
-  
+
   //here we Validate fee_head_id if applicable_to is specific_fee_head
-  if (applicable_to === 'specific_fee_head') {
+  if (applicable_to === "specific_fee_head") {
     if (!fee_head_id) {
-      throw new Error('fee_head_id is required when applicable_to is specific_fee_head');
+      throw new Error(
+        "fee_head_id is required when applicable_to is specific_fee_head",
+      );
     }
-    
-    const feeHead = await schoolAdminModel.findFeeHeadById(fee_head_id, school_id);
+
+    const feeHead = await schoolAdminModel.findFeeHeadById(
+      fee_head_id,
+      school_id,
+    );
     if (!feeHead) {
-      throw new Error('Invalid fee_head_id');
+      throw new Error("Invalid fee_head_id");
     }
   }
-  
+
   // here we Validate grace_period_days
   if (grace_period_days < 0) {
-    throw new Error('Grace period days cannot be negative');
+    throw new Error("Grace period days cannot be negative");
   }
-  
+
   // here we Validate fine_amount
   if (fine_amount <= 0) {
-    throw new Error('Fine amount must be greater than 0');
+    throw new Error("Fine amount must be greater than 0");
   }
-  
+
   // here we Validate max_fine_cap
   if (max_fine_cap && max_fine_cap < fine_amount) {
-    throw new Error('Maximum fine cap cannot be less than fine amount');
+    throw new Error("Maximum fine cap cannot be less than fine amount");
   }
-  
-  const updated = await schoolAdminModel.updateFineRule(fine_rule_id, school_id, {
-    rule_name: rule_name.trim(),
-    fine_type,
-    fine_amount,
-    grace_period_days: grace_period_days || 0,
-    max_fine_cap: max_fine_cap || null,
-    applicable_to: applicable_to || 'all_fees',
-    fee_head_id: applicable_to === 'specific_fee_head' ? fee_head_id : null,
-    status: status !== undefined ? status : existing.status
-  });
-  
+
+  const updated = await schoolAdminModel.updateFineRule(
+    fine_rule_id,
+    school_id,
+    {
+      rule_name: rule_name.trim(),
+      fine_type,
+      fine_amount,
+      grace_period_days: grace_period_days || 0,
+      max_fine_cap: max_fine_cap || null,
+      applicable_to: applicable_to || "all_fees",
+      fee_head_id: applicable_to === "specific_fee_head" ? fee_head_id : null,
+      status: status !== undefined ? status : existing.status,
+    },
+  );
+
   if (!updated) {
-    throw new Error('Failed to update fine rule');
+    throw new Error("Failed to update fine rule");
   }
-  
+
   return {
-    message: 'Fine rule updated successfully'
+    message: "Fine rule updated successfully",
   };
 }
 
 export async function deleteFineRuleService(fine_rule_id, school_id) {
-  
-  const existing = await schoolAdminModel.findFineRuleById(fine_rule_id, school_id);
+  const existing = await schoolAdminModel.findFineRuleById(
+    fine_rule_id,
+    school_id,
+  );
   if (!existing) {
-    throw new Error('Fine rule not found');
+    throw new Error("Fine rule not found");
   }
-  
-  const deleted = await schoolAdminModel.softDeleteFineRule(fine_rule_id, school_id);
-  
+
+  const deleted = await schoolAdminModel.softDeleteFineRule(
+    fine_rule_id,
+    school_id,
+  );
+
   if (!deleted) {
-    throw new Error('Failed to delete fine rule');
+    throw new Error("Failed to delete fine rule");
   }
-  
+
   return {
-    message: 'Fine rule deleted successfully'
+    message: "Fine rule deleted successfully",
   };
 }
-
 
 //****************here helper for fee service******************************
 //*************helper function here for genrating installment based on frequency*********
@@ -2093,34 +2350,36 @@ export async function createFeeService(data) {
 //here we Get all fees
 export async function getFeesService(school_id, filters = {}) {
   const fees = await schoolAdminModel.findFeesBySchool(school_id, filters);
-  
+
   return {
     count: fees.length,
-    fees
+    fees,
   };
 }
 
 // here we Delete - Soft delete (if not assigned)
 export async function deleteFeeService(fee_id, school_id) {
   const fee = await schoolAdminModel.findFeeById(fee_id, school_id);
-    if (!fee) {
-    throw new Error('Fee not found');
+  if (!fee) {
+    throw new Error("Fee not found");
   }
-  
+
   const isAssigned = await schoolAdminModel.isFeeAssigned(fee_id, school_id);
-  
+
   if (isAssigned) {
-    throw new Error('Cannot delete fee as it is already assigned to students. Please deactivate it instead.');
+    throw new Error(
+      "Cannot delete fee as it is already assigned to students. Please deactivate it instead.",
+    );
   }
-  
+
   const deleted = await schoolAdminModel.softDeleteFee(fee_id, school_id);
-  
+
   if (!deleted) {
-    throw new Error('Failed to delete fee');
+    throw new Error("Failed to delete fee");
   }
-  
+
   return {
-    message: 'Fee deleted successfully'
+    message: "Fee deleted successfully",
   };
 }
 
@@ -2129,7 +2388,7 @@ export function calculateFine(installment, fineRule) {
   if (!fineRule) return 0;
 
   const today = new Date();
-  const endDueDate = new Date(installment.end_due_date); 
+  const endDueDate = new Date(installment.end_due_date);
 
   // Not overdue - check against end_due_date
   if (today <= endDueDate) {
@@ -2195,14 +2454,14 @@ export function getInstallmentStatus(installment) {
 //old way
 //Here we Get current academic year
 //function getCurrentAcademicYear() {
-  //const now = new Date();
-  //const year = now.getFullYear();
-  //const month = now.getMonth() + 1;
-  
-  //if (month < 4) {
-    //return `${year - 1}-${year.toString().slice(-2)}`;
-  //}
-  //return `${year}-${(year + 1).toString().slice(-2)}`;
+//const now = new Date();
+//const year = now.getFullYear();
+//const month = now.getMonth() + 1;
+
+//if (month < 4) {
+//return `${year - 1}-${year.toString().slice(-2)}`;
+//}
+//return `${year}-${(year + 1).toString().slice(-2)}`;
 //}
 
 //Here we Get student fees with fine calculation
@@ -2256,20 +2515,23 @@ export async function getStudentFeesService(
   }
 
   //4. Transport fees
-  const studentTransportFees = await schoolAdminModel.getStudentTransportFees(student_id, currentYear);
+  const studentTransportFees = await schoolAdminModel.getStudentTransportFees(
+    student_id,
+    currentYear,
+  );
 
-let transportCurrentYearPending = 0;
-let transportPreviousPending = 0;
-let transportCurrentYearPaid = 0;
-let transportCurrentYearTotal = 0;
-const transportFeeBreakdown = [];
+  let transportCurrentYearPending = 0;
+  let transportPreviousPending = 0;
+  let transportCurrentYearPaid = 0;
+  let transportCurrentYearTotal = 0;
+  const transportFeeBreakdown = [];
 
   // 5.Here we Process each fee with installments and fines
   const feeBreakdown = [];
   let currentYearTotalFine = 0;
   let previousYearTotalFine = 0;
 
-   // 7. Payment history — normal + transport combined
+  // 7. Payment history — normal + transport combined
   const normalPaymentHistory =
     await schoolAdminModel.getStudentPaymentHistory(student_id);
   const transportPaymentHistory =
@@ -2278,152 +2540,166 @@ const transportFeeBreakdown = [];
   const paymentHistory = [...normalPaymentHistory, ...transportPaymentHistory]
     .sort((a, b) => new Date(b.paid_on) - new Date(a.paid_on))
     .slice(0, 10);
-	
-	  //new fine calculation based
+
+  //new fine calculation based
   for (const fee of studentFees) {
-  //Here we Get installments
-  const installments = await schoolAdminModel.getStudentFeeInstallments(
-    fee.student_fee_id,
-  );
-  const connection = await db.getConnection();
-  //Here we Get applicable fine rule
-  const fineRule = await schoolAdminModel.getActiveFineRule(
-    connection,
-    school_id,
-    fee.fee_head_id,
-  );
-  connection.release();
-  
-  //Here we Calculate fine for each installment
-  const installmentsWithFine = installments.map((inst) => {
-    const calculatedStatus = getInstallmentStatus(inst);
-    
-    let fine = 0;
-    
-    // ✅ Paid installments - get fine from payment table
-    if (inst.status === "paid") {
-      // Find payment for this installment from payment history
-      const payment = paymentHistory.find(
-        p => p.student_fee_installment_id === inst.id
-      );
-      fine = payment ? parseFloat(payment.fine_amount || 0) : 0;
-    } 
-    // ✅ Pending overdue - calculate fine
-    else if (inst.status === "pending" && calculatedStatus === "overdue") {
-      fine = calculateFine(inst, fineRule);
+    //Here we Get installments
+    const installments = await schoolAdminModel.getStudentFeeInstallments(
+      fee.student_fee_id,
+    );
+    const connection = await db.getConnection();
+    //Here we Get applicable fine rule
+    const fineRule = await schoolAdminModel.getActiveFineRule(
+      connection,
+      school_id,
+      fee.fee_head_id,
+    );
+    connection.release();
+
+    //Here we Calculate fine for each installment
+    const installmentsWithFine = installments.map((inst) => {
+      const calculatedStatus = getInstallmentStatus(inst);
+
+      let fine = 0;
+
+      // ✅ Paid installments - get fine from payment table
+      if (inst.status === "paid") {
+        // Find payment for this installment from payment history
+        const payment = paymentHistory.find(
+          (p) => p.student_fee_installment_id === inst.id,
+        );
+        fine = payment ? parseFloat(payment.fine_amount || 0) : 0;
+      }
+      // ✅ Pending overdue - calculate fine
+      else if (inst.status === "pending" && calculatedStatus === "overdue") {
+        fine = calculateFine(inst, fineRule);
+      }
+
+      return {
+        ...inst,
+        calculated_status: calculatedStatus,
+        fine_amount: fine,
+        total_amount: parseFloat(inst.amount) + fine,
+      };
+    });
+
+    //Here we Sum up fines for this fee
+    const totalFine = installmentsWithFine.reduce(
+      (sum, inst) => sum + inst.fine_amount,
+      0,
+    );
+
+    //Here we Track fines by year
+    if (fee.academic_year === currentYear) {
+      currentYearTotalFine += totalFine;
+    } else {
+      previousYearTotalFine += totalFine;
     }
 
-    return {
-      ...inst,
-      calculated_status: calculatedStatus,
-      fine_amount: fine,
-      total_amount: parseFloat(inst.amount) + fine,
-    };
-  });
+    // ✅ Calculate actual pending (excludes waived)
+    const actualPending = installmentsWithFine
+      .filter(
+        (inst) =>
+          inst.status === "pending" || inst.calculated_status === "overdue",
+      )
+      .reduce((sum, inst) => sum + parseFloat(inst.amount), 0);
 
-  //Here we Sum up fines for this fee
-  const totalFine = installmentsWithFine.reduce(
-    (sum, inst) => sum + inst.fine_amount,
-    0,
-  );
-
-  //Here we Track fines by year
-  if (fee.academic_year === currentYear) {
-    currentYearTotalFine += totalFine;
-  } else {
-    previousYearTotalFine += totalFine;
+    feeBreakdown.push({
+      student_fee_id: fee.student_fee_id,
+      fee_id: fee.fee_id,
+      fee_head_name: fee.fee_head_name,
+      academic_year: fee.academic_year,
+      class_name: fee.class_name,
+      base_amount: parseFloat(fee.base_amount),
+      fee_frequency: fee.fee_frequency,
+      total_amount: parseFloat(fee.assigned_amount),
+      paid_amount: parseFloat(fee.paid_amount),
+      pending_amount: actualPending, // ✅ Correct pending
+      fine_amount: totalFine,
+      status: fee.status,
+      assigned_on: fee.assigned_on,
+      installments: installmentsWithFine,
+    });
   }
-
-  // ✅ Calculate actual pending (excludes waived)
-  const actualPending = installmentsWithFine
-    .filter(inst => inst.status === 'pending' || inst.calculated_status === 'overdue')
-    .reduce((sum, inst) => sum + parseFloat(inst.amount), 0);
-
-  feeBreakdown.push({
-    student_fee_id: fee.student_fee_id,
-    fee_id: fee.fee_id,
-    fee_head_name: fee.fee_head_name,
-    academic_year: fee.academic_year,
-    class_name: fee.class_name,
-    base_amount: parseFloat(fee.base_amount),
-    fee_frequency: fee.fee_frequency,
-    total_amount: parseFloat(fee.assigned_amount),
-    paid_amount: parseFloat(fee.paid_amount),
-    pending_amount: actualPending,  // ✅ Correct pending
-    fine_amount: totalFine,
-    status: fee.status,
-    assigned_on: fee.assigned_on,
-    installments: installmentsWithFine,
-  });
-}
 
   // 6. Transport fees breakdown
-for (const tf of studentTransportFees) {
-  const installments = await schoolAdminModel.getStudentTransportInstallments(
-    tf.student_transport_fee_id
-  );
+  for (const tf of studentTransportFees) {
+    const installments = await schoolAdminModel.getStudentTransportInstallments(
+      tf.student_transport_fee_id,
+    );
 
-  const installmentsWithStatus = installments.map((inst) => {
-    const calculatedStatus = getInstallmentStatus(inst);
-    return {
-      ...inst,
-      calculated_status: calculatedStatus,
-      fine_amount: 0,
-      total_amount: parseFloat(inst.amount)
-    };
-  });
+    const installmentsWithStatus = installments.map((inst) => {
+      const calculatedStatus = getInstallmentStatus(inst);
+      return {
+        ...inst,
+        calculated_status: calculatedStatus,
+        fine_amount: 0,
+        total_amount: parseFloat(inst.amount),
+      };
+    });
 
-  if (tf.academic_year === currentYear) {
-    transportCurrentYearTotal += parseFloat(tf.assigned_amount);
-    transportCurrentYearPaid += parseFloat(tf.paid_amount);
-    transportCurrentYearPending += parseFloat(tf.pending_amount);
-  } else {
-    if (tf.status !== 'paid') {
-      transportPreviousPending += parseFloat(tf.pending_amount);
+    if (tf.academic_year === currentYear) {
+      transportCurrentYearTotal += parseFloat(tf.assigned_amount);
+      transportCurrentYearPaid += parseFloat(tf.paid_amount);
+      transportCurrentYearPending += parseFloat(tf.pending_amount);
+    } else {
+      if (tf.status !== "paid") {
+        transportPreviousPending += parseFloat(tf.pending_amount);
+      }
     }
+
+    transportFeeBreakdown.push({
+      student_transport_fee_id: tf.student_transport_fee_id,
+      transport_fee_id: tf.transport_fee_id,
+      fee_head_name: tf.fee_head_name,
+      route_name: tf.route_name,
+      stop_name: tf.stop_name,
+      distance_km: tf.distance_km,
+      academic_year: tf.academic_year,
+      base_amount: parseFloat(tf.base_amount),
+      fee_frequency: tf.fee_frequency,
+      total_amount: parseFloat(tf.assigned_amount),
+      paid_amount: parseFloat(tf.paid_amount),
+      pending_amount: parseFloat(tf.pending_amount),
+      fine_amount: 0,
+      status: tf.status,
+      assigned_on: tf.assigned_on,
+      discontinued_on: tf.discontinued_on,
+      installments: installmentsWithStatus,
+    });
   }
 
-  transportFeeBreakdown.push({
-    student_transport_fee_id: tf.student_transport_fee_id,
-    transport_fee_id: tf.transport_fee_id,
-    fee_head_name: tf.fee_head_name,
-    route_name: tf.route_name,
-    stop_name: tf.stop_name,
-    distance_km: tf.distance_km,
-    academic_year: tf.academic_year,
-    base_amount: parseFloat(tf.base_amount),
-    fee_frequency: tf.fee_frequency,
-    total_amount: parseFloat(tf.assigned_amount),
-    paid_amount: parseFloat(tf.paid_amount),
-    pending_amount: parseFloat(tf.pending_amount),
-    fine_amount: 0,
-    status: tf.status,
-    assigned_on: tf.assigned_on,
-    discontinued_on: tf.discontinued_on,
-    installments: installmentsWithStatus
-  });
-}
-
-      // 8. Summary
-  const currentYearFees = feeBreakdown.filter((f) => f.academic_year === currentYear);
+  // 8. Summary
+  const currentYearFees = feeBreakdown.filter(
+    (f) => f.academic_year === currentYear,
+  );
   const previousPendingFees = feeBreakdown.filter(
-    (f) => f.academic_year !== currentYear && f.status !== "paid"
+    (f) => f.academic_year !== currentYear && f.status !== "paid",
   );
 
-   const summary = {
+  const summary = {
     current_year: {
-      total: currentYearFees.reduce((sum, f) => sum + f.total_amount, 0) + transportCurrentYearTotal,
-      paid: currentYearFees.reduce((sum, f) => sum + f.paid_amount, 0) + transportCurrentYearPaid,
-      pending: currentYearFees.reduce((sum, f) => sum + f.pending_amount, 0) + transportCurrentYearPending,
-      fine: currentYearTotalFine,  // transport pe fine nahi abhi
+      total:
+        currentYearFees.reduce((sum, f) => sum + f.total_amount, 0) +
+        transportCurrentYearTotal,
+      paid:
+        currentYearFees.reduce((sum, f) => sum + f.paid_amount, 0) +
+        transportCurrentYearPaid,
+      pending:
+        currentYearFees.reduce((sum, f) => sum + f.pending_amount, 0) +
+        transportCurrentYearPending,
+      fine: currentYearTotalFine, // transport pe fine nahi abhi
     },
-    previous_pending: previousPendingFees.reduce((sum, f) => sum + f.pending_amount, 0) + transportPreviousPending,
+    previous_pending:
+      previousPendingFees.reduce((sum, f) => sum + f.pending_amount, 0) +
+      transportPreviousPending,
     previous_fine: previousYearTotalFine,
     grand_total_pending: 0,
     grand_total_fine: 0,
   };
 
-  summary.grand_total_pending = summary.current_year.pending + summary.previous_pending;
+  summary.grand_total_pending =
+    summary.current_year.pending + summary.previous_pending;
   summary.grand_total_fine = summary.current_year.fine + summary.previous_fine;
 
   // const summary = {
@@ -2456,15 +2732,13 @@ for (const tf of studentTransportFees) {
   };
 }
 
-
-
 export async function createExamTypeService({
   school_id,
   type_name,
   description,
   weightage_percentage,
   display_order,
-  status
+  status,
 }) {
   if (!type_name || type_name.trim() === "") {
     throw new Error("Exam type name is required");
@@ -2478,7 +2752,7 @@ export async function createExamTypeService({
 
   const exists = await schoolAdminModel.checkExamTypeExists(
     school_id,
-    type_name
+    type_name,
   );
 
   if (exists) {
@@ -2491,11 +2765,11 @@ export async function createExamTypeService({
     description,
     weightage_percentage,
     display_order,
-    status
+    status,
   });
 }
 
-export async function getExamTypesService({school_id}) {
+export async function getExamTypesService({ school_id }) {
   return schoolAdminModel.getExamTypesBySchool(school_id);
 }
 
@@ -2506,9 +2780,8 @@ export async function updateExamTypeService({
   description,
   weightage_percentage,
   display_order,
-  status
+  status,
 }) {
-
   if (!exam_type_id) {
     throw new Error("Exam type id is required");
   }
@@ -2548,10 +2821,9 @@ export async function updateExamTypeService({
   return schoolAdminModel.updateExamType({
     school_id,
     exam_type_id,
-    updateData
+    updateData,
   });
 }
-
 
 export async function deleteExamTypeService({ exam_type_id, school_id }) {
   if (!exam_type_id) {
@@ -2560,17 +2832,14 @@ export async function deleteExamTypeService({ exam_type_id, school_id }) {
 
   const existing = await schoolAdminModel.getExamTypeById(
     exam_type_id,
-    school_id
+    school_id,
   );
 
   if (!existing) {
     throw new Error("Exam type not found");
   }
 
-  return schoolAdminModel.deleteExamType(
-    exam_type_id,
-    school_id
-  );
+  return schoolAdminModel.deleteExamType(exam_type_id, school_id);
 }
 
 export async function createExamService({
@@ -2584,8 +2853,7 @@ export async function createExamService({
 }) {
   if (!exam_name || exam_name.trim() === "")
     throw new Error("Exam name is required");
-  if (!academic_year) 
-    throw new Error("Academic year is required");
+  if (!academic_year) throw new Error("Academic year is required");
   if (!start_date || !end_date)
     throw new Error("Start and end date are required");
 
@@ -2598,29 +2866,25 @@ export async function createExamService({
       throw new Error("Weightage must be between 0 and 100");
     }
   }
-	
+
   //for Normalize academic year we use this  — '2026-2027' → '2026-27'
   const normalizedYear = academic_year.replace(
     /^(\d{4})-(\d{4})$/,
-    (_, y1, y2) => `${y1}-${y2.slice(2)}`
+    (_, y1, y2) => `${y1}-${y2.slice(2)}`,
   );
 
   return schoolAdminModel.createExam({
     school_id,
     exam_name,
     weightage_percentage,
-    academic_year:normalizedYear, 
+    academic_year: normalizedYear,
     start_date,
     end_date,
     result_date,
   });
 }
 
-export async function getExamsService({
-  school_id,
-  academic_year,
-  status,
-}) {
+export async function getExamsService({ school_id, academic_year, status }) {
   return schoolAdminModel.getExams({
     school_id,
     academic_year,
@@ -2643,8 +2907,10 @@ export async function updateExamService({
 
   if (exam_name !== undefined) updateData.exam_name = exam_name;
   if (weightage_percentage !== undefined) {
-    
-    if (weightage_percentage !== null && (weightage_percentage < 0 || weightage_percentage > 100)) {
+    if (
+      weightage_percentage !== null &&
+      (weightage_percentage < 0 || weightage_percentage > 100)
+    ) {
       throw new Error("Weightage must be between 0 and 100");
     }
     updateData.weightage_percentage = weightage_percentage;
@@ -2692,9 +2958,8 @@ export async function createExamTimetableService({
   room_no,
   max_marks,
   min_passing_marks,
-  instructions
+  instructions,
 }) {
-
   if (!exam_id || !class_id || !section_id || !subject_id) {
     throw new Error("Required fields missing");
   }
@@ -2713,7 +2978,7 @@ export async function createExamTimetableService({
     exam_id,
     class_id,
     section_id,
-    subject_id
+    subject_id,
   });
 
   if (exists) {
@@ -2728,7 +2993,7 @@ export async function createExamTimetableService({
     section_id,
     exam_date,
     start_time,
-    end_time
+    end_time,
   });
 
   if (clash) {
@@ -2747,7 +3012,7 @@ export async function createExamTimetableService({
     room_no,
     max_marks,
     min_passing_marks,
-    instructions
+    instructions,
   });
 }
 
@@ -2764,9 +3029,8 @@ export async function updateExamTimetableService({
   room_no,
   max_marks,
   min_passing_marks,
-  instructions
+  instructions,
 }) {
-
   const updateData = {};
 
   if (exam_date !== undefined) updateData.exam_date = exam_date;
@@ -2774,7 +3038,8 @@ export async function updateExamTimetableService({
   if (end_time !== undefined) updateData.end_time = end_time;
   if (room_no !== undefined) updateData.room_no = room_no;
   if (max_marks !== undefined) updateData.max_marks = max_marks;
-  if (min_passing_marks !== undefined) updateData.min_passing_marks = min_passing_marks;
+  if (min_passing_marks !== undefined)
+    updateData.min_passing_marks = min_passing_marks;
   if (instructions !== undefined) updateData.instructions = instructions;
 
   if (Object.keys(updateData).length === 0) {
@@ -2784,14 +3049,14 @@ export async function updateExamTimetableService({
   return schoolAdminModel.updateExamTimetable({
     school_id,
     timetable_id,
-    updateData
+    updateData,
   });
 }
 
 export async function deleteExamTimetableService({ school_id, timetable_id }) {
   return schoolAdminModel.deleteExamTimetable({
     school_id,
-    timetable_id
+    timetable_id,
   });
 }
 
@@ -2802,20 +3067,18 @@ export async function createExamMarksService({
   marks_obtained,
   is_absent = 0,
   remarks,
-  entered_by
+  entered_by,
 }) {
-	
-	  //  FETCH CORRECT SCHOOL_ID FROM TIMETABLE
+  //  FETCH CORRECT SCHOOL_ID FROM TIMETABLE
   const timetable = await schoolAdminModel.getTimetableSchoolId(timetable_id);
 
   if (!timetable_id || !student_id) {
     throw new Error("Timetable and student are required");
   }
-	  if (timetable.school_id !== school_id) {
+  if (timetable.school_id !== school_id) {
     throw new Error("Unauthorized: This timetable belongs to another school");
   }
-	
-	
+
   const correctSchoolId = timetable.school_id;
 
   if (is_absent === 0 && marks_obtained === undefined) {
@@ -2829,7 +3092,7 @@ export async function createExamMarksService({
   const exists = await schoolAdminModel.checkExamMarkExists({
     school_id: correctSchoolId,
     timetable_id,
-    student_id
+    student_id,
   });
 
   if (exists) {
@@ -2843,7 +3106,7 @@ export async function createExamMarksService({
     marks_obtained,
     is_absent,
     remarks,
-    entered_by
+    entered_by,
   });
 }
 
@@ -2857,9 +3120,8 @@ export async function updateExamMarksService({
   marks_obtained,
   is_absent,
   remarks,
-  entered_by
+  entered_by,
 }) {
-
   const updateData = {};
 
   if (is_absent !== undefined) {
@@ -2885,14 +3147,14 @@ export async function updateExamMarksService({
   return schoolAdminModel.updateExamMarks({
     school_id,
     mark_id,
-    updateData
+    updateData,
   });
 }
 
 export async function deleteExamMarksService({ school_id, mark_id }) {
   return schoolAdminModel.deleteExamMarks({
     school_id,
-    mark_id
+    mark_id,
   });
 }
 
@@ -2901,9 +3163,7 @@ export async function getSchoolAdminProfileService(schoolId) {
     throw new Error("Unauthorized access");
   }
 
-  const profile = await schoolAdminModel.getSchoolAdminProfile(
-    schoolId
-  );
+  const profile = await schoolAdminModel.getSchoolAdminProfile(schoolId);
 
   if (!profile) {
     throw new Error("School Admin not found");
@@ -2916,7 +3176,6 @@ export async function getSchoolAdminProfileService(schoolId) {
 // ============================================
 // SERVICE - paymentService.js
 // ============================================
-
 
 //new with transport
 export async function collectFeePaymentService({
@@ -2934,15 +3193,22 @@ export async function collectFeePaymentService({
   try {
     await connection.beginTransaction();
     let feeRecord = null;
-let transportFeeRecord = null;
+    let transportFeeRecord = null;
 
     /* =====================================================
        1. Verify student
     ====================================================== */
-    const student = await schoolAdminModel.verifyStudent(connection, student_id, school_id);
+    const student = await schoolAdminModel.verifyStudent(
+      connection,
+      student_id,
+      school_id,
+    );
     if (!student) throw new Error("Student not found in this school");
 
-    const studentInfo = await schoolAdminModel.getStudentInfo(student_id, school_id);
+    const studentInfo = await schoolAdminModel.getStudentInfo(
+      student_id,
+      school_id,
+    );
     const schoolInfo = await schoolAdminModel.getSchoolInfo(school_id);
 
     let totalAmount = 0;
@@ -2954,21 +3220,36 @@ let transportFeeRecord = null;
        2. Normal Fee Flow — existing untouched
     ====================================================== */
     if (installment_ids && installment_ids.length > 0) {
+      const installments = await schoolAdminModel.getPendingInstallments(
+        connection,
+        installment_ids,
+      );
 
-      const installments = await schoolAdminModel.getPendingInstallments(connection, installment_ids);
+      if (installments.length === 0)
+        throw new Error("No pending installments found");
+      if (installments.length !== installment_ids.length)
+        throw new Error("Some installments are already paid or invalid");
 
-      if (installments.length === 0) throw new Error("No pending installments found");
-      if (installments.length !== installment_ids.length) throw new Error("Some installments are already paid or invalid");
-
-      const uniqueStudentFeeIds = [...new Set(installments.map((i) => i.student_fee_id))];
-      if (uniqueStudentFeeIds.length !== 1) throw new Error("Installments belong to multiple fee records");
+      const uniqueStudentFeeIds = [
+        ...new Set(installments.map((i) => i.student_fee_id)),
+      ];
+      if (uniqueStudentFeeIds.length !== 1)
+        throw new Error("Installments belong to multiple fee records");
 
       const student_fee_id = uniqueStudentFeeIds[0];
 
-      const feeRecord = await schoolAdminModel.getStudentFeeRecord(connection, student_fee_id, student_id);
+      const feeRecord = await schoolAdminModel.getStudentFeeRecord(
+        connection,
+        student_fee_id,
+        student_id,
+      );
       if (!feeRecord) throw new Error("Fee record not found");
 
-      const fineRule = await schoolAdminModel.getActiveFineRule(connection, school_id, feeRecord.fee_head_id);
+      const fineRule = await schoolAdminModel.getActiveFineRule(
+        connection,
+        school_id,
+        feeRecord.fee_head_id,
+      );
 
       let normalTotal = 0;
       let normalFine = 0;
@@ -2981,7 +3262,7 @@ let transportFeeRecord = null;
         allInstallmentDetails.push({
           installment_id: inst.id,
           installment_no: inst.installment_no,
-          type: 'normal',
+          type: "normal",
           amount,
           fine,
           start_due_date: inst.start_due_date,
@@ -2992,47 +3273,76 @@ let transportFeeRecord = null;
       totalAmount += normalTotal;
       totalFine += normalFine;
 
-      paymentResult = await schoolAdminModel.insertPayments(connection, installments, {
-        school_id,
-        student_id,
-        feeRecord,
-        fineRule,
-        payment_mode,
-        transaction_ref,
-        payment_gateway,
-        remarks,
-      });
+      paymentResult = await schoolAdminModel.insertPayments(
+        connection,
+        installments,
+        {
+          school_id,
+          student_id,
+          feeRecord,
+          fineRule,
+          payment_mode,
+          transaction_ref,
+          payment_gateway,
+          remarks,
+        },
+      );
 
       await schoolAdminModel.markInstallmentsPaid(connection, installment_ids);
 
       const newPaidAmount = parseFloat(feeRecord.paid_amount) + normalTotal;
-      const newStatus = newPaidAmount >= parseFloat(feeRecord.assigned_amount) ? 'paid'
-        : newPaidAmount > 0 ? 'partial' : 'pending';
+      const newStatus =
+        newPaidAmount >= parseFloat(feeRecord.assigned_amount)
+          ? "paid"
+          : newPaidAmount > 0
+            ? "partial"
+            : "pending";
 
-      await schoolAdminModel.updateStudentFeeSummary(connection, student_fee_id, newPaidAmount, newStatus);
+      await schoolAdminModel.updateStudentFeeSummary(
+        connection,
+        student_fee_id,
+        newPaidAmount,
+        newStatus,
+      );
     }
 
     /* =====================================================
        3. Transport Fee Flow — naya
     ====================================================== */
     if (transport_installment_ids && transport_installment_ids.length > 0) {
+      const transportInstallments =
+        await schoolAdminModel.getPendingTransportInstallments(
+          connection,
+          transport_installment_ids,
+        );
 
-      const transportInstallments = await schoolAdminModel.getPendingTransportInstallments(
-        connection, transport_installment_ids
-      );
+      if (transportInstallments.length === 0)
+        throw new Error("No pending transport installments found");
+      if (transportInstallments.length !== transport_installment_ids.length)
+        throw new Error(
+          "Some transport installments are already paid or invalid",
+        );
 
-      if (transportInstallments.length === 0) throw new Error("No pending transport installments found");
-      if (transportInstallments.length !== transport_installment_ids.length) throw new Error("Some transport installments are already paid or invalid");
-
-      const uniqueTransportFeeIds = [...new Set(transportInstallments.map((i) => i.student_transport_fee_id))];
-      if (uniqueTransportFeeIds.length !== 1) throw new Error("Transport installments belong to multiple fee records");
+      const uniqueTransportFeeIds = [
+        ...new Set(
+          transportInstallments.map((i) => i.student_transport_fee_id),
+        ),
+      ];
+      if (uniqueTransportFeeIds.length !== 1)
+        throw new Error(
+          "Transport installments belong to multiple fee records",
+        );
 
       const student_transport_fee_id = uniqueTransportFeeIds[0];
 
-      const transportFeeRecord = await schoolAdminModel.getStudentTransportFeeRecord(
-        connection, student_transport_fee_id, student_id
-      );
-      if (!transportFeeRecord) throw new Error("Transport fee record not found");
+      const transportFeeRecord =
+        await schoolAdminModel.getStudentTransportFeeRecord(
+          connection,
+          student_transport_fee_id,
+          student_id,
+        );
+      if (!transportFeeRecord)
+        throw new Error("Transport fee record not found");
 
       let transportTotal = 0;
 
@@ -3042,7 +3352,7 @@ let transportFeeRecord = null;
         allInstallmentDetails.push({
           installment_id: inst.student_transport_installment_id,
           installment_no: inst.installment_no,
-          type: 'transport',
+          type: "transport",
           amount,
           fine: 0,
           start_due_date: inst.start_due_date,
@@ -3052,32 +3362,49 @@ let transportFeeRecord = null;
 
       totalAmount += transportTotal;
 
-      paymentResult = await schoolAdminModel.insertTransportPayment(connection, transportInstallments, {
-        school_id,
-        student_id,
-        transportFeeRecord,
-        payment_mode,
-        transaction_ref,
-        payment_gateway,
-        remarks
-      });
+      paymentResult = await schoolAdminModel.insertTransportPayment(
+        connection,
+        transportInstallments,
+        {
+          school_id,
+          student_id,
+          transportFeeRecord,
+          payment_mode,
+          transaction_ref,
+          payment_gateway,
+          remarks,
+        },
+      );
 
-      await schoolAdminModel.markTransportInstallmentsPaid(connection, transport_installment_ids);
+      await schoolAdminModel.markTransportInstallmentsPaid(
+        connection,
+        transport_installment_ids,
+      );
 
-      const newPaidAmount = parseFloat(transportFeeRecord.paid_amount) + transportTotal;
-      const newStatus = newPaidAmount >= parseFloat(transportFeeRecord.assigned_amount) ? 'paid'
-        : newPaidAmount > 0 ? 'partial' : 'pending';
+      const newPaidAmount =
+        parseFloat(transportFeeRecord.paid_amount) + transportTotal;
+      const newStatus =
+        newPaidAmount >= parseFloat(transportFeeRecord.assigned_amount)
+          ? "paid"
+          : newPaidAmount > 0
+            ? "partial"
+            : "pending";
 
       await schoolAdminModel.updateStudentTransportFeeSummary(
-        connection, student_transport_fee_id, newPaidAmount, newStatus
+        connection,
+        student_transport_fee_id,
+        newPaidAmount,
+        newStatus,
       );
     }
 
     /* =====================================================
        4. Validation — kuch toh hona chahiye
     ====================================================== */
-    if ((!installment_ids || installment_ids.length === 0) &&
-        (!transport_installment_ids || transport_installment_ids.length === 0)) {
+    if (
+      (!installment_ids || installment_ids.length === 0) &&
+      (!transport_installment_ids || transport_installment_ids.length === 0)
+    ) {
       throw new Error("At least one installment is required");
     }
 
@@ -3089,12 +3416,13 @@ let transportFeeRecord = null;
     const grandTotal = totalAmount + totalFine;
 
     return {
-      receipt_no: `RCP/${new Date().getFullYear()}/${String(paymentResult.insertId).padStart(6, '0')}`,
+      receipt_no: `RCP/${new Date().getFullYear()}/${String(paymentResult.insertId).padStart(6, "0")}`,
       student_name: studentInfo.name,
       admission_no: studentInfo.admission_no,
       class_name: studentInfo.class_name,
       section_name: studentInfo.section_name,
-      academic_year: feeRecord?.academic_year || transportFeeRecord?.academic_year || null,
+      academic_year:
+        feeRecord?.academic_year || transportFeeRecord?.academic_year || null,
       installments_paid: allInstallmentDetails,
       amount: totalAmount,
       fine_amount: totalFine,
@@ -3102,15 +3430,14 @@ let transportFeeRecord = null;
       payment_mode,
       payment_gateway,
       transaction_ref,
-      status: 'success',
+      status: "success",
       paid_on: new Date(),
       remarks,
       school_name: schoolInfo.school_name,
       school_address: schoolInfo.address,
       school_phone: schoolInfo.phone,
-      school_email: schoolInfo.email
+      school_email: schoolInfo.email,
     };
-
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -3124,7 +3451,8 @@ export async function getStudentMonthlyFees(payload) {
     payload;
 
   // Validate student belongs to class + section
-  const student = await schoolAdminModel.getStudentBasicCheck(  // ✅ Added await
+  const student = await schoolAdminModel.getStudentBasicCheck(
+    // ✅ Added await
     school_id,
     student_id,
     class_id,
@@ -3146,7 +3474,7 @@ export async function getStudentMonthlyFees(payload) {
   const fineRule = await schoolAdminModel.getActiveFineRule(
     connection,
     school_id,
-    null  // General fine rule for all fees
+    null, // General fine rule for all fees
   );
   connection.release();
 
@@ -3158,19 +3486,20 @@ export async function getStudentMonthlyFees(payload) {
     let calculatedStatus = row.status;
 
     // Check if overdue based on end_due_date
-    if (row.status === "pending" && new Date(row.end_due_date) < today) {  // ✅ Changed
+    if (row.status === "pending" && new Date(row.end_due_date) < today) {
+      // ✅ Changed
       calculatedStatus = "overdue";
-      
+
       // Use proper calculateFine function instead of hardcoded logic
-      fine = calculateFine(row, fineRule);  // ✅ Changed
+      fine = calculateFine(row, fineRule); // ✅ Changed
     }
 
     return {
       month: row.month_name,
-      start_due_date: row.start_due_date,  // ✅ Added
-      end_due_date: row.end_due_date,      // ✅ Changed from due_date
-      status: calculatedStatus,             // ✅ Shows 'overdue' if late
-      base_amount: parseFloat(row.amount),  // ✅ Ensure number
+      start_due_date: row.start_due_date, // ✅ Added
+      end_due_date: row.end_due_date, // ✅ Changed from due_date
+      status: calculatedStatus, // ✅ Shows 'overdue' if late
+      base_amount: parseFloat(row.amount), // ✅ Ensure number
       fine_amount: fine,
       total_payable: parseFloat(row.amount) + fine,
       paid_on: row.paid_on,
@@ -3194,7 +3523,8 @@ export async function createHomework(req) {
   const connection = await db.getConnection();
 
   try {
-    const { class_id, section_id, subject_id, description, due_date } = req.body;
+    const { class_id, section_id, subject_id, description, due_date } =
+      req.body;
     const { school_id, role, teacher_id, user_id } = req.user;
 
     // 🔹 Required fields
@@ -3212,9 +3542,7 @@ export async function createHomework(req) {
     const finalTeacherId = role === "teacher" ? teacher_id : null;
 
     // 🔹 Single PDF — optional
-    const attachment = req.file
-      ? req.file.path.replace(/\\/g, "/")
-      : null;
+    const attachment = req.file ? req.file.path.replace(/\\/g, "/") : null;
 
     await connection.beginTransaction();
 
@@ -3225,21 +3553,21 @@ export async function createHomework(req) {
         class_id,
         section_id,
         subject_id,
-        title: null,           // title nahi denge
+        title: null, // title nahi denge
         description,
         attachment,
         due_date,
         created_by: user_id,
         created_by_role: role,
       },
-      connection
+      connection,
     );
 
     const students = await schoolAdminModel.getStudentsByClassSections(
       class_id,
       section_id,
       school_id,
-      connection
+      connection,
     );
 
     if (!students.length) {
@@ -3263,22 +3591,27 @@ export async function createHomework(req) {
   }
 }
 
-export async function getHomeworksService({ school_id, role, teacher_id, baseUrl }) {
+export async function getHomeworksService({
+  school_id,
+  role,
+  teacher_id,
+  baseUrl,
+}) {
   const rows = await schoolAdminModel.getHomeworks(school_id, role, teacher_id);
 
   return rows.map((hw) => ({
-    homework_id:      hw.homework_id,
-    description:      hw.description,
-    due_date:         hw.due_date,
-    created_at:       hw.created_at,
-    created_by_role:  hw.created_by_role,
-    class_name:       hw.class_name,
-    section_name:     hw.section_name,
-    subject_name:     hw.subject_name,
-    total_students:   hw.total_students,
-    submitted_count:  hw.submitted_count,
-    pending_count:    hw.pending_count,
-    late_count:       hw.late_count,
+    homework_id: hw.homework_id,
+    description: hw.description,
+    due_date: hw.due_date,
+    created_at: hw.created_at,
+    created_by_role: hw.created_by_role,
+    class_name: hw.class_name,
+    section_name: hw.section_name,
+    subject_name: hw.subject_name,
+    total_students: hw.total_students,
+    submitted_count: hw.submitted_count,
+    pending_count: hw.pending_count,
+    late_count: hw.late_count,
 
     // Teacher PDF — optional
     attachment: hw.attachment
@@ -3294,7 +3627,10 @@ export async function getHomeworkByIdService({
   teacher_id,
   baseUrl,
 }) {
-  const homework = await schoolAdminModel.getHomeworkDetail(homework_id, school_id);
+  const homework = await schoolAdminModel.getHomeworkDetail(
+    homework_id,
+    school_id,
+  );
 
   if (!homework) {
     throw new Error("Homework not found");
@@ -3305,13 +3641,14 @@ export async function getHomeworkByIdService({
     throw new Error("Access denied");
   }
 
-  const students = await schoolAdminModel.getHomeworkStudentSubmissions(homework_id);
+  const students =
+    await schoolAdminModel.getHomeworkStudentSubmissions(homework_id);
 
   const studentList = students.map((s) => ({
-    student_id:   s.student_id,
+    student_id: s.student_id,
     student_name: s.student_name,
-    roll_no:      s.roll_no,
-    status:       s.status,
+    roll_no: s.roll_no,
+    status: s.status,
     submitted_at: s.submitted_at,
 
     // Student ki submitted PDF — optional
@@ -3321,22 +3658,22 @@ export async function getHomeworkByIdService({
   }));
 
   const summary = {
-    total:     studentList.length,
+    total: studentList.length,
     submitted: studentList.filter((s) => s.status === "submitted").length,
-    checked:   studentList.filter((s) => s.status === "checked").length,
-    assigned:  studentList.filter((s) => s.status === "assigned").length,
-    late:      studentList.filter((s) => s.status === "late").length,
+    checked: studentList.filter((s) => s.status === "checked").length,
+    assigned: studentList.filter((s) => s.status === "assigned").length,
+    late: studentList.filter((s) => s.status === "late").length,
   };
 
   return {
-    homework_id:      homework.homework_id,
-    description:      homework.description,
-    due_date:         homework.due_date,
-    created_at:       homework.created_at,
-    created_by_role:  homework.created_by_role,
-    class_name:       homework.class_name,
-    section_name:     homework.section_name,
-    subject_name:     homework.subject_name,
+    homework_id: homework.homework_id,
+    description: homework.description,
+    due_date: homework.due_date,
+    created_at: homework.created_at,
+    created_by_role: homework.created_by_role,
+    class_name: homework.class_name,
+    section_name: homework.section_name,
+    subject_name: homework.subject_name,
 
     // Teacher PDF — optional
     attachment: homework.attachment
@@ -3364,19 +3701,19 @@ export async function createCoScholasticGradeService({
   }
 
   // Validate term
-  if (!['term1', 'term2'].includes(term)) {
+  if (!["term1", "term2"].includes(term)) {
     throw new Error("Invalid term. Must be 'term1' or 'term2'");
   }
 
   // Validate grade
-  const validGrades = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D', 'F'];
+  const validGrades = ["A1", "A2", "B1", "B2", "C1", "C2", "D", "F"];
   if (!validGrades.includes(grade)) {
     throw new Error("Invalid grade. Must be A1, A2, B1, B2, C1, C2, D or F");
   }
 
   // Check if subject is co-scholastic
   const subject = await schoolAdminModel.getSubjectById(subject_id);
-  if (!subject || subject.assessment_model !== 'co_scholastic') {
+  if (!subject || subject.assessment_model !== "co_scholastic") {
     throw new Error("Subject must be co-scholastic type");
   }
 
@@ -3415,7 +3752,7 @@ export async function updateCoScholasticGradeService({
   const updateData = {};
 
   if (grade !== undefined) {
-    const validGrades = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2', 'D'];
+    const validGrades = ["A1", "A2", "B1", "B2", "C1", "C2", "D"];
     if (!validGrades.includes(grade)) {
       throw new Error("Invalid grade");
     }
@@ -3423,7 +3760,7 @@ export async function updateCoScholasticGradeService({
   }
 
   if (term !== undefined) {
-    if (!['term1', 'term2'].includes(term)) {
+    if (!["term1", "term2"].includes(term)) {
       throw new Error("Invalid term");
     }
     updateData.term = term;
@@ -3441,32 +3778,56 @@ export async function updateCoScholasticGradeService({
 }
 
 export async function deleteCoScholasticGradeService({ school_id, grade_id }) {
-  return schoolAdminModel.deleteCoScholasticGrade({ school_id, co_scholastic_grades_id: grade_id, grade_id });
+  return schoolAdminModel.deleteCoScholasticGrade({
+    school_id,
+    co_scholastic_grades_id: grade_id,
+    grade_id,
+  });
 }
 
 // ===============================================
 // MARKSHEET GENERATION
 // ===============================================
 export async function generateMarksheet(student_id, school_id, academic_year) {
-
   // Step 1 — pehle student info lo, class_id aur section_id chahiye
-  const studentInfo = await schoolAdminModel.getStudentInfo(student_id, school_id);
-  if (!studentInfo) throw new Error('Student not found');
+  const studentInfo = await schoolAdminModel.getStudentInfo(
+    student_id,
+    school_id,
+  );
+  if (!studentInfo) throw new Error("Student not found");
 
   const { class_id, section_id } = studentInfo;
 
   // Step 2 — baaki sab parallel
-  const [scholasticRows, coScholasticRows, attendance, gradeRules] = await Promise.all([
-    schoolAdminModel.getScholasticMarks({ school_id, student_id, class_id, section_id, academic_year }),
-    schoolAdminModel.getCoScholasticGrades({ school_id, student_id, academic_year }),
-    schoolAdminModel.getStudentAttendance({ school_id, student_id, academic_year }),
-    schoolAdminModel.getGradeRules(school_id),
-  ]);
+  const [scholasticRows, coScholasticRows, attendance, gradeRules] =
+    await Promise.all([
+      schoolAdminModel.getScholasticMarks({
+        school_id,
+        student_id,
+        class_id,
+        section_id,
+        academic_year,
+      }),
+      schoolAdminModel.getCoScholasticGrades({
+        school_id,
+        student_id,
+        academic_year,
+      }),
+      schoolAdminModel.getStudentAttendance({
+        school_id,
+        student_id,
+        academic_year,
+      }),
+      schoolAdminModel.getGradeRules(school_id),
+    ]);
 
   const scholasticByTerm = buildScholasticStructure(scholasticRows, gradeRules);
   const scholasticResult = calculateWeightedMarks(scholasticByTerm);
   const coScholastic = buildCoScholasticStructure(coScholasticRows);
-  const { cgpa, overall_percentage } = calculateOverall(scholasticResult, gradeRules);
+  const { cgpa, overall_percentage } = calculateOverall(
+    scholasticResult,
+    gradeRules,
+  );
 
   return {
     student_info: studentInfo,
@@ -3498,27 +3859,35 @@ function buildScholasticStructure(rows, gradeRules) {
       structure[term][examId] = {
         exam_id: examId,
         exam_name: row.exam_name,
-       weightage_percentage: parseFloat(row.weightage_percentage) || 0,
+        weightage_percentage: parseFloat(row.weightage_percentage) || 0,
         subjects: {},
       };
     }
 
     const subjectId = row.subject_id;
-    const percentage = (!row.is_absent && row.marks_obtained !== null)
-      ? parseFloat(((row.marks_obtained / row.max_marks) * 100).toFixed(2))
-      : null;
+    const percentage =
+      !row.is_absent && row.marks_obtained !== null
+        ? parseFloat(((row.marks_obtained / row.max_marks) * 100).toFixed(2))
+        : null;
 
     structure[term][examId].subjects[subjectId] = {
       subject_id: row.subject_id,
       subject_name: row.subject_name,
       max_marks: parseFloat(row.max_marks),
       min_passing_marks: parseFloat(row.min_passing_marks),
-      marks_obtained: row.is_absent ? null : (row.marks_obtained !== null ? parseFloat(row.marks_obtained) : null),
+      marks_obtained: row.is_absent
+        ? null
+        : row.marks_obtained !== null
+          ? parseFloat(row.marks_obtained)
+          : null,
       is_absent: !!row.is_absent,
       percentage,
-      grade: (!row.is_absent && percentage !== null)
-        ? getGrade(percentage, gradeRules)   // ← table se
-        : (row.is_absent ? 'AB' : '--'),
+      grade:
+        !row.is_absent && percentage !== null
+          ? getGrade(percentage, gradeRules) // ← table se
+          : row.is_absent
+            ? "AB"
+            : "--",
     };
   }
 
@@ -3533,8 +3902,8 @@ function calculateWeightedMarks(scholasticByTerm) {
 
   for (const [term, exams] of Object.entries(scholasticByTerm)) {
     result[term] = {
-      exams: {},            // keyed by exam_id, value = exam object with subjects
-      subject_totals: {},   // aggregated across all exams in this term (weighted)
+      exams: {}, // keyed by exam_id, value = exam object with subjects
+      subject_totals: {}, // aggregated across all exams in this term (weighted)
       term_percentage: 0,
     };
 
@@ -3560,13 +3929,20 @@ function calculateWeightedMarks(scholasticByTerm) {
         }
       }
 
-      examObj.exam_percentage = examObj.exam_total_max > 0
-        ? parseFloat(((examObj.exam_total_obtained / examObj.exam_total_max) * 100).toFixed(2))
-        : 0;
+      examObj.exam_percentage =
+        examObj.exam_total_max > 0
+          ? parseFloat(
+              (
+                (examObj.exam_total_obtained / examObj.exam_total_max) *
+                100
+              ).toFixed(2),
+            )
+          : 0;
 
       // Weighted contribution
       if (examData.weightage_percentage > 0) {
-        weightedPercentageSum += (examObj.exam_percentage * examData.weightage_percentage) / 100;
+        weightedPercentageSum +=
+          (examObj.exam_percentage * examData.weightage_percentage) / 100;
         totalWeightage += examData.weightage_percentage;
       }
 
@@ -3578,7 +3954,7 @@ function calculateWeightedMarks(scholasticByTerm) {
           result[term].subject_totals[subId] = {
             subject_id: sub.subject_id,
             subject_name: sub.subject_name,
-            per_exam: {},          // exam_name → marks
+            per_exam: {}, // exam_name → marks
             total_obtained: 0,
             total_max: 0,
           };
@@ -3593,15 +3969,19 @@ function calculateWeightedMarks(scholasticByTerm) {
 
         result[term].subject_totals[subId].total_max += sub.max_marks;
         if (!sub.is_absent && sub.marks_obtained !== null) {
-          result[term].subject_totals[subId].total_obtained += sub.marks_obtained;
+          result[term].subject_totals[subId].total_obtained +=
+            sub.marks_obtained;
         }
       }
     }
 
     // Normalize if weightages don't sum to 100
-    result[term].term_percentage = totalWeightage > 0
-      ? parseFloat(((weightedPercentageSum / totalWeightage) * 100).toFixed(2))
-      : 0;
+    result[term].term_percentage =
+      totalWeightage > 0
+        ? parseFloat(
+            ((weightedPercentageSum / totalWeightage) * 100).toFixed(2),
+          )
+        : 0;
   }
 
   return result;
@@ -3638,9 +4018,10 @@ function calculateOverall(scholasticResult, gradeRules) {
     }
   }
 
-  const overall_percentage = totalMax > 0
-    ? parseFloat(((totalObtained / totalMax) * 100).toFixed(2))
-    : 0;
+  const overall_percentage =
+    totalMax > 0
+      ? parseFloat(((totalObtained / totalMax) * 100).toFixed(2))
+      : 0;
 
   const gradePoint = getGradePoint(overall_percentage, gradeRules);
 
@@ -3654,26 +4035,24 @@ function calculateOverall(scholasticResult, gradeRules) {
 // CBSE grade helpers
 // ------------------------------------------------------------------
 function getGrade(percentage, gradeRules) {
-  if (!gradeRules || gradeRules.length === 0) return '--';
-  
-  const rule = gradeRules.find(r => 
-    percentage >= r.min_percentage && percentage <= r.max_percentage
+  if (!gradeRules || gradeRules.length === 0) return "--";
+
+  const rule = gradeRules.find(
+    (r) => percentage >= r.min_percentage && percentage <= r.max_percentage,
   );
 
-  return rule ? rule.grade : '--';
+  return rule ? rule.grade : "--";
 }
 
 function getGradePoint(percentage, gradeRules) {
   if (!gradeRules || gradeRules.length === 0) return 0;
 
-  const rule = gradeRules.find(r =>
-    percentage >= r.min_percentage && percentage <= r.max_percentage
+  const rule = gradeRules.find(
+    (r) => percentage >= r.min_percentage && percentage <= r.max_percentage,
   );
 
   return rule ? parseFloat(rule.grade_point) : 0;
 }
-
-
 
 ////////////////////////admin card and id card from same api///////////////////////////////////////////////
 export async function generateAdmitCardService({
@@ -3732,7 +4111,7 @@ export async function generateAdmitCardService({
   }
 
   //BASE_URL from environment
-  const BASE_URL = process.env.BASE_URL || 'http://localhost:5000';
+  const BASE_URL = process.env.BASE_URL || "http://localhost:5000";
 
   // Format response
   return {
@@ -3764,13 +4143,13 @@ export async function generateAdmitCardService({
       father_name: student.father_name,
       mother_name: student.mother_name,
       address: student.address,
-      
+
       // //we Convert here path and add BASE_URL
-      // student_photo_url: student.student_photo 
+      // student_photo_url: student.student_photo
       //   ? `${BASE_URL}/${student.student_photo.replace(/\\/g, '/')}`
       //   : null,
       student_photo_url: getFullUrl(student.student_photo), // used from utils
-      
+
       exam_schedule: timetable.map((schedule) => ({
         exam_date: formatDate(schedule.exam_date),
         day: getDayName(schedule.exam_date),
@@ -3812,9 +4191,7 @@ function formatTime(time) {
   return `${String(displayHour).padStart(2, "0")}:${minutes} ${ampm}`;
 }
 
-
 //////////////////////////////////////Transport fee/////////////////////////////////////
-
 
 // ============================================================
 // ROUTE SERVICES
@@ -3826,24 +4203,41 @@ export async function createRouteService(school_id, body) {
   if (!route_name) throw new Error("route_name is required");
 
   const transport_route_id = await schoolAdminModel.createRoute(school_id, {
-    route_name, vehicle_no, driver_name, driver_phone
+    route_name,
+    vehicle_no,
+    driver_name,
+    driver_phone,
   });
 
   return { transport_route_id };
 }
 
 export async function updateRouteService(school_id, body) {
-  const { transport_route_id, route_name, vehicle_no, driver_name, driver_phone, status } = body;
+  const {
+    transport_route_id,
+    route_name,
+    vehicle_no,
+    driver_name,
+    driver_phone,
+    status,
+  } = body;
 
   if (!transport_route_id) throw new Error("transport_route_id is required");
   if (!route_name) throw new Error("route_name is required");
 
-  const existing = await schoolAdminModel.getRouteById(school_id, transport_route_id);
+  const existing = await schoolAdminModel.getRouteById(
+    school_id,
+    transport_route_id,
+  );
   if (!existing) throw new Error("Route not found");
 
   const affected = await schoolAdminModel.updateRoute(school_id, {
-    transport_route_id, route_name, vehicle_no, driver_name, driver_phone,
-    status: status ?? existing.status
+    transport_route_id,
+    route_name,
+    vehicle_no,
+    driver_name,
+    driver_phone,
+    status: status ?? existing.status,
   });
 
   if (!affected) throw new Error("Route update failed");
@@ -3855,10 +4249,16 @@ export async function deleteRouteService(school_id, body) {
 
   if (!transport_route_id) throw new Error("transport_route_id is required");
 
-  const existing = await schoolAdminModel.getRouteById(school_id, transport_route_id);
+  const existing = await schoolAdminModel.getRouteById(
+    school_id,
+    transport_route_id,
+  );
   if (!existing) throw new Error("Route not found");
 
-  const affected = await schoolAdminModel.deleteRoute(school_id, transport_route_id);
+  const affected = await schoolAdminModel.deleteRoute(
+    school_id,
+    transport_route_id,
+  );
   if (!affected) throw new Error("Route delete failed");
 
   return { transport_route_id };
@@ -3873,7 +4273,14 @@ export async function getRoutesService(school_id) {
 // ============================================================
 
 export async function createStopService(school_id, body) {
-  const { transport_route_id, stop_name, distance_km, base_amount, fee_frequency, fee_head_id } = body;
+  const {
+    transport_route_id,
+    stop_name,
+    distance_km,
+    base_amount,
+    fee_frequency,
+    fee_head_id,
+  } = body;
 
   if (!transport_route_id) throw new Error("transport_route_id is required");
   if (!stop_name) throw new Error("stop_name is required");
@@ -3881,31 +4288,56 @@ export async function createStopService(school_id, body) {
   if (!fee_frequency) throw new Error("fee_frequency is required");
   if (!fee_head_id) throw new Error("fee_head_id is required");
 
-  const route = await schoolAdminModel.getRouteById(school_id, transport_route_id);
+  const route = await schoolAdminModel.getRouteById(
+    school_id,
+    transport_route_id,
+  );
   if (!route) throw new Error("Route not found");
 
   const transport_route_stop_id = await schoolAdminModel.createStop(school_id, {
-    transport_route_id, stop_name, distance_km, base_amount, fee_frequency, fee_head_id
+    transport_route_id,
+    stop_name,
+    distance_km,
+    base_amount,
+    fee_frequency,
+    fee_head_id,
   });
 
   return { transport_route_stop_id };
 }
 
 export async function updateStopService(school_id, body) {
-  const { transport_route_stop_id, stop_name, distance_km, base_amount, fee_frequency, fee_head_id, status } = body;
+  const {
+    transport_route_stop_id,
+    stop_name,
+    distance_km,
+    base_amount,
+    fee_frequency,
+    fee_head_id,
+    status,
+  } = body;
 
-  if (!transport_route_stop_id) throw new Error("transport_route_stop_id is required");
+  if (!transport_route_stop_id)
+    throw new Error("transport_route_stop_id is required");
   if (!stop_name) throw new Error("stop_name is required");
   if (!base_amount) throw new Error("base_amount is required");
   if (!fee_frequency) throw new Error("fee_frequency is required");
   //if (!fee_head_id) throw new Error("fee_head_id is required");
 
-  const existing = await schoolAdminModel.getStopById(school_id, transport_route_stop_id);
+  const existing = await schoolAdminModel.getStopById(
+    school_id,
+    transport_route_stop_id,
+  );
   if (!existing) throw new Error("Stop not found");
 
   const affected = await schoolAdminModel.updateStop(school_id, {
-    transport_route_stop_id, stop_name, distance_km, base_amount, fee_frequency, fee_head_id,
-    status: status ?? existing.status
+    transport_route_stop_id,
+    stop_name,
+    distance_km,
+    base_amount,
+    fee_frequency,
+    fee_head_id,
+    status: status ?? existing.status,
   });
 
   if (!affected) throw new Error("Stop update failed");
@@ -3915,12 +4347,19 @@ export async function updateStopService(school_id, body) {
 export async function deleteStopService(school_id, body) {
   const { transport_route_stop_id } = body;
 
-  if (!transport_route_stop_id) throw new Error("transport_route_stop_id is required");
+  if (!transport_route_stop_id)
+    throw new Error("transport_route_stop_id is required");
 
-  const existing = await schoolAdminModel.getStopById(school_id, transport_route_stop_id);
+  const existing = await schoolAdminModel.getStopById(
+    school_id,
+    transport_route_stop_id,
+  );
   if (!existing) throw new Error("Stop not found");
 
-  const affected = await schoolAdminModel.deleteStop(school_id, transport_route_stop_id);
+  const affected = await schoolAdminModel.deleteStop(
+    school_id,
+    transport_route_stop_id,
+  );
   if (!affected) throw new Error("Stop delete failed");
 
   return { transport_route_stop_id };
@@ -3937,23 +4376,38 @@ export async function getStopsService(school_id, query) {
 // ============================================================
 
 export async function assignStudentTransportService(school_id, body) {
-  const { student_id, transport_route_id, transport_route_stop_id, 
-          //academic_year, academic_year_end, assigned_on } = body;
-		 assigned_on } = body;
-	
-	 const { year_name: academic_year, end_date: academic_year_end } = await getCurrentAcademicYear(school_id);
+  const {
+    student_id,
+    transport_route_id,
+    transport_route_stop_id,
+    //academic_year, academic_year_end, assigned_on } = body;
+    assigned_on,
+  } = body;
+
+  const { year_name: academic_year, end_date: academic_year_end } =
+    await getCurrentAcademicYear(school_id);
 
   if (!student_id) throw new Error("student_id is required");
   if (!transport_route_id) throw new Error("transport_route_id is required");
-  if (!transport_route_stop_id) throw new Error("transport_route_stop_id is required");
+  if (!transport_route_stop_id)
+    throw new Error("transport_route_stop_id is required");
   //if (!academic_year) throw new Error("academic_year is required");                       // now taking from utility
   //if (!academic_year_end) throw new Error("academic_year_end is required");               // now taking from utility
-  if (!assigned_on) throw new Error("assigned_on is required")
+  if (!assigned_on) throw new Error("assigned_on is required");
 
-  const existing = await schoolAdminModel.getActiveStudentTransport(student_id, academic_year);
-  if (existing) throw new Error("Student already has active transport assigned for this academic year");
+  const existing = await schoolAdminModel.getActiveStudentTransport(
+    student_id,
+    academic_year,
+  );
+  if (existing)
+    throw new Error(
+      "Student already has active transport assigned for this academic year",
+    );
 
-  const stop = await schoolAdminModel.getStopById(school_id, transport_route_stop_id);
+  const stop = await schoolAdminModel.getStopById(
+    school_id,
+    transport_route_stop_id,
+  );
   if (!stop) throw new Error("Stop not found");
 
   const connection = await db.getConnection();
@@ -3961,17 +4415,24 @@ export async function assignStudentTransportService(school_id, body) {
 
   try {
     let transportFee = await schoolAdminModel.getTransportFeeByStop(
-      school_id, transport_route_stop_id, academic_year, connection
+      school_id,
+      transport_route_stop_id,
+      academic_year,
+      connection,
     );
 
     if (!transportFee) {
-      transportFee = await schoolAdminModel.createTransportFee(school_id, {
-        transport_route_stop_id,
-        fee_head_id: stop.fee_head_id,
-        academic_year,
-        base_amount: stop.base_amount,
-        fee_frequency: stop.fee_frequency
-      }, connection);
+      transportFee = await schoolAdminModel.createTransportFee(
+        school_id,
+        {
+          transport_route_stop_id,
+          fee_head_id: stop.fee_head_id,
+          academic_year,
+          base_amount: stop.base_amount,
+          fee_frequency: stop.fee_frequency,
+        },
+        connection,
+      );
     }
 
     //const assignDate = assigned_on || dayjs().format("YYYY-MM-DD");s
@@ -3982,40 +4443,61 @@ export async function assignStudentTransportService(school_id, body) {
       fee_frequency: transportFee.fee_frequency,
       base_amount: stop.base_amount,
       assigned_on,
-      academic_year_end
+      academic_year_end,
     });
 
     // Step 2 — assigned_amount calculate karo
-    const assigned_amount = installments.reduce((sum, i) => sum + parseFloat(i.amount), 0);
+    const assigned_amount = installments.reduce(
+      (sum, i) => sum + parseFloat(i.amount),
+      0,
+    );
 
     // Step 3 — student_transport create karo
-    const student_transport_id = await schoolAdminModel.createStudentTransport({
-      student_id, school_id, transport_route_id, transport_route_stop_id, academic_year,academic_year_end,
-      assigned_on,
-    }, connection);
+    const student_transport_id = await schoolAdminModel.createStudentTransport(
+      {
+        student_id,
+        school_id,
+        transport_route_id,
+        transport_route_stop_id,
+        academic_year,
+        academic_year_end,
+        assigned_on,
+      },
+      connection,
+    );
 
     // Step 4 — student_transport_fees create karo
-    const student_transport_fee_id = await schoolAdminModel.createStudentTransportFee({
-      student_transport_id,
-      student_id,
-      school_id,
-      transport_fee_id: transportFee.transport_fee_id,
-      academic_year,
-      assigned_amount  // ← ab sahi order mein hai
-    }, connection);
+    const student_transport_fee_id =
+      await schoolAdminModel.createStudentTransportFee(
+        {
+          student_transport_id,
+          student_id,
+          school_id,
+          transport_fee_id: transportFee.transport_fee_id,
+          academic_year,
+          assigned_amount, // ← ab sahi order mein hai
+        },
+        connection,
+      );
 
     // Step 5 — installments mein student_transport_fee_id add karo
-    const installmentsWithId = installments.map(i => ({
+    const installmentsWithId = installments.map((i) => ({
       ...i,
-      student_transport_fee_id
+      student_transport_fee_id,
     }));
 
-    await schoolAdminModel.createTransportInstallments(installmentsWithId, connection);
+    await schoolAdminModel.createTransportInstallments(
+      installmentsWithId,
+      connection,
+    );
 
     await connection.commit();
 
-    return { student_transport_id, student_transport_fee_id, total_installments: installmentsWithId.length };
-
+    return {
+      student_transport_id,
+      student_transport_fee_id,
+      total_installments: installmentsWithId.length,
+    };
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -4027,19 +4509,23 @@ export async function assignStudentTransportService(school_id, body) {
 // INSTALLMENT GENERATOR
 // ============================================================
 
-
-function generateTransportInstallments({ school_id, fee_frequency, base_amount, assigned_on, academic_year_end }) {
-
+function generateTransportInstallments({
+  school_id,
+  fee_frequency,
+  base_amount,
+  assigned_on,
+  academic_year_end,
+}) {
   const installments = [];
   const startDate = dayjs(assigned_on);
   const endDate = dayjs(academic_year_end);
 
   const monthsMap = {
-    monthly:     1,
-    quarterly:   3,
+    monthly: 1,
+    quarterly: 3,
     half_yearly: 6,
-    yearly:      12,
-    one_time:    12
+    yearly: 12,
+    one_time: 12,
   };
 
   const months = monthsMap[fee_frequency];
@@ -4050,7 +4536,7 @@ function generateTransportInstallments({ school_id, fee_frequency, base_amount, 
   // isSame hataya — simple isBefore use kar rahe hain
   while (current.isBefore(endDate)) {
     const start_due_date = current;
-    let end_due_date = current.add(months, 'month').subtract(1, 'day');
+    let end_due_date = current.add(months, "month").subtract(1, "day");
 
     // agar end_due_date academic year end se aage jaaye toh cap karo
     if (end_due_date.isAfter(endDate)) {
@@ -4063,10 +4549,10 @@ function generateTransportInstallments({ school_id, fee_frequency, base_amount, 
       amount: base_amount,
       due_date: end_due_date.format("YYYY-MM-DD"),
       start_due_date: start_due_date.format("YYYY-MM-DD"),
-      end_due_date: end_due_date.format("YYYY-MM-DD")
+      end_due_date: end_due_date.format("YYYY-MM-DD"),
     });
 
-    current = current.add(months, 'month');
+    current = current.add(months, "month");
     installment_no++;
   }
 
@@ -4081,39 +4567,56 @@ export async function getStudentTransportService(school_id, query) {
   const { student_id, academic_year } = query;
   if (!student_id) throw new Error("student_id is required");
   if (!academic_year) throw new Error("academic_year is required");
-  return await schoolAdminModel.getStudentTransportDetails(school_id, student_id, academic_year);
+  return await schoolAdminModel.getStudentTransportDetails(
+    school_id,
+    student_id,
+    academic_year,
+  );
 }
 
 export async function getRouteStudentsService(school_id, query) {
   const { transport_route_id, academic_year } = query;
   if (!transport_route_id) throw new Error("transport_route_id is required");
   if (!academic_year) throw new Error("academic_year is required");
-  return await schoolAdminModel.getRouteStudents(school_id, transport_route_id, academic_year);
+  return await schoolAdminModel.getRouteStudents(
+    school_id,
+    transport_route_id,
+    academic_year,
+  );
 }
 
 export async function getAllTransportStudentsService(school_id, query) {
   const { academic_year } = query;
   if (!academic_year) throw new Error("academic_year is required");
-  return await schoolAdminModel.getAllTransportStudents(school_id, academic_year);
+  return await schoolAdminModel.getAllTransportStudents(
+    school_id,
+    academic_year,
+  );
 }
 
 export async function discontinueStudentTransportService(school_id, body) {
-  const { student_id, academic_year, discontinued_on, discontinue_reason } = body;
+  const { student_id, academic_year, discontinued_on, discontinue_reason } =
+    body;
 
   if (!student_id) throw new Error("student_id is required");
   if (!academic_year) throw new Error("academic_year is required");
   if (!discontinued_on) throw new Error("discontinued_on is required");
 
-  const existing = await schoolAdminModel.getActiveStudentTransport(student_id, academic_year);
+  const existing = await schoolAdminModel.getActiveStudentTransport(
+    student_id,
+    academic_year,
+  );
   if (!existing) throw new Error("No active transport found for this student");
 
   // student_transport_fee_id fetch karo
-  const student_transport_fee_id = await schoolAdminModel.getStudentTransportFeeId(
-    existing.student_transport_id,
-    student_id
-  );
+  const student_transport_fee_id =
+    await schoolAdminModel.getStudentTransportFeeId(
+      existing.student_transport_id,
+      student_id,
+    );
 
-  if (!student_transport_fee_id) throw new Error("Transport fee record not found");
+  if (!student_transport_fee_id)
+    throw new Error("Transport fee record not found");
 
   const connection = await db.getConnection();
   await connection.beginTransaction();
@@ -4121,24 +4624,31 @@ export async function discontinueStudentTransportService(school_id, body) {
   try {
     // Step 1 — student_transport discontinue
     await schoolAdminModel.discontinueStudentTransport(
-      school_id, student_id, academic_year, discontinued_on, discontinue_reason
+      school_id,
+      student_id,
+      academic_year,
+      discontinued_on,
+      discontinue_reason,
     );
 
     // Step 2 — student_transport_fees discontinue
     await schoolAdminModel.discontinueStudentTransportFee(
-      school_id, student_id, academic_year, discontinued_on, discontinue_reason
+      school_id,
+      student_id,
+      academic_year,
+      discontinued_on,
+      discontinue_reason,
     );
 
     // Step 3 — future installments waive
     await schoolAdminModel.waiveFutureTransportInstallments(
       connection,
       student_transport_fee_id,
-      discontinued_on
+      discontinued_on,
     );
 
     await connection.commit();
     return { student_id, academic_year, discontinued_on };
-
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -4152,7 +4662,7 @@ export async function getDashboardStatsService(school_id) {
     throw new Error("school_id is required");
   }
 
-  // Sab counts parallel mein fetch kare hai isse fast response milega 
+  // Sab counts parallel mein fetch kare hai isse fast response milega
   const [
     totalStudents,
     totalTeachers,
@@ -4161,7 +4671,7 @@ export async function getDashboardStatsService(school_id) {
     totalSections,
     todayStudentAttendance,
     todayTeacherAttendance,
-	todayAccountantAttendance,
+    todayAccountantAttendance,
   ] = await Promise.all([
     schoolAdminModel.getTotalStudents(school_id),
     schoolAdminModel.getTotalTeachers(school_id),
@@ -4170,7 +4680,7 @@ export async function getDashboardStatsService(school_id) {
     schoolAdminModel.getTotalSections(school_id),
     schoolAdminModel.getTodayStudentAttendance(school_id),
     schoolAdminModel.getTodayTeacherAttendance(school_id),
-	schoolAdminModel.getTodayAccountantAttendance(school_id),
+    schoolAdminModel.getTodayAccountantAttendance(school_id),
   ]);
 
   return {
@@ -4181,7 +4691,7 @@ export async function getDashboardStatsService(school_id) {
     total_sections: totalSections,
     today_student_attendance: todayStudentAttendance,
     today_teacher_attendance: todayTeacherAttendance,
-	today_accountant_attendance: todayAccountantAttendance,
+    today_accountant_attendance: todayAccountantAttendance,
   };
 }
 
