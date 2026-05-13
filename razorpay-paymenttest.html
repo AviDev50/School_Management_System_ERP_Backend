@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>School ERP — Student App Side Fee Payment Test</title>
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #0f172a; color: #e2e8f0; min-height: 100vh; padding: 24px 16px; }
+
+    h1 { text-align: center; color: #38bdf8; font-size: 22px; margin-bottom: 4px; }
+    .subtitle { text-align: center; color: #64748b; font-size: 12px; margin-bottom: 24px; }
+
+    .top-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 900px; margin: 0 auto 16px; }
+
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 18px; }
+    .card h2 { font-size: 13px; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid #334155; padding-bottom: 8px; margin-bottom: 14px; }
+
+    label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 3px; margin-top: 10px; }
+    input { width: 100%; padding: 8px 11px; background: #0f172a; border: 1px solid #334155; border-radius: 7px; color: #e2e8f0; font-size: 13px; outline: none; }
+    input:focus { border-color: #38bdf8; }
+
+    button { padding: 9px 16px; border: none; border-radius: 7px; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity 0.2s; }
+    button:hover { opacity: 0.85; }
+    button:disabled { opacity: 0.4; cursor: not-allowed; }
+    .btn-blue  { background: #0ea5e9; color: #fff; width: 100%; margin-top: 12px; }
+    .btn-fetch { background: #6366f1; color: #fff; width: 100%; margin-top: 8px; }
+
+    /* STUDENT BAR */
+    .student-bar { max-width: 900px; margin: 0 auto 16px; background: #1e293b; border: 1px solid #334155; border-radius: 12px; padding: 14px 18px; display: none; }
+    .srow { display: flex; gap: 24px; flex-wrap: wrap; }
+    .sitem { font-size: 12px; color: #64748b; }
+    .sitem span { color: #e2e8f0; font-weight: 600; display: block; font-size: 13px; }
+
+    /* SUMMARY */
+    .summary-row { max-width: 900px; margin: 0 auto 16px; display: none; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .sum-card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 14px; text-align: center; }
+    .sum-card .val { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+    .sum-card .lbl { font-size: 11px; color: #64748b; }
+    .sum-card.total .val   { color: #38bdf8; }
+    .sum-card.paid .val    { color: #22c55e; }
+    .sum-card.pending .val { color: #f97316; }
+    .sum-card.fine .val    { color: #ef4444; }
+
+    /* FEES */
+    .fees-wrap { max-width: 900px; margin: 0 auto; }
+    .fee-section { background: #1e293b; border: 1px solid #334155; border-radius: 12px; margin-bottom: 16px; overflow: hidden; }
+    .fee-header { padding: 14px 18px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; cursor: pointer; user-select: none; }
+    .fee-header:hover { background: #263348; }
+    .fee-title { font-size: 14px; font-weight: 600; }
+    .fee-meta  { font-size: 11px; color: #64748b; margin-top: 3px; }
+    .fee-pending { font-size: 16px; font-weight: 700; color: #f97316; }
+    .fee-paid-lbl{ font-size: 11px; color: #22c55e; }
+    .chevron { font-size: 16px; color: #64748b; transition: transform 0.2s; }
+    .chevron.open { transform: rotate(180deg); }
+
+    /* TABLE */
+    .inst-table { width: 100%; border-collapse: collapse; display: none; }
+    .inst-table.open { display: table; }
+    .inst-table th { background: #0f172a; padding: 8px 14px; font-size: 11px; color: #64748b; text-align: left; font-weight: 500; }
+    .inst-table td { padding: 10px 14px; font-size: 12px; border-top: 1px solid #0f172a; }
+    .inst-table tr:hover td { background: #1a2638; }
+
+    .badge { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+    .badge-pending { background: #1c2d3f; color: #38bdf8; }
+    .badge-overdue { background: #3b1f1f; color: #f87171; }
+    .badge-paid    { background: #14291f; color: #4ade80; }
+    .badge-waived  { background: #2d2514; color: #fbbf24; }
+
+    .pay-btn  { background: #22c55e; color: #fff; padding: 5px 14px; font-size: 11px; border-radius: 6px; }
+    .paid-tag { color: #4ade80; font-size: 11px; font-weight: 600; }
+
+    .transport-tag { font-size: 10px; background: #1e3a5f; color: #38bdf8; padding: 2px 6px; border-radius: 10px; margin-left: 6px; vertical-align: middle; }
+
+    /* LOG */
+    .log-wrap { max-width: 900px; margin: 16px auto 0; }
+    #log { background: #020617; border: 1px solid #1e293b; border-radius: 8px; padding: 12px; font-size: 11px; font-family: 'Courier New', monospace; max-height: 220px; overflow-y: auto; color: #94a3b8; }
+    .log-success { color: #4ade80; }
+    .log-error   { color: #f87171; }
+    .log-info    { color: #38bdf8; }
+    .log-warn    { color: #fbbf24; }
+
+    .token-ok { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 20px; background: #166534; color: #4ade80; font-weight: 600; margin-left: 8px; }
+  </style>
+</head>
+<body>
+
+<h1>🏫 School ERP — Student App Side Fee Payment Test</h1>
+<p class="subtitle">Login → Load Fees → Click Pay on any installment → Razorpay → Verify ✅</p>
+
+<!-- CONFIG + LOGIN -->
+<div class="top-row">
+  <div class="card">
+    <h2>⚙️ Config</h2>
+    <label>Auth URL (login)</label>
+    <input id="authUrl" value="http://localhost:5000/api/auth"/>
+    <label>API URL (fees, payment)</label>
+    <input id="apiUrl" value="http://localhost:5000/api"/>
+    <label>Razorpay Test Key ID</label>
+    <input id="rzpKey" placeholder="rzp_test_xxxxxxxxxxxx"/>
+    <label>Academic Year</label>
+    <input id="acadYear" value="2026-27"/>
+  </div>
+
+  <div class="card">
+    <h2>🔐 Login <span id="tokenBadge" style="display:none;" class="token-ok">✓ Logged In</span></h2>
+    <label>Student Email</label>
+    <input id="loginEmail" value="sevika@gmail.com"/>
+    <label>Password</label>
+    <input id="loginPassword" type="password" value="sevika@123"/>
+    <button class="btn-blue" onclick="doLogin()">🔑 Login & Get Token</button>
+    <button class="btn-fetch" id="fetchBtn" onclick="loadFees()" disabled>
+      📋 Load My Fees
+    </button>
+  </div>
+</div>
+
+<!-- STUDENT INFO BAR -->
+<div class="student-bar" id="studentBar">
+  <div class="srow" id="studentInfo"></div>
+</div>
+
+<!-- SUMMARY -->
+<div class="summary-row" id="summaryRow">
+  <div class="sum-card total">  <div class="val" id="sumTotal">—</div>  <div class="lbl">Total Fees</div></div>
+  <div class="sum-card paid">   <div class="val" id="sumPaid">—</div>   <div class="lbl">Paid</div></div>
+  <div class="sum-card pending"><div class="val" id="sumPending">—</div><div class="lbl">Pending</div></div>
+  <div class="sum-card fine">   <div class="val" id="sumFine">—</div>   <div class="lbl">Fine</div></div>
+</div>
+
+<!-- FEES LIST -->
+<div class="fees-wrap" id="feesWrap"></div>
+
+<!-- LOG -->
+<div class="log-wrap">
+  <div class="card" style="padding:12px 16px;">
+    <h2 style="margin-bottom:8px;">📋 Console Log
+      <button onclick="clearLog()" style="width:auto;padding:2px 10px;font-size:10px;background:#334155;color:#94a3b8;margin-left:8px;border-radius:5px;">Clear</button>
+    </h2>
+    <div id="log">Waiting for actions...<br/></div>
+  </div>
+</div>
+
+<script>
+  let TOKEN = '';
+  let STUDENT = {};
+  let CURRENT_ORDER = {};
+
+  // ── Helpers ─────────────────────────────────────────────
+  function log(msg, type = 'info') {
+    const el = document.getElementById('log');
+    const t = new Date().toLocaleTimeString();
+    el.innerHTML += `<span class="log-${type}">[${t}] ${msg}</span>\n`;
+    el.scrollTop = el.scrollHeight;
+  }
+  function clearLog() { document.getElementById('log').innerHTML = ''; }
+  function fmt(n) { return '₹' + parseFloat(n || 0).toLocaleString('en-IN'); }
+  function fmtDate(d) { return d ? new Date(d).toLocaleDateString('en-IN') : '—'; }
+
+  async function api(method, path, body = null, useAuth = true, isAuthRoute = false) {
+    const base = isAuthRoute
+      ? document.getElementById('authUrl').value.replace(/\/$/, '')
+      : document.getElementById('apiUrl').value.replace(/\/$/, '');
+    const headers = { 'Content-Type': 'application/json' };
+    if (useAuth && TOKEN) headers['Authorization'] = `Bearer ${TOKEN}`;
+    const opts = { method, headers };
+    if (body) opts.body = JSON.stringify(body);
+    log(`→ ${method} ${path}`, 'info');
+    const res = await fetch(base + path, opts);
+    const data = await res.json();
+    if (data.success) log(`← ${res.status} OK`, 'success');
+    else log(`← ${res.status} ERROR: ${data.message || JSON.stringify(data)}`, 'error');
+    return data;
+  }
+
+  // ── LOGIN ────────────────────────────────────────────────
+  async function doLogin() {
+    log('━━━ LOGIN ━━━', 'warn');
+    try {
+      const data = await api('POST', '/login',
+        { user_email: document.getElementById('loginEmail').value,
+          password:   document.getElementById('loginPassword').value },
+        false, true
+      );
+      if (data.success) {
+        TOKEN   = data.data.token;
+        STUDENT = data.data.user;
+        document.getElementById('tokenBadge').style.display = 'inline-block';
+        document.getElementById('fetchBtn').disabled = false;
+        log(`✓ Logged in: ${STUDENT.name} | role: ${STUDENT.role} | student_id: ${STUDENT.student_id}`, 'success');
+      }
+    } catch(e) { log('Network error: ' + e.message, 'error'); }
+  }
+
+  // ── LOAD FEES ────────────────────────────────────────────
+  async function loadFees() {
+    log('━━━ LOAD FEES ━━━', 'warn');
+    const year = document.getElementById('acadYear').value;
+    try {
+      const data = await api('GET', `/student/getStudentFeesStudentSide?academic_year=${year}`);
+      if (!data.success) return;
+
+      const d = data.data;
+
+      // Student bar
+      document.getElementById('studentBar').style.display = 'block';
+      document.getElementById('studentInfo').innerHTML = `
+        <div class="sitem">Name<span>${d.student_info.name}</span></div>
+        <div class="sitem">Class<span>${d.student_info.class_name} — ${d.student_info.section_name}</span></div>
+        <div class="sitem">Roll No<span>${d.student_info.roll_no}</span></div>
+        <div class="sitem">Admission No<span>${d.student_info.admission_no}</span></div>
+        <div class="sitem">Year<span>${d.current_academic_year}</span></div>
+      `;
+
+      // Summary
+      const s = d.summary;
+      const sr = document.getElementById('summaryRow');
+      sr.style.display = 'grid';
+      document.getElementById('sumTotal').textContent   = fmt(s.current_year.total);
+      document.getElementById('sumPaid').textContent    = fmt(s.current_year.paid);
+      document.getElementById('sumPending').textContent = fmt(s.grand_total_pending);
+      document.getElementById('sumFine').textContent    = fmt(s.grand_total_fine);
+
+      // Combine academic + transport fees
+      const allFees = [
+        ...d.fee_breakdown.map(f => ({...f, feeType: 'academic'})),
+        ...(d.transport_fee_breakdown || []).map(f => ({...f, feeType: 'transport'}))
+      ];
+
+      const wrap = document.getElementById('feesWrap');
+      wrap.innerHTML = '';
+
+      if (allFees.length === 0) {
+        wrap.innerHTML = `<div class="card" style="text-align:center;padding:30px;color:#64748b;">
+          No fees assigned for ${year}.</div>`;
+        return;
+      }
+
+      allFees.forEach((fee, fi) => {
+        const div = document.createElement('div');
+        div.className = 'fee-section';
+
+        const rows = fee.installments.map(inst => {
+          const dispStatus = inst.status === 'paid'   ? 'paid'
+            : inst.calculated_status === 'overdue'    ? 'overdue'
+            : inst.status === 'waived'                ? 'waived'
+            : 'pending';
+
+          const badgeCls = { paid:'badge-paid', overdue:'badge-overdue', waived:'badge-waived', pending:'badge-pending' }[dispStatus];
+          const canPay   = inst.status !== 'paid' && inst.status !== 'waived';
+
+          // Safely encode installment data for onclick
+          const instPayload = {
+            student_fee_installment_id: inst.id,
+            fine_amount: inst.fine_amount || 0,
+            fee_head: fee.fee_head_name,
+            inst_no: inst.installment_no,
+            feeType: fee.feeType
+          };
+
+          return `<tr>
+            <td style="color:#64748b;">Inst ${inst.installment_no}</td>
+            <td>${fmt(inst.amount)}</td>
+            <td style="color:${inst.fine_amount > 0 ? '#f87171':'#475569'};">${fmt(inst.fine_amount)}</td>
+            <td style="font-weight:600;">${fmt(inst.total_amount)}</td>
+            <td style="color:#94a3b8;">${fmtDate(inst.end_due_date)}</td>
+            <td><span class="badge ${badgeCls}">${dispStatus}</span></td>
+            <td>
+              ${canPay
+                ? `<button class="pay-btn" onclick="startPayment(${inst.id}, ${inst.fine_amount || 0}, '${fee.fee_head_name}', ${inst.installment_no})">💳 Pay</button>`
+                : `<span class="paid-tag">✓ Done</span>`
+              }
+            </td>
+          </tr>`;
+        }).join('');
+
+        div.innerHTML = `
+          <div class="fee-header" onclick="toggleTable(${fi})">
+            <div>
+              <div class="fee-title">
+                ${fee.fee_head_name}
+                ${fee.feeType === 'transport' ? '<span class="transport-tag">🚌 Transport</span>' : ''}
+              </div>
+              <div class="fee-meta">${fee.fee_frequency} · ${fee.academic_year} · ${fee.installments.length} installments</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:16px;">
+              <div style="text-align:right;">
+                <div class="fee-pending">${fmt(fee.pending_amount)} pending</div>
+                <div class="fee-paid-lbl">${fmt(fee.paid_amount)} paid of ${fmt(fee.total_amount)}</div>
+              </div>
+              <span class="chevron" id="chev_${fi}">▼</span>
+            </div>
+          </div>
+          <table class="inst-table" id="table_${fi}">
+            <thead>
+              <tr>
+                <th>No.</th><th>Amount</th><th>Fine</th><th>Total</th>
+                <th>Due Date</th><th>Status</th><th>Action</th>
+              </tr>
+            </thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
+        wrap.appendChild(div);
+      });
+
+      log(`✓ ${allFees.length} fee section(s) loaded. Click on any section to expand.`, 'success');
+    } catch(e) { log('Error: ' + e.message, 'error'); }
+  }
+
+  function toggleTable(fi) {
+    document.getElementById(`table_${fi}`).classList.toggle('open');
+    const chev = document.getElementById(`chev_${fi}`);
+    chev.classList.toggle('open');
+  }
+
+  // ── CREATE ORDER ─────────────────────────────────────────
+  async function startPayment(installmentId, fineAmount, feeHead, instNo) {
+    const rzpKey = document.getElementById('rzpKey').value;
+    if (!rzpKey) { log('❌ Razorpay Key ID enter karo Config mein!', 'error'); return; }
+
+    log(`━━━ CREATE ORDER — ${feeHead} Installment #${instNo} ━━━`, 'warn');
+    try {
+      const data = await api('POST', '/student/createFeeOrder', {
+        student_fee_installment_id: installmentId,
+        fine_amount: fineAmount
+      });
+
+      if (!data.success) return;
+
+      CURRENT_ORDER = {
+        ...data.data,
+        student_fee_installment_id: installmentId
+      };
+
+      log(`razorpay_order_id: ${data.data.razorpay_order_id}`, 'info');
+      log(`Amount: ${fmt(data.data.amount / 100)} | DB payment_id: ${data.data.payment_id}`, 'info');
+
+      openRazorpay(rzpKey, data.data);
+
+    } catch(e) { log('Error: ' + e.message, 'error'); }
+  }
+
+  // ── RAZORPAY MODAL ───────────────────────────────────────
+  function openRazorpay(rzpKey, orderData) {
+    log('━━━ RAZORPAY CHECKOUT OPEN ━━━', 'warn');
+    const options = {
+      key: rzpKey,
+      amount: orderData.amount,
+      currency: "INR",
+      order_id: orderData.razorpay_order_id,
+      name: "School ERP",
+      description: "Fee Payment",
+      theme: { color: "#0ea5e9" },
+      prefill: { name: STUDENT.name || '', email: STUDENT.user_email || '' },
+      handler: async function(response) {
+        log('Razorpay payment success!', 'success');
+        log(`payment_id: ${response.razorpay_payment_id}`, 'info');
+        await verifyPayment(response);
+      },
+      modal: { ondismiss: () => log('Modal closed — payment cancelled', 'warn') }
+    };
+    const rzp = new Razorpay(options);
+    rzp.on('payment.failed', r => log(`Payment failed: ${r.error.reason}`, 'error'));
+    rzp.open();
+  }
+
+  // ── VERIFY ───────────────────────────────────────────────
+  async function verifyPayment(rzpResponse) {
+    log('━━━ VERIFY PAYMENT ━━━', 'warn');
+    try {
+      const data = await api('POST', '/student/verifyFeePayment', {
+        razorpay_order_id:          CURRENT_ORDER.razorpay_order_id,
+        razorpay_payment_id:        rzpResponse.razorpay_payment_id,
+        razorpay_signature:         rzpResponse.razorpay_signature,
+        student_fee_installment_id: CURRENT_ORDER.student_fee_installment_id,
+        payment_id:                 CURRENT_ORDER.payment_id
+      });
+
+      if (data.success) {
+        log('✅ VERIFIED! DB updated — installment marked paid.', 'success');
+        showAlert('Payment Successful! 🎉');
+        setTimeout(() => loadFees(), 1200); // auto-reload fees
+      } else {
+        log('❌ Verification failed: ' + data.message, 'error');
+      }
+    } catch(e) { log('Verify error: ' + e.message, 'error'); }
+  }
+
+  function showAlert(msg) {
+    const div = document.createElement('div');
+    div.style.cssText = `position:fixed;top:20px;right:20px;background:#166534;
+      border:1px solid #22c55e;color:#4ade80;padding:14px 20px;border-radius:10px;
+      font-size:14px;font-weight:600;z-index:9999;box-shadow:0 4px 20px rgba(0,0,0,0.5);`;
+    div.textContent = msg;
+    document.body.appendChild(div);
+    setTimeout(() => div.remove(), 4000);
+  }
+</script>
+</body>
+</html>
