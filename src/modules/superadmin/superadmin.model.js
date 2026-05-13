@@ -96,7 +96,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     'view_fees', 'manage_fees','manage_transport','view_exam',
     'view_payments', 'collect_payment', 'generate_receipt',
     'notification_view', 'notification_send','view_one_teacher_attendance', 
-    'manage_school_settings', 'manage_permissions',
+    'manage_school_settings', 'manage_permissions','mark_teacher_attendance','view_all_teacher_attendance',
   ],
   
   teacher: [
@@ -107,7 +107,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     'manage_exam_marks','view_exam_timetable',
 	'notification_view',
     'view_one_teacher_profile',
-	'view_hw_from_student',
+	'view_hw_from_student','mark_teacher_attendance'
   ],
   
   student: [
@@ -131,7 +131,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     'manage_exam_marks', 'generate_marksheet','generate_admit_card',
     'view_fees', 'manage_fees','manage_transport','view_exam',
     'view_payments', 'collect_payment', 'generate_receipt',
-    'notification_view', 'notification_send','view_one_teacher_attendance',
+    'notification_view', 'notification_send','view_one_teacher_attendance','mark_teacher_attendance','view_all_teacher_attendance'
   ],
 };
 

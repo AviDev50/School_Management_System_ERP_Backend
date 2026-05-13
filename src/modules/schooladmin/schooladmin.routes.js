@@ -388,7 +388,7 @@ router.delete(
 router.post(
   "/createTeacherAttendance",
   authMiddleware,
-  checkPermission("edit_accountants"),
+  checkPermission("mark_teacher_attendance"),
   accountantUpload,
   createTeacherAttendance
 );
@@ -396,7 +396,7 @@ router.post(
 router.put(
   "/updateTeacherAttendance",
   authMiddleware,
-  checkPermission("edit_accountants"),
+  checkPermission("mark_teacher_attendance"),
   accountantUpload,
   updateTeacherAttendance
 );
@@ -404,7 +404,7 @@ router.put(
 router.get(
   "/getTeacherAttendance",
   authMiddleware,
-  checkPermission("view_one_teacher_attendance"),
+  checkPermission("view_all_teacher_attendance"),
   accountantUpload,
   getTeacherAttendance
 );
@@ -412,7 +412,7 @@ router.get(
 router.delete(
   "/deleteTeacherAttendance",
   authMiddleware,
-  checkPermission("edit_accountants"),
+  checkPermission("mark_teacher_attendance"),
   accountantUpload,
   deleteTeacherAttendance
 );

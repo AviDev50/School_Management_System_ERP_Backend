@@ -5,6 +5,10 @@ import {
   submitHomework,
   getStudentHomeworkSubjectWise,
   getStudentFeesStudentSide,
+  createFeeOrder,
+  verifyFeePayment,
+  createTransportOrder,
+  verifyTransportPayment,
 } from "./student.controller.js";
 import {
   getMyNotifications,
@@ -62,7 +66,7 @@ router.get(
 router.get(
   "/getStudentFeesStudentSide",
   authMiddleware,
-  checkPermission("view_payments"),
+ // checkPermission("view_payments"),
   getStudentFeesStudentSide,
 );
 
@@ -72,5 +76,50 @@ router.put(
   checkPermission("notification.send"),
   markAllAsRead,
 );
+
+ 
+// All routes require authentication + student role
+// authMiddleware se req.user mein { user_id, school_id, role, student_id, class_id, section_id } aayega
+ 
+// ─── ACADEMIC FEE PAYMENT ────────────────────────────────────────────────────
+ 
+// Step 1: Razorpay order create karo (academic fee installment ke liye)
+// Body: { student_fee_installment_id, fine_amount (optional) }
+router.post(
+  '/createFeeOrder',
+  authMiddleware,
+  //checkPermission('student.payment.create'),
+ createFeeOrder
+);
+ 
+// Step 2: Payment verify karo aur DB update karo
+// Body: { razorpay_order_id, razorpay_payment_id, razorpay_signature, student_fee_installment_id, payment_id }
+router.post(
+  '/verifyFeePayment',
+  authMiddleware,
+  //checkPermission('student.payment.create'),
+  verifyFeePayment
+);
+ 
+// ─── TRANSPORT FEE PAYMENT ───────────────────────────────────────────────────
+ 
+// Step 1: Razorpay order create karo (transport installment ke liye)
+// Body: { student_transport_installment_id, fine_amount (optional) }
+router.post(
+  '/createTransportOrder',
+  authMiddleware,
+  checkPermission('student.payment.create'),
+  createTransportOrder
+);
+ 
+// Step 2: Transport payment verify karo
+// Body: { razorpay_order_id, razorpay_payment_id, razorpay_signature, student_transport_installment_id, payment_id }
+router.post(
+  '/verifyTransportPayment',
+  authMiddleware,
+  checkPermission('student.payment.create'),
+  verifyTransportPayment
+);
+ 
 
 export default router;

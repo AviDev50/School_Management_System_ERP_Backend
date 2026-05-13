@@ -126,3 +126,264 @@ export async function getStudentHomeworkSubjectWise(student_id, school_id) {
   return rows;
 }
 
+// ─────────────────────────────────────────────────────────────────────────────
+// FETCH HELPERS
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Academic fee installment fetch - student_id bhi laate hain security ke liye
+export async function getFeeInstallmentById(student_fee_installment_id) {
+  const [rows] = await db.query(
+    `SELECT 
+      sfi.id AS student_fee_installment_id,
+      sfi.student_fee_id,
+      sfi.installment_no,
+      sfi.amount,
+      sfi.end_due_date,
+      sfi.status,
+      sf.student_id,
+      sf.fee_id,
+      sf.academic_year
+    FROM student_fee_installments sfi
+    JOIN student_fees sf ON sf.id = sfi.student_fee_id
+    WHERE sfi.id = ?
+      AND sfi.deleted_at IS NULL`,
+    [student_fee_installment_id]
+  );
+  return rows[0] || null;
+}
+
+// Transport installment fetch
+export async function getTransportInstallmentById(student_transport_installment_id) {
+  const [rows] = await db.query(
+    `SELECT 
+      sti.student_transport_installment_id,
+      sti.student_transport_fee_id,
+      sti.installment_no,
+      sti.amount,
+      sti.due_date,
+      sti.status,
+      stf.student_id,
+      stf.transport_fee_id
+    FROM student_transport_installments sti
+    JOIN student_transport_fees stf ON stf.student_transport_fee_id = sti.student_transport_fee_id
+    WHERE sti.student_transport_installment_id = ?
+      AND sti.deleted_at IS NULL`,
+    [student_transport_installment_id]
+  );
+  return rows[0] || null;
+}
+
+// Payment record fetch by ID
+export async function getPaymentById(payment_id) {
+  const [rows] = await db.query(
+    `SELECT payment_id, student_id, school_id, amount, fine_amount, status
+     FROM payments
+     WHERE payment_id = ?`,
+    [payment_id]
+  );
+  return rows[0] || null;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// CREATE PENDING PAYMENT RECORDS
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Academic fee - pending payment record insert
+export async function createPendingFeePayment({
+  school_id,
+  student_id,
+  fee_id,
+  student_fee_installment_id,
+  amount,
+  fine_amount,
+  razorpay_order_id,
+  payment_gateway
+}) {
+  const [result] = await db.query(
+    `INSERT INTO payments 
+      (school_id, student_id, fee_id, student_fee_installment_id, 
+       amount, fine_amount, payment_mode, status, 
+       razorpay_order_id, payment_gateway)
+     VALUES (?, ?, ?, ?, ?, ?, 'online', 'pending', ?, ?)`,
+    [
+      school_id, student_id, fee_id, student_fee_installment_id,
+      amount, fine_amount,
+      razorpay_order_id, payment_gateway
+    ]
+  );
+  return result.insertId; // payment_id return hoga
+}
+
+// Transport fee - pending payment record insert
+export async function createPendingTransportPayment({
+  school_id,
+  student_id,
+  transport_fee_id,
+  student_transport_installment_id,
+  amount,
+  fine_amount,
+  razorpay_order_id,
+  payment_gateway
+}) {
+  const [result] = await db.query(
+    `INSERT INTO payments 
+      (school_id, student_id, transport_fee_id, student_transport_installment_id,
+       amount, fine_amount, payment_mode, status,
+       razorpay_order_id, payment_gateway)
+     VALUES (?, ?, ?, ?, ?, ?, 'online', 'pending', ?, ?)`,
+    [
+      school_id, student_id, transport_fee_id, student_transport_installment_id,
+      amount, fine_amount,
+      razorpay_order_id, payment_gateway
+    ]
+  );
+  return result.insertId;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// PAYMENT STATUS UPDATE (fail case)
+// ─────────────────────────────────────────────────────────────────────────────
+export async function updatePaymentStatus(payment_id, status, { razorpay_payment_id = null, razorpay_signature = null } = {}) {
+  await db.query(
+    `UPDATE payments 
+     SET status = ?, razorpay_payment_id = ?, razorpay_signature = ?, updated_at = NOW()
+     WHERE payment_id = ?`,
+    [status, razorpay_payment_id, razorpay_signature, payment_id]
+  );
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COMPLETE FEE PAYMENT - DB Transaction
+// 3 tables update hongi: payments, student_fee_installments, student_fees
+// ─────────────────────────────────────────────────────────────────────────────
+export async function completeFeePayment({
+  payment_id,
+  student_fee_installment_id,
+  razorpay_payment_id,
+  razorpay_signature,
+  student_id,
+  amount
+}) {
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    // 1. payments table - success mark karo
+    await conn.query(
+      `UPDATE payments 
+       SET status = 'success', 
+           razorpay_payment_id = ?, 
+           razorpay_signature = ?,
+           paid_on = NOW(),
+           updated_at = NOW()
+       WHERE payment_id = ?`,
+      [razorpay_payment_id, razorpay_signature, payment_id]
+    );
+
+    // 2. student_fee_installments - paid mark karo
+    await conn.query(
+      `UPDATE student_fee_installments 
+       SET status = 'paid', paid_on = NOW(), updated_at = NOW()
+       WHERE id = ?`,
+      [student_fee_installment_id]
+    );
+
+    // 3. student_fees - paid_amount badhao
+    // pehle student_fee_id nikalo
+    const [instRow] = await conn.query(
+      `SELECT student_fee_id FROM student_fee_installments WHERE id = ?`,
+      [student_fee_installment_id]
+    );
+    const student_fee_id = instRow[0]?.student_fee_id;
+
+    if (student_fee_id) {
+      await conn.query(
+        `UPDATE student_fees 
+         SET paid_amount = paid_amount + ?,
+             status = CASE 
+               WHEN (paid_amount + ?) >= assigned_amount THEN 'paid'
+               WHEN (paid_amount + ?) > 0 THEN 'partial'
+               ELSE 'pending'
+             END,
+             updated_at = NOW()
+         WHERE id = ?`,
+        [amount, amount, amount, student_fee_id]
+      );
+    }
+
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// COMPLETE TRANSPORT PAYMENT - DB Transaction
+// 3 tables: payments, student_transport_installments, student_transport_fees
+// ─────────────────────────────────────────────────────────────────────────────
+export async function completeTransportPayment({
+  payment_id,
+  student_transport_installment_id,
+  razorpay_payment_id,
+  razorpay_signature,
+  student_id,
+  amount
+}) {
+  const conn = await db.getConnection();
+  try {
+    await conn.beginTransaction();
+
+    // 1. payments table - success
+    await conn.query(
+      `UPDATE payments 
+       SET status = 'success', 
+           razorpay_payment_id = ?, 
+           razorpay_signature = ?,
+           paid_on = NOW(),
+           updated_at = NOW()
+       WHERE payment_id = ?`,
+      [razorpay_payment_id, razorpay_signature, payment_id]
+    );
+
+    // 2. student_transport_installments - paid
+    await conn.query(
+      `UPDATE student_transport_installments 
+       SET status = 'paid', paid_on = NOW(), updated_at = NOW()
+       WHERE student_transport_installment_id = ?`,
+      [student_transport_installment_id]
+    );
+
+    // 3. student_transport_fees - paid_amount badhao
+    const [instRow] = await conn.query(
+      `SELECT student_transport_fee_id FROM student_transport_installments 
+       WHERE student_transport_installment_id = ?`,
+      [student_transport_installment_id]
+    );
+    const student_transport_fee_id = instRow[0]?.student_transport_fee_id;
+
+    if (student_transport_fee_id) {
+      await conn.query(
+        `UPDATE student_transport_fees 
+         SET paid_amount = paid_amount + ?,
+             status = CASE 
+               WHEN (paid_amount + ?) >= assigned_amount THEN 'paid'
+               WHEN (paid_amount + ?) > 0 THEN 'partial'
+               ELSE 'pending'
+             END,
+             updated_at = NOW()
+         WHERE student_transport_fee_id = ?`,
+        [amount, amount, amount, student_transport_fee_id]
+      );
+    }
+
+    await conn.commit();
+  } catch (error) {
+    await conn.rollback();
+    throw error;
+  } finally {
+    conn.release();
+  }
+}
