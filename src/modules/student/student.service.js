@@ -117,69 +117,107 @@ function verifyRazorpaySignature(order_id, payment_id, signature) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ACADEMIC FEE - CREATE ORDER
+// CREATE ORDER — Normal Fee + Transport Fee dono handle karta hai
+// Body mein ya toh student_fee_installment_id aayega ya student_transport_installment_id
 // ─────────────────────────────────────────────────────────────────────────────
-export async function createFeeOrder({ student_id, school_id, student_fee_installment_id, fine_amount }) {
-
-  // 1. Installment fetch karo aur verify karo ki yeh is student ki hi hai
-  const installment = await studentModel.getFeeInstallmentById(student_fee_installment_id);
-
-  if (!installment) {
-    throw new Error("Installment not found");
+export async function createFeeOrder({
+  student_id,
+  school_id,
+  student_fee_installment_id,        // normal fee ke liye
+  student_transport_installment_id,  // transport fee ke liye
+  fine_amount = 0
+}) {
+ 
+  const isTransport = !!student_transport_installment_id;
+  const isNormal    = !!student_fee_installment_id;
+ 
+  if (!isNormal && !isTransport) {
+    throw new Error("student_fee_installment_id ya student_transport_installment_id required hai");
   }
-
-  // Security: doosre student ki installment na pay kar sake
-  if (installment.student_id !== student_id) {
-    throw new Error("This installment does not belong to you");
-  }
-
-  // Already paid check
-  if (installment.status === 'paid') {
-    throw new Error("This installment is already paid");
-  }
-
-  // 2. Total amount calculate karo
-  const baseAmount = parseFloat(installment.amount);
-  const totalAmount = baseAmount + fine_amount;
-  const amountInPaise = Math.round(totalAmount * 100); // Razorpay paise mein leta hai
-
-  // 3. Razorpay order create karo
-  const razorpayOrder = await razorpay.orders.create({
-    amount: amountInPaise,
-    currency: "INR",
-    receipt: `fee_${student_fee_installment_id}_${Date.now()}`,
-    notes: {
-      student_id,
+ 
+  let baseAmount, amountInPaise, razorpayOrder, payment_id;
+ 
+  // ─── NORMAL FEE FLOW ────────────────────────────────────────────────────────
+  if (isNormal) {
+ 
+    // 1. Installment fetch + verify
+    const installment = await studentModel.getFeeInstallmentById(student_fee_installment_id);
+    if (!installment) throw new Error("Installment not found");
+    if (installment.student_id !== student_id) throw new Error("This installment does not belong to you");
+    if (installment.status === 'paid') throw new Error("This installment is already paid");
+ 
+    baseAmount    = parseFloat(installment.amount);
+    amountInPaise = Math.round((baseAmount + fine_amount) * 100);
+ 
+    // 2. Razorpay order
+    razorpayOrder = await razorpay.orders.create({
+      amount: amountInPaise,
+      currency: "INR",
+      receipt: `fee_${student_fee_installment_id}_${Date.now()}`,
+      notes: { student_id, school_id, student_fee_installment_id, type: 'academic_fee' }
+    });
+ 
+    // 3. DB mein pending payment
+    // sirf fee_id + student_fee_installment_id — transport columns NULL rahenge
+    payment_id = await studentModel.createPendingFeePayment({
       school_id,
+      student_id,
+      fee_id: installment.fee_id,
       student_fee_installment_id,
-      type: 'academic_fee'
-    }
-  });
-
-  // 4. Apne DB mein pending payment record banao
-  const payment_id = await studentModel.createPendingFeePayment({
-    school_id,
-    student_id,
-    fee_id: installment.fee_id,
-    student_fee_installment_id,
-    amount: baseAmount,
-    fine_amount,
-    razorpay_order_id: razorpayOrder.id,
-    payment_gateway: 'razorpay'
-  });
-
-  // 5. Frontend ko return karo
+      amount: baseAmount,
+      fine_amount,
+      razorpay_order_id: razorpayOrder.id,
+      payment_gateway: 'razorpay'
+    });
+  }
+ 
+  // ─── TRANSPORT FEE FLOW ─────────────────────────────────────────────────────
+  else {
+ 
+    // 1. Transport installment fetch + verify
+    const installment = await studentModel.getTransportInstallmentById(student_transport_installment_id);
+    if (!installment) throw new Error("Transport installment not found");
+    if (installment.student_id !== student_id) throw new Error("This installment does not belong to you");
+    if (installment.status === 'paid') throw new Error("This installment is already paid");
+ 
+    baseAmount    = parseFloat(installment.amount);
+    amountInPaise = Math.round((baseAmount + 0) * 100); // transport pe fine nahi
+ 
+    // 2. Razorpay order
+    razorpayOrder = await razorpay.orders.create({
+      amount: amountInPaise,
+      currency: "INR",
+      receipt: `transport_${student_transport_installment_id}_${Date.now()}`,
+      notes: { student_id, school_id, student_transport_installment_id, type: 'transport_fee' }
+    });
+ 
+    // 3. DB mein pending payment
+    // sirf transport_fee_id + student_transport_installment_id — fee columns NULL rahenge
+    payment_id = await studentModel.createPendingTransportPayment({
+      school_id,
+      student_id,
+      transport_fee_id: installment.transport_fee_id,
+      student_transport_installment_id,
+      amount: baseAmount,
+      fine_amount: 0,
+      razorpay_order_id: razorpayOrder.id,
+      payment_gateway: 'razorpay'
+    });
+  }
+ 
   return {
-    payment_id,                            // hamare DB ka payment_id - verify mein use hoga
-    razorpay_order_id: razorpayOrder.id,   // Razorpay SDK ko dena hai
+    payment_id,
+    razorpay_order_id: razorpayOrder.id,
     amount: amountInPaise,
     currency: "INR",
-    key_id: process.env.RAZORPAY_KEY_ID   // Frontend SDK initialize karne ke liye
+    key_id: process.env.RAZORPAY_KEY_ID,
+    type: isTransport ? 'transport' : 'academic'
   };
 }
-
+ 
 // ─────────────────────────────────────────────────────────────────────────────
-// ACADEMIC FEE - VERIFY PAYMENT
+// VERIFY PAYMENT — Normal Fee + Transport Fee dono handle karta hai
+// payment_id se DB check karenge ki kaunsa type hai
 // ─────────────────────────────────────────────────────────────────────────────
 export async function verifyFeePayment({
   student_id,
@@ -188,37 +226,53 @@ export async function verifyFeePayment({
   razorpay_payment_id,
   razorpay_signature,
   student_fee_installment_id,
+  student_transport_installment_id,
   payment_id
 }) {
-
-  // 1. Signature verify karo - sabse pehle
+ 
+  // 1. Signature verify — sabse pehle
   const isValid = verifyRazorpaySignature(razorpay_order_id, razorpay_payment_id, razorpay_signature);
   if (!isValid) {
-    // Signature galat - payment fail mark karo
     await studentModel.updatePaymentStatus(payment_id, 'failed', { razorpay_payment_id, razorpay_signature });
     throw new Error("Invalid payment signature");
   }
-
-  // 2. Payment record verify karo
+ 
+  // 2. Payment record fetch karo
   const payment = await studentModel.getPaymentById(payment_id);
   if (!payment || payment.student_id !== student_id) {
     throw new Error("Payment record not found");
   }
-
-  // 3. DB transaction mein saari updates karo
-  await studentModel.completeFeePayment({
-    payment_id,
-    student_fee_installment_id,
-    razorpay_payment_id,
-    razorpay_signature,
-    student_id,
-    amount: payment.amount
-  });
-
+ 
+  // 3. Type decide karo — payment record se check karo
+  const isTransport = !!payment.transport_fee_id; // agar transport_fee_id filled hai toh transport
+ 
+  if (isTransport) {
+    // Transport payment complete karo
+    await studentModel.completeTransportPayment({
+      payment_id,
+      student_transport_installment_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      student_id,
+      amount: payment.amount
+    });
+  } else {
+    // Normal fee payment complete karo
+    await studentModel.completeFeePayment({
+      payment_id,
+      student_fee_installment_id,
+      razorpay_payment_id,
+      razorpay_signature,
+      student_id,
+      amount: payment.amount
+    });
+  }
+ 
   return {
     payment_id,
     razorpay_payment_id,
     status: 'success',
+    type: isTransport ? 'transport' : 'academic',
     message: "Payment completed successfully"
   };
 }

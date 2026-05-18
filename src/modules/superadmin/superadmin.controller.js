@@ -1,9 +1,7 @@
-
 import * as superAdminService from "./superadmin.service.js";
 
 export async function createSchoolWithAdmin(req, res) {
   try {
-
     const {
       school_name,
       email,
@@ -14,9 +12,9 @@ export async function createSchoolWithAdmin(req, res) {
       user_email,
       password,
       classes,
-	  year_name,
-      start_date, 
-      end_date 
+      year_name,
+      start_date,
+      end_date,
     } = req.body;
 
     // Required fields
@@ -28,7 +26,7 @@ export async function createSchoolWithAdmin(req, res) {
       !school_code ||
       !name ||
       !user_email ||
-      !password  
+      !password
     ) {
       throw new Error("Required fields missing");
     }
@@ -56,28 +54,25 @@ export async function createSchoolWithAdmin(req, res) {
       throw new Error("At least one class is required");
     }
 
-    const result =
-      await superAdminService.createSchoolWithAdminService(req.body);
+    const result = await superAdminService.createSchoolWithAdminService(
+      req.body,
+    );
 
     return res.status(201).json({
       success: true,
       message: "School and School Admin and Classes created successfully",
       data: result,
     });
-
   } catch (error) {
-
     return res.status(400).json({
       success: false,
       message: error.message,
     });
-
   }
 }
 
 export async function updateSchoolWithAdmin(req, res) {
   try {
-
     const { school_id } = req.body;
     const data = req.body;
 
@@ -85,24 +80,18 @@ export async function updateSchoolWithAdmin(req, res) {
       throw new Error("school_id is required");
     }
 
-    const result = await superAdminService.updateSchoolService(
-      school_id,
-      data
-    );
+    const result = await superAdminService.updateSchoolService(school_id, data);
 
     return res.status(200).json({
       success: true,
       message: "School updated successfully",
-      data: result
+      data: result,
     });
-
   } catch (error) {
-
     return res.status(400).json({
       success: false,
-      message: error.message
+      message: error.message,
     });
-
   }
 }
 
@@ -114,29 +103,35 @@ export async function superAdminLogin(req, res) {
     if (!email || !password) {
       return res.status(400).json({
         success: false,
-        message: "Email and password are required"
+        message: "Email and password are required",
       });
     }
 
-    const result = await superAdminService.superAdminLoginService(email, password);
+    const result = await superAdminService.superAdminLoginService(
+      email,
+      password,
+    );
 
     return res.status(200).json({
       success: true,
       message: "Login successful",
-      data: result
+      data: result,
     });
-
   } catch (error) {
     console.error("SuperAdmin Login Error:", error.message);
 
     if (error.message === "Invalid credentials") {
-      return res.status(401).json({ success: false, message: "Invalid email or password" });
+      return res
+        .status(401)
+        .json({ success: false, message: "Invalid email or password" });
     }
     if (error.message.includes("inactive")) {
       return res.status(403).json({ success: false, message: error.message });
     }
 
-    return res.status(500).json({ success: false, message: "Internal server error" });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -148,7 +143,7 @@ export async function superAdminRegister(req, res) {
     if (!name || !email || !password) {
       return res.status(400).json({
         success: false,
-        message: "Name, email and password are required"
+        message: "Name, email and password are required",
       });
     }
 
@@ -156,25 +151,28 @@ export async function superAdminRegister(req, res) {
     if (!emailRegex.test(email)) {
       return res.status(400).json({
         success: false,
-        message: "Invalid email format"
+        message: "Invalid email format",
       });
     }
 
     if (password.length < 8) {
       return res.status(400).json({
         success: false,
-        message: "Password must be at least 8 characters"
+        message: "Password must be at least 8 characters",
       });
     }
 
-    const result = await superAdminService.superAdminRegisterService({ name, email, password });
+    const result = await superAdminService.superAdminRegisterService({
+      name,
+      email,
+      password,
+    });
 
     return res.status(201).json({
       success: true,
       message: "Super Admin registered successfully",
-      data: result
+      data: result,
     });
-
   } catch (error) {
     console.error("SuperAdmin Register Error:", error.message);
 
@@ -182,7 +180,9 @@ export async function superAdminRegister(req, res) {
       return res.status(409).json({ success: false, message: error.message });
     }
 
-    return res.status(500).json({ success: false, message: "Internal server error" });
+    return res
+      .status(500)
+      .json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -194,7 +194,7 @@ export async function addGradeRules(req, res) {
     if (!rules || !Array.isArray(rules) || rules.length === 0) {
       return res.status(400).json({
         success: false,
-        message: "rules array is required"
+        message: "rules array is required",
       });
     }
 
@@ -202,14 +202,13 @@ export async function addGradeRules(req, res) {
 
     return res.status(201).json({
       success: true,
-      message: "Grade rules added successfully"
+      message: "Grade rules added successfully",
     });
-
   } catch (error) {
     console.error("Add Grade Rules Error:", error.message);
     return res.status(500).json({
       success: false,
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 }
@@ -217,23 +216,25 @@ export async function addGradeRules(req, res) {
 ////////////////////////////////////////academic year management///////////////////////////////////////////////
 export async function createAcademicYear(req, res) {
   try {
-     const {school_id,...data} = req.body
+    const { school_id, ...data } = req.body;
 
-    const result = await superAdminService.createAcademicYearService(school_id, data);
+    const result = await superAdminService.createAcademicYearService(
+      school_id,
+      data,
+    );
 
     return res.status(201).json({
       success: true,
       message: "Academic year created successfully",
-      data: result
+      data: result,
     });
-
   } catch (error) {
     console.error("Create Academic Year Error:", error.message);
 
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({
         success: false,
-        message: "This academic year already exists"
+        message: "This academic year already exists",
       });
     }
 
@@ -244,13 +245,13 @@ export async function createAcademicYear(req, res) {
     ) {
       return res.status(400).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
 
     return res.status(500).json({
       success: false,
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 }
@@ -258,55 +259,61 @@ export async function createAcademicYear(req, res) {
 // Get current academic year
 export async function getCurrentAcademicYear(req, res) {
   try {
-	   const {school_id} = req.query
-    const result = await superAdminService.getCurrentAcademicYearService(school_id);
+    const { school_id } = req.query;
+    const result =
+      await superAdminService.getCurrentAcademicYearService(school_id);
 
     return res.status(200).json({
       success: true,
       message: "Current academic year fetched successfully",
-      data: result
+      data: result,
     });
-
   } catch (error) {
     console.error("Get Current Academic Year Error:", error.message);
 
     if (error.message.includes("No current")) {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
 
     return res.status(500).json({
       success: false,
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 }
 
 export async function updateAcademicYear(req, res) {
   try {
-    const { school_id,academic_year_id, year_name, start_date, end_date, status } = req.body;
+    const {
+      school_id,
+      academic_year_id,
+      year_name,
+      start_date,
+      end_date,
+      status,
+    } = req.body;
 
     const result = await superAdminService.updateAcademicYearService(
       academic_year_id,
       school_id,
-      { year_name, start_date, end_date, status }
+      { year_name, start_date, end_date, status },
     );
 
     return res.status(200).json({
       success: true,
       message: "Academic year updated successfully",
-      data: result
+      data: result,
     });
-
   } catch (error) {
     console.error("Update Academic Year Error:", error.message);
 
     if (error.code === "ER_DUP_ENTRY") {
       return res.status(409).json({
         success: false,
-        message: "This academic year already exists"
+        message: "This academic year already exists",
       });
     }
 
@@ -318,39 +325,38 @@ export async function updateAcademicYear(req, res) {
     ) {
       return res.status(400).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
 
     if (error.message.includes("not found")) {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
 
     return res.status(500).json({
       success: false,
-      message: "Internal server error"
+      message: "Internal server error",
     });
   }
 }
 
 export async function setCurrentAcademicYear(req, res) {
   try {
-    const { school_id,academic_year_id } = req.body;
+    const { school_id, academic_year_id } = req.body;
 
     const result = await superAdminService.setCurrentAcademicYearService(
       academic_year_id,
-      school_id
+      school_id,
     );
 
     return res.status(200).json({
       success: true,
       message: `${result.year_name} has been set as the current academic year`,
-      data: result
+      data: result,
     });
-
   } catch (error) {
     console.error("Set Current Academic Year Error:", error.message);
 
@@ -361,20 +367,211 @@ export async function setCurrentAcademicYear(req, res) {
     ) {
       return res.status(400).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
 
     if (error.message.includes("not found")) {
       return res.status(404).json({
         success: false,
-        message: error.message
+        message: error.message,
       });
     }
 
     return res.status(500).json({
       success: false,
-      message: "Internal server error"
+      message: "Internal server error",
+    });
+  }
+}
+
+// GET /api/superadmin/getAllSchoolDetails
+export async function getAllSchoolDetails(req, res) {
+  try {
+    const result = await superAdminService.getAllSchoolsService();
+
+    return res.status(200).json({
+      success: true,
+      message: "All schools fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Get All Schools Error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+}
+
+// GET /api/superadmin/getAllSchoolAdminDetails
+export async function getAllSchoolAdminDetails(req, res) {
+  try {
+    const result = await superAdminService.getAllSchoolAdminsService();
+
+    return res.status(200).json({
+      success: true,
+      message: "All school admins fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Get All School Admins Error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+}
+
+// GET /api/superadmin/getSchoolDetails/:school_id
+export async function getSchoolDetails(req, res) {
+  try {
+    const { school_id } = req.params;
+
+    if (!school_id || isNaN(school_id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid school_id is required",
+      });
+    }
+
+    const result = await superAdminService.getSchoolByIdService(
+      Number(school_id),
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "School details fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Get School Details Error:", error.message);
+
+    if (error.message === "School not found") {
+      return res.status(404).json({
+        success: false,
+        message: "School not found",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+}
+
+// DELETE /api/superadmin/deleteSchool/:school_id
+export async function deleteSchool(req, res) {
+  try {
+    const { school_id } = req.params;
+
+    if (!school_id || isNaN(school_id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid school_id is required",
+      });
+    }
+
+    await superAdminService.deleteSchoolService(Number(school_id));
+
+    return res.status(200).json({
+      success: true,
+      message: "School deleted successfully",
+    });
+  } catch (error) {
+    console.error("Delete School Error:", error.message);
+
+    if (error.message === "School not found") {
+      return res.status(404).json({
+        success: false,
+        message: "School not found",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+}
+
+// PATCH /api/superadmin/restoreSchool/:school_id
+export async function restoreSchool(req, res) {
+  try {
+    const { school_id } = req.params;
+
+    if (!school_id || isNaN(school_id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid school_id is required",
+      });
+    }
+
+    await superAdminService.restoreSchoolService(Number(school_id));
+
+    return res.status(200).json({
+      success: true,
+      message: "School restored successfully",
+    });
+  } catch (error) {
+    console.error("Restore School Error:", error.message);
+
+    if (error.message === "School not found") {
+      return res.status(404).json({
+        success: false,
+        message: "School not found",
+      });
+    }
+
+    if (error.message === "School is already active") {
+      return res.status(400).json({
+        success: false,
+        message: "School is already active",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
+    });
+  }
+}
+
+// GET /api/superadmin/getSchoolAdminProfile/:admin_id
+export async function getSchoolAdminProfile(req, res) {
+  try {
+    const { admin_id } = req.params;
+
+    if (!admin_id || isNaN(admin_id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid admin_id is required",
+      });
+    }
+
+    const result = await superAdminService.getSchoolAdminByIdService(
+      Number(admin_id),
+    );
+
+    return res.status(200).json({
+      success: true,
+      message: "School admin profile fetched successfully",
+      data: result,
+    });
+  } catch (error) {
+    console.error("Get School Admin Profile Error:", error.message);
+
+    if (error.message === "School admin not found") {
+      return res.status(404).json({
+        success: false,
+        message: "School admin not found",
+      });
+    }
+
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error",
     });
   }
 }

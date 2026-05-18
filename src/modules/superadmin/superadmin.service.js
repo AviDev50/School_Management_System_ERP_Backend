@@ -1,13 +1,12 @@
-import jwt from 'jsonwebtoken';
+import jwt from "jsonwebtoken";
 import bcrypt from "bcrypt";
 import db from "../../config/db.js";
 import * as superAdminModel from "./superadmin.model.js";
 
 export async function createSchoolWithAdminService(data) {
-
   const {
     school_name,
-	school_code,
+    school_code,
     email,
     phone,
     address,
@@ -15,9 +14,9 @@ export async function createSchoolWithAdminService(data) {
     user_email,
     password,
     classes,
-	year_name,
-    start_date, 
-    end_date 
+    year_name,
+    start_date,
+    end_date,
   } = data;
 
   const connection = await db.getConnection();
@@ -31,18 +30,14 @@ export async function createSchoolWithAdminService(data) {
       school_code,
       email,
       phone,
-      address
+      address,
     );
 
-    await superAdminModel.createClasses(
-      connection,
-      schoolId,
-      classes
-    );
+    await superAdminModel.createClasses(connection, schoolId, classes);
 
     const existing = await superAdminModel.getUserByEmail(
       connection,
-      user_email
+      user_email,
     );
 
     if (existing) {
@@ -51,29 +46,25 @@ export async function createSchoolWithAdminService(data) {
 
     const hashedPassword = await bcrypt.hash(password, 10);
 
-    const userId = await superAdminModel.createUser(connection,{
+    const userId = await superAdminModel.createUser(connection, {
       name,
       user_email,
       password: hashedPassword,
       role: "school_admin",
-      schoolId
+      schoolId,
     });
 
-    await superAdminModel.createSchoolAdmin(
-      connection,
-      userId,
-      schoolId
-    );
+    await superAdminModel.createSchoolAdmin(connection, userId, schoolId);
 
     await superAdminModel.seedRolePermissions(connection, schoolId);
-	  
-	await superAdminModel.createAcademicYearForSchool(
-  connection, 
-  schoolId, 
-  year_name, 
-  start_date, 
-  end_date
-);
+
+    await superAdminModel.createAcademicYearForSchool(
+      connection,
+      schoolId,
+      year_name,
+      start_date,
+      end_date,
+    );
 
     await connection.commit();
 
@@ -81,16 +72,11 @@ export async function createSchoolWithAdminService(data) {
       school_id: schoolId,
       admin_user_id: userId,
     };
-
   } catch (error) {
-
     await connection.rollback();
     throw error;
-
   } finally {
-
     connection.release();
-
   }
 }
 
@@ -109,18 +95,19 @@ export async function login(email, password) {
       role: "SUPER_ADMIN",
     },
     process.env.JWT_SECRET,
-    { expiresIn: "1d" }
+    { expiresIn: "1d" },
   );
 
-  return { token, user: { user_id: superAdmin.super_admin_id, role: "SUPER_ADMIN" } };
+  return {
+    token,
+    user: { user_id: superAdmin.super_admin_id, role: "SUPER_ADMIN" },
+  };
 }
 
 export async function updateSchoolService(schoolId, data) {
-
   const connection = await db.getConnection();
 
   try {
-
     await connection.beginTransaction();
 
     await superAdminModel.updateSchool(connection, schoolId, data);
@@ -128,18 +115,12 @@ export async function updateSchoolService(schoolId, data) {
     await connection.commit();
 
     return { school_id: schoolId };
-
   } catch (error) {
-
     await connection.rollback();
     throw error;
-
   } finally {
-
     connection.release();
-
   }
-
 }
 
 export async function superAdminLoginService(email, password) {
@@ -157,10 +138,10 @@ export async function superAdminLoginService(email, password) {
       super_admin_id: admin.super_admin_id,
       email: admin.email,
       name: admin.name,
-      role: 'super_admin'
+      role: "super_admin",
     },
     process.env.SUPER_ADMIN_JWT_SECRET,
-    { expiresIn: '1d' }
+    { expiresIn: "1d" },
   );
 
   return {
@@ -168,15 +149,17 @@ export async function superAdminLoginService(email, password) {
     admin: {
       super_admin_id: admin.super_admin_id,
       name: admin.name,
-      email: admin.email
-    }
+      email: admin.email,
+    },
   };
 }
 
 // Register SuperAdmin
 export async function superAdminRegisterService({ name, email, password }) {
   // Email already exist karti hai?
-  const existing = await superAdminModel.getSuperAdminByEmail(email.toLowerCase());
+  const existing = await superAdminModel.getSuperAdminByEmail(
+    email.toLowerCase(),
+  );
   if (existing) throw new Error("Email already exists");
 
   const hashedPassword = await bcrypt.hash(password, 10);
@@ -184,13 +167,13 @@ export async function superAdminRegisterService({ name, email, password }) {
   const admin = await superAdminModel.createSuperAdmin({
     name,
     email: email.toLowerCase(),
-    password: hashedPassword
+    password: hashedPassword,
   });
 
   return {
     super_admin_id: admin.super_admin_id,
     name: admin.name,
-    email: admin.email
+    email: admin.email,
   };
 }
 
@@ -202,11 +185,15 @@ export async function addGradeRules(school_id, rules) {
       !rule.grade ||
       rule.grade_point === undefined
     ) {
-      throw new Error("Each rule must have min_percentage, max_percentage, grade, grade_point");
+      throw new Error(
+        "Each rule must have min_percentage, max_percentage, grade, grade_point",
+      );
     }
 
     if (rule.min_percentage >= rule.max_percentage) {
-      throw new Error(`Invalid range: min_percentage must be less than max_percentage`);
+      throw new Error(
+        `Invalid range: min_percentage must be less than max_percentage`,
+      );
     }
   }
 
@@ -234,12 +221,11 @@ export async function createAcademicYearService(school_id, data) {
   const insertId = await superAdminModel.createAcademicYear(school_id, {
     year_name,
     start_date,
-    end_date
+    end_date,
   });
 
   return { academic_year_id: insertId, year_name, start_date, end_date };
 }
-
 
 // Get current academic year
 export async function getCurrentAcademicYearService(school_id) {
@@ -253,7 +239,11 @@ export async function getCurrentAcademicYearService(school_id) {
 }
 
 // Update academic year
-export async function updateAcademicYearService(academic_year_id, school_id, data) {
+export async function updateAcademicYearService(
+  academic_year_id,
+  school_id,
+  data,
+) {
   const { year_name, start_date, end_date, status } = data;
 
   if (!academic_year_id) {
@@ -273,7 +263,10 @@ export async function updateAcademicYearService(academic_year_id, school_id, dat
     throw new Error("end_date must be after start_date");
   }
 
-  const existing = await superAdminModel.getAcademicYearById(academic_year_id, school_id);
+  const existing = await superAdminModel.getAcademicYearById(
+    academic_year_id,
+    school_id,
+  );
   if (!existing) {
     throw new Error("Academic year not found");
   }
@@ -285,7 +278,7 @@ export async function updateAcademicYearService(academic_year_id, school_id, dat
   const affectedRows = await superAdminModel.updateAcademicYear(
     academic_year_id,
     school_id,
-    { year_name, start_date, end_date, status: status ?? existing.status }
+    { year_name, start_date, end_date, status: status ?? existing.status },
   );
 
   if (!affectedRows) {
@@ -296,13 +289,18 @@ export async function updateAcademicYearService(academic_year_id, school_id, dat
 }
 
 // Set current academic year
-export async function setCurrentAcademicYearService(academic_year_id, school_id) {
-
+export async function setCurrentAcademicYearService(
+  academic_year_id,
+  school_id,
+) {
   if (!academic_year_id) {
     throw new Error("academic_year_id is required");
   }
 
-  const existing = await superAdminModel.getAcademicYearById(academic_year_id, school_id);
+  const existing = await superAdminModel.getAcademicYearById(
+    academic_year_id,
+    school_id,
+  );
   if (!existing) {
     throw new Error("Academic year not found");
   }
@@ -318,4 +316,117 @@ export async function setCurrentAcademicYearService(academic_year_id, school_id)
   await superAdminModel.setCurrentAcademicYear(academic_year_id, school_id);
 
   return { academic_year_id, year_name: existing.year_name };
+}
+
+export async function getAllSchoolsService() {
+  const schools = await superAdminModel.getAllSchools();
+
+  if (!schools || schools.length === 0) {
+    return {
+      total: 0,
+      schools: [],
+    };
+  }
+
+  // School aur admin data alag alag structure karo
+  const formattedSchools = schools.map((school) => ({
+    school_id: school.school_id,
+    school_name: school.school_name,
+    school_code: school.school_code,
+    email: school.email,
+    phone: school.phone,
+    address: school.address,
+    status: school.status,
+    created_at: school.created_at,
+    updated_at: school.updated_at,
+    school_admin: school.admin_id
+      ? {
+          admin_id: school.admin_id,
+          user_id: school.admin_user_id,
+          name: school.admin_name,
+          email: school.admin_email,
+          designation: school.designation,
+          status: school.admin_status,
+        }
+      : null,
+  }));
+
+  return {
+    total: formattedSchools.length,
+    schools: formattedSchools,
+  };
+}
+
+// Get all school admins
+export async function getAllSchoolAdminsService() {
+  const admins = await superAdminModel.getAllSchoolAdmins();
+
+  if (!admins || admins.length === 0) {
+    return {
+      total: 0,
+      admins: [],
+    };
+  }
+
+  return {
+    total: admins.length,
+    admins,
+  };
+}
+
+export async function getSchoolByIdService(school_id) {
+  const school = await superAdminModel.getSchoolById(school_id);
+
+  if (!school) {
+    throw new Error("School not found");
+  }
+
+  return school;
+}
+
+export async function deleteSchoolService(school_id) {
+  await superAdminModel.deleteSchool(school_id);
+  return true;
+}
+
+export async function restoreSchoolService(school_id) {
+  await superAdminModel.restoreSchool(school_id);
+  return true;
+}
+
+export async function getSchoolAdminByIdService(admin_id) {
+  const admin = await superAdminModel.getSchoolAdminById(admin_id);
+
+  if (!admin) {
+    throw new Error("School admin not found");
+  }
+
+  // Data ko clean structure mein format karo
+  return {
+    admin: {
+      admin_id: admin.admin_id,
+      designation: admin.designation,
+      status: admin.admin_status,
+      created_at: admin.admin_created_at,
+      updated_at: admin.admin_updated_at,
+    },
+    user: {
+      user_id: admin.user_id,
+      name: admin.name,
+      email: admin.user_email,
+      role: admin.role,
+      status: admin.user_status,
+      created_at: admin.user_created_at,
+    },
+    school: {
+      school_id: admin.school_id,
+      school_name: admin.school_name,
+      school_code: admin.school_code,
+      email: admin.school_email,
+      phone: admin.school_phone,
+      address: admin.school_address,
+      status: admin.school_status,
+      created_at: admin.school_created_at,
+    },
+  };
 }

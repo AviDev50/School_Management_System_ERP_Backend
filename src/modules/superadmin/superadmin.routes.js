@@ -1,66 +1,89 @@
 import express from "express";
-import {createSchoolWithAdmin,updateSchoolWithAdmin,superAdminRegister,superAdminLogin,addGradeRules,
-	   getCurrentAcademicYear,
-       createAcademicYear,
-       updateAcademicYear,
-       setCurrentAcademicYear} from "./superadmin.controller.js";
-import { verifyToken} from "../authorization/authorization.controller.js";
-import { superAdminMiddleware , validateSuperAdminSecret } from "../../middlewares/superadmin.middleware.js";
+import {
+  createSchoolWithAdmin,
+  updateSchoolWithAdmin,
+  superAdminRegister,
+  superAdminLogin,
+  addGradeRules,
+  getCurrentAcademicYear,
+  createAcademicYear,
+  updateAcademicYear,
+  getAllSchoolDetails,
+  getAllSchoolAdminDetails,
+  getSchoolDetails,
+  deleteSchool,
+  setCurrentAcademicYear,
+  restoreSchool,
+  getSchoolAdminProfile,
+} from "./superadmin.controller.js";
+import { verifyToken } from "../authorization/authorization.controller.js";
+import {
+  superAdminMiddleware,
+  validateSuperAdminSecret,
+} from "../../middlewares/superadmin.middleware.js";
 
 const router = express.Router();
 
 router.post(
   "/createSchoolWithAdmin",
   superAdminMiddleware,
-  createSchoolWithAdmin
+  createSchoolWithAdmin,
 );
 
 router.put(
   "/updateSchoolWithAdmin",
   superAdminMiddleware,
-  updateSchoolWithAdmin
+  updateSchoolWithAdmin,
+);
+
+router.get("/getAllSchoolDetails", superAdminMiddleware, getAllSchoolDetails);
+
+router.get(
+  "/getAllSchoolAdminDetails",
+  superAdminMiddleware,
+  getAllSchoolAdminDetails,
 );
 
 router.post(
   "/superAdminRegister",
   validateSuperAdminSecret,
-  superAdminRegister
+  superAdminRegister,
 );
 
-router.post(
-  "/superAdminLogin",
-  superAdminLogin
+router.post("/superAdminLogin", superAdminLogin);
+
+router.post("/addGradeRules/:school_id", addGradeRules);
+
+router.get(
+  "/getCurrentAcademicYear",
+  superAdminMiddleware,
+  getCurrentAcademicYear,
 );
 
-router.post(
-"/addGradeRules/:school_id", 
-addGradeRules
+router.post("/createAcademicYear", superAdminMiddleware, createAcademicYear);
+
+router.put("/updateAcademicYear", superAdminMiddleware, updateAcademicYear);
+
+router.put(
+  "/setCurrentAcademicYear",
+  superAdminMiddleware,
+  setCurrentAcademicYear,
 );
 
 router.get(
-  '/getCurrentAcademicYear',
+  "/getSchoolDetails/:school_id",
   superAdminMiddleware,
-  getCurrentAcademicYear
+  getSchoolDetails,
 );
 
-router.post(
-  '/createAcademicYear',
+router.delete("/deleteSchool/:school_id", superAdminMiddleware, deleteSchool);
+
+router.put("/restoreSchool/:school_id", superAdminMiddleware, restoreSchool);
+
+router.get(
+  "/getSchoolAdminProfile/:admin_id",
   superAdminMiddleware,
-  createAcademicYear
+  getSchoolAdminProfile,
 );
-
-router.put(
-  '/updateAcademicYear',
-  superAdminMiddleware,
-  updateAcademicYear
-);
-
-router.put(
-  '/setCurrentAcademicYear',
-  superAdminMiddleware,
-  setCurrentAcademicYear
-);
-
-
 
 export default router;
