@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>School ERP — Student App Side Fee Payment Test</title>
+  <title>School ERP — Student Fee Payment Test</title>
   <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -86,7 +86,7 @@
 </head>
 <body>
 
-<h1>🏫 School ERP — Student App Side Fee Payment Test</h1>
+<h1>🏫 School ERP — Fee Payment Test</h1>
 <p class="subtitle">Login → Load Fees → Click Pay on any installment → Razorpay → Verify ✅</p>
 
 <!-- CONFIG + LOGIN -->
@@ -241,6 +241,11 @@
         const div = document.createElement('div');
         div.className = 'fee-section';
 
+        // feeType already set hai map mein:
+        // fee_breakdown → 'academic'
+        // transport_fee_breakdown → 'transport'
+        const feeType = fee.feeType;
+
         const rows = fee.installments.map(inst => {
           const dispStatus = inst.status === 'paid'   ? 'paid'
             : inst.calculated_status === 'overdue'    ? 'overdue'
@@ -250,14 +255,10 @@
           const badgeCls = { paid:'badge-paid', overdue:'badge-overdue', waived:'badge-waived', pending:'badge-pending' }[dispStatus];
           const canPay   = inst.status !== 'paid' && inst.status !== 'waived';
 
-          // Safely encode installment data for onclick
-          const instPayload = {
-            student_fee_installment_id: inst.id,
-            fine_amount: inst.fine_amount || 0,
-            fee_head: fee.fee_head_name,
-            inst_no: inst.installment_no,
-            feeType: fee.feeType
-          };
+          // transport_fee_breakdown ka installment id alag field mein hota hai
+          const instId = feeType === 'transport'
+            ? inst.student_transport_installment_id  // transport_fee_breakdown ka field
+            : inst.id;                               // fee_breakdown ka field
 
           return `<tr>
             <td style="color:#64748b;">Inst ${inst.installment_no}</td>
@@ -268,7 +269,7 @@
             <td><span class="badge ${badgeCls}">${dispStatus}</span></td>
             <td>
               ${canPay
-                ? `<button class="pay-btn" onclick="startPayment(${inst.id}, ${inst.fine_amount || 0}, '${fee.fee_head_name}', ${inst.installment_no})">💳 Pay</button>`
+                ? `<button class="pay-btn" onclick="startPayment(${instId}, ${inst.fine_amount || 0}, '${fee.fee_head_name}', ${inst.installment_no}, '${feeType}')">💳 Pay</button>`
                 : `<span class="paid-tag">✓ Done</span>`
               }
             </td>
@@ -316,25 +317,32 @@
   }
 
   // ── CREATE ORDER ─────────────────────────────────────────
-  async function startPayment(installmentId, fineAmount, feeHead, instNo) {
+  async function startPayment(installmentId, fineAmount, feeHead, instNo, feeType) {
     const rzpKey = document.getElementById('rzpKey').value;
     if (!rzpKey) { log('❌ Razorpay Key ID enter karo Config mein!', 'error'); return; }
 
-    log(`━━━ CREATE ORDER — ${feeHead} Installment #${instNo} ━━━`, 'warn');
-    try {
-      const data = await api('POST', '/student/createFeeOrder', {
-        student_fee_installment_id: installmentId,
-        fine_amount: fineAmount
-      });
+    const isTransport = feeType === 'transport';
+    log(`━━━ CREATE ORDER — ${feeHead} Installment #${instNo} [${feeType}] ━━━`, 'warn');
 
+    try {
+      // Normal fee: student_fee_installment_id
+      // Transport:  student_transport_installment_id
+      const body = isTransport
+        ? { student_transport_installment_id: installmentId, fine_amount: 0 }
+        : { student_fee_installment_id: installmentId,       fine_amount: fineAmount };
+
+      const data = await api('POST', '/student/createFeeOrder', body);
       if (!data.success) return;
 
+      // CURRENT_ORDER mein type ke hisaab se installment id store karo
       CURRENT_ORDER = {
         ...data.data,
-        student_fee_installment_id: installmentId
+        student_fee_installment_id:       isTransport ? null : installmentId,
+        student_transport_installment_id: isTransport ? installmentId : null,
+        feeType
       };
 
-      log(`razorpay_order_id: ${data.data.razorpay_order_id}`, 'info');
+      log(`type: ${data.data.type} | razorpay_order_id: ${data.data.razorpay_order_id}`, 'info');
       log(`Amount: ${fmt(data.data.amount / 100)} | DB payment_id: ${data.data.payment_id}`, 'info');
 
       openRazorpay(rzpKey, data.data);
@@ -371,11 +379,13 @@
     log('━━━ VERIFY PAYMENT ━━━', 'warn');
     try {
       const data = await api('POST', '/student/verifyFeePayment', {
-        razorpay_order_id:          CURRENT_ORDER.razorpay_order_id,
-        razorpay_payment_id:        rzpResponse.razorpay_payment_id,
-        razorpay_signature:         rzpResponse.razorpay_signature,
-        student_fee_installment_id: CURRENT_ORDER.student_fee_installment_id,
-        payment_id:                 CURRENT_ORDER.payment_id
+        razorpay_order_id:                CURRENT_ORDER.razorpay_order_id,
+        razorpay_payment_id:              rzpResponse.razorpay_payment_id,
+        razorpay_signature:               rzpResponse.razorpay_signature,
+        payment_id:                       CURRENT_ORDER.payment_id,
+        // dono bhejo — backend payment_id se type decide karega
+        student_fee_installment_id:       CURRENT_ORDER.student_fee_installment_id,
+        student_transport_installment_id: CURRENT_ORDER.student_transport_installment_id
       });
 
       if (data.success) {

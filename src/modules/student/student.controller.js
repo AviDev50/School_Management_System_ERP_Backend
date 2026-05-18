@@ -167,122 +167,143 @@ export async function getStudentFeesStudentSide(req, res) {
   }
 }
 
+
 // ─────────────────────────────────────────────────────────────────────────────
-// ACADEMIC FEE - CREATE ORDER
+// CREATE ORDER — Normal + Transport dono handle karta hai
+// Body: { student_fee_installment_id } ya { student_transport_installment_id }
 // ─────────────────────────────────────────────────────────────────────────────
 export async function createFeeOrder(req, res) {
   try {
-    // JWT se student ka data
     const { student_id, school_id } = req.user;
-    const { student_fee_installment_id, fine_amount = 0 } = req.body;
-
-    if (!student_fee_installment_id) {
+ 
+    const {
+      student_fee_installment_id,
+      student_transport_installment_id,
+      fine_amount = 0
+    } = req.body;
+ 
+    // Validation: dono nahi, ek chahiye
+    if (!student_fee_installment_id && !student_transport_installment_id) {
       return res.status(400).json({
         success: false,
-        message: "student_fee_installment_id is required"
+        message: "student_fee_installment_id ya student_transport_installment_id required hai"
       });
     }
-
+ 
+    if (student_fee_installment_id && student_transport_installment_id) {
+      return res.status(400).json({
+        success: false,
+        message: "Ek time mein sirf ek installment pay karo"
+      });
+    }
+ 
     if (!student_id) {
       return res.status(403).json({
         success: false,
         message: "Only students can make fee payments"
       });
     }
-
+ 
     const result = await studentService.createFeeOrder({
       student_id,
       school_id,
-      student_fee_installment_id,
+      student_fee_installment_id:       student_fee_installment_id       || null,
+      student_transport_installment_id: student_transport_installment_id || null,
       fine_amount: parseFloat(fine_amount) || 0
     });
-
+ 
     return res.status(200).json({
       success: true,
       message: "Order created successfully",
       data: result
       /*
         data: {
-          payment_id,           -- hamara DB payment record (pending)
-          razorpay_order_id,    -- frontend Razorpay SDK ko dena hai
-          amount,               -- paise mein (rupees * 100)
+          payment_id,            -- hamara DB record (pending)
+          razorpay_order_id,     -- frontend Razorpay SDK ko dena hai
+          amount,                -- paise mein (rupees * 100)
           currency: "INR",
-          key_id               -- Razorpay public key
+          key_id,                -- Razorpay public key
+          type: "academic" | "transport"
         }
       */
     });
-
+ 
   } catch (error) {
     console.error("createFeeOrder Error:", error.message);
-
-    if (error.message.includes("not found") || error.message.includes("not belong")) {
-      return res.status(404).json({ success: false, message: error.message });
-    }
-    if (error.message.includes("already paid")) {
-      return res.status(400).json({ success: false, message: error.message });
-    }
-
-    return res.status(500).json({
+ 
+    const statusMap = {
+      "Installment not found": 404,
+      "Transport installment not found": 404,
+      "This installment does not belong to you": 403,
+      "This installment is already paid": 400,
+    };
+ 
+    return res.status(statusMap[error.message] || 500).json({
       success: false,
-      message: "Internal server error"
+      message: error.message || "Internal server error"
     });
   }
 }
-
+ 
 // ─────────────────────────────────────────────────────────────────────────────
-// ACADEMIC FEE - VERIFY PAYMENT
+// VERIFY PAYMENT — Normal + Transport dono handle karta hai
+// payment_id se DB check karke type decide hoga automatically
 // ─────────────────────────────────────────────────────────────────────────────
 export async function verifyFeePayment(req, res) {
   try {
     const { student_id, school_id } = req.user;
+ 
     const {
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
       student_fee_installment_id,
-      payment_id              // hamara DB payment_id jo create-order mein mila tha
+      student_transport_installment_id,
+      payment_id
     } = req.body;
-
-    // Validation
+ 
+    // Razorpay fields required
     if (!razorpay_order_id || !razorpay_payment_id || !razorpay_signature) {
       return res.status(400).json({
         success: false,
         message: "razorpay_order_id, razorpay_payment_id aur razorpay_signature required hain"
       });
     }
-    if (!student_fee_installment_id || !payment_id) {
+ 
+    if (!payment_id) {
       return res.status(400).json({
         success: false,
-        message: "student_fee_installment_id aur payment_id required hain"
+        message: "payment_id required hai"
       });
     }
-
+ 
     const result = await studentService.verifyFeePayment({
       student_id,
       school_id,
       razorpay_order_id,
       razorpay_payment_id,
       razorpay_signature,
-      student_fee_installment_id,
+      student_fee_installment_id:       student_fee_installment_id       || null,
+      student_transport_installment_id: student_transport_installment_id || null,
       payment_id
     });
-
+ 
     return res.status(200).json({
       success: true,
       message: "Payment verified successfully",
       data: result
     });
-
+ 
   } catch (error) {
     console.error("verifyFeePayment Error:", error.message);
-
+ 
     if (error.message === "Invalid payment signature") {
       return res.status(400).json({ success: false, message: error.message });
     }
     if (error.message.includes("not found")) {
       return res.status(404).json({ success: false, message: error.message });
     }
-
+ 
     return res.status(500).json({
       success: false,
       message: "Internal server error"

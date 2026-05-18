@@ -160,7 +160,7 @@ export async function getTransportInstallmentById(student_transport_installment_
       sti.student_transport_fee_id,
       sti.installment_no,
       sti.amount,
-      sti.due_date,
+      sti.end_due_date,
       sti.status,
       stf.student_id,
       stf.transport_fee_id
