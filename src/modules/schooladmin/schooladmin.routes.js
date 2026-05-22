@@ -105,7 +105,8 @@ import {
   getDashboardStats,
   getAllTransportStudents,
   discontinueFee,
-  getAcademicYears
+  getAcademicYears,
+  createSupportTicket
 } from "./schooladmin.controller.js";
 import {authMiddleware} from "../../middlewares/auth.middleware.js";
 import {studentUpload} from "../../middlewares/student.multer.js"
@@ -114,7 +115,8 @@ import { accountantUpload } from "../../middlewares/accountant.multer.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
 import { 
   teacherHomeworkUpload, 
-} from "../../middlewares/homework.multer.js";
+} from "../../middlewares/homeworkUpload.middleware.js";
+import { handleMulterError } from "../../middlewares/multerErrorHandler.middleware.js";
 
 const router = express.Router();
 
@@ -683,7 +685,6 @@ router.get(
   getStudentDetailsById,
 );
 
-
 router.post(
   "/collectFeePayment",
   authMiddleware,
@@ -698,14 +699,14 @@ router.post(
   discontinueFee,
 );
 
-
-
 ///////////////////////////homework//////////////////////////////////
+
+// ── Teacher/Admin routes ──────────────────────────────────────────────────────
 router.post(
   "/createTeacherHomework",
   authMiddleware,
   checkPermission("teacher_create_homework"),
-  teacherHomeworkUpload.single("attachment"), // single PDF, optional
+  handleMulterError(teacherHomeworkUpload),
   createTeacherHomework,
 );
 
@@ -871,6 +872,16 @@ router.get(
   authMiddleware,
   checkPermission("view_timetable"),    // added temporary key
   getAcademicYears,
+);
+
+// ===============================
+// supportTicket.routes.js
+// ===============================
+//need to add in server
+router.post(
+  "/createSupportTicket",
+  authMiddleware,
+  createSupportTicket
 );
 
 export default router;

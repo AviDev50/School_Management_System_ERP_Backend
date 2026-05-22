@@ -3708,22 +3708,27 @@ export async function updateStudentTransportFeeSummary(
 }
 
 ///////////////////////////homework///////////////////////////////////////
+// insertHomework — allow_submission + attachment_photos add kiya
+
 export async function insertHomework(data, connection) {
   const [result] = await connection.query(
     `INSERT INTO homeworks
      (school_id, teacher_id, class_id, section_id, subject_id,
-      title, description, due_date, attachment, created_by, created_by_role)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      title, description, due_date, allow_submission,
+      attachment, attachment_photos, created_by, created_by_role)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       data.school_id,
       data.teacher_id,
       data.class_id,
       data.section_id,
       data.subject_id,
-      data.title, // null
+      data.title,
       data.description,
       data.due_date,
-      data.attachment, // single PDF path ya null
+      data.allow_submission,
+      data.attachment,
+      data.attachment_photos,
       data.created_by,
       data.created_by_role,
     ],
@@ -3732,10 +3737,10 @@ export async function insertHomework(data, connection) {
 }
 
 export async function getHomeworks(school_id, role, teacher_id) {
-  let whereClause = "h.school_id = ? AND h.deleted_at IS NULL AND h.status = 1";
+  let whereClause =
+    "h.school_id = ? AND h.deleted_at IS NULL AND h.status = 1";
   let values = [school_id];
 
-  // Teacher sirf apna homework dekhe
   if (role === "teacher") {
     whereClause += " AND h.teacher_id = ?";
     values.push(teacher_id);
@@ -3746,27 +3751,30 @@ export async function getHomeworks(school_id, role, teacher_id) {
         h.homework_id,
         h.teacher_id,
         h.description,
-        DATE_FORMAT(h.due_date, '%Y-%m-%d') as due_date,
+        h.allow_submission,
         h.attachment,
-        DATE_FORMAT(h.created_at, '%Y-%m-%d') as created_at,
+        h.attachment_photos,
+        DATE_FORMAT(h.due_date,    '%Y-%m-%d') AS due_date,
+        DATE_FORMAT(h.created_at,  '%Y-%m-%d') AS created_at,
         h.created_by_role,
         c.class_name,
         s.section_name,
         sub.subject_name,
 
-        COUNT(hs.student_id)                                    AS total_students,
-        COALESCE(SUM(hs.status = 'submitted'), 0)               AS submitted_count,
-        COALESCE(SUM(hs.status = 'assigned'), 0)                AS pending_count,
-        COALESCE(SUM(hs.status = 'late'), 0)                    AS late_count
+        -- Sirf allow_submission=1 wale pe counts meaningful hain
+        COUNT(hs.student_id)                          AS total_students,
+        COALESCE(SUM(hs.status = 'submitted'), 0)     AS submitted_count,
+        COALESCE(SUM(hs.status = 'assigned'),  0)     AS pending_count,
+        COALESCE(SUM(hs.status = 'late'),      0)     AS late_count
 
      FROM homeworks h
-     JOIN classes   c   ON c.class_id    = h.class_id
-     JOIN sections  s   ON s.section_id  = h.section_id
-     JOIN subjects  sub ON sub.subject_id = h.subject_id
+     JOIN classes  c   ON c.class_id    = h.class_id
+     JOIN sections s   ON s.section_id  = h.section_id
+     JOIN subjects sub ON sub.subject_id = h.subject_id
      LEFT JOIN homework_students hs
             ON hs.homework_id = h.homework_id
-            AND hs.is_active  = 1
-            AND hs.deleted_at IS NULL
+           AND hs.is_active   = 1
+           AND hs.deleted_at  IS NULL
 
      WHERE ${whereClause}
 
@@ -3784,18 +3792,20 @@ export async function getHomeworkDetail(homework_id, school_id) {
         h.homework_id,
         h.teacher_id,
         h.description,
-        DATE_FORMAT(h.due_date, '%Y-%m-%d') as due_date,
+        h.allow_submission,
         h.attachment,
-        DATE_FORMAT(h.created_at, '%Y-%m-%d') as created_at,
+        h.attachment_photos,
+        DATE_FORMAT(h.due_date,   '%Y-%m-%d') AS due_date,
+        DATE_FORMAT(h.created_at, '%Y-%m-%d') AS created_at,
         h.created_by_role,
         c.class_name,
         s.section_name,
         sub.subject_name
 
      FROM homeworks h
-     JOIN classes   c   ON c.class_id    = h.class_id
-     JOIN sections  s   ON s.section_id  = h.section_id
-     JOIN subjects  sub ON sub.subject_id = h.subject_id
+     JOIN classes  c   ON c.class_id    = h.class_id
+     JOIN sections s   ON s.section_id  = h.section_id
+     JOIN subjects sub ON sub.subject_id = h.subject_id
 
      WHERE h.homework_id = ?
        AND h.school_id   = ?
@@ -3810,26 +3820,41 @@ export async function getHomeworkStudentSubmissions(homework_id) {
   const [rows] = await db.query(
     `SELECT
         hs.student_id,
-        u.name          AS student_name,
+        u.name            AS student_name,
         st.roll_no,
         hs.status,
         hs.submitted_at,
-        hs.submission_file
+        hs.remarks,
+        hs.submission_file,
+        hs.submission_photos
 
      FROM homework_students hs
      JOIN students st ON st.student_id = hs.student_id
      JOIN users    u  ON u.user_id     = st.user_id
 
-     WHERE hs.homework_id  = ?
-       AND hs.is_active    = 1
-       AND hs.deleted_at   IS NULL
+     WHERE hs.homework_id = ?
+       AND hs.is_active   = 1
+       AND hs.deleted_at  IS NULL
 
      ORDER BY
-        FIELD(hs.status, 'submitted', 'checked', 'late', 'assigned'),
+        FIELD(hs.status, 'submitted', 'late', 'checked', 'assigned'),
         u.name ASC`,
     [homework_id],
   );
   return rows;
+}
+
+export async function getHomeworkById(homework_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT homework_id, due_date, allow_submission
+     FROM homeworks
+     WHERE homework_id = ?
+       AND school_id   = ?
+       AND deleted_at  IS NULL
+       AND status      = 1`,
+    [homework_id, school_id],
+  );
+  return rows[0] || null;
 }
 
 export async function getHomeworkStudent(homework_id, student_id, school_id) {
@@ -3837,27 +3862,14 @@ export async function getHomeworkStudent(homework_id, student_id, school_id) {
     `SELECT hs.*
      FROM homework_students hs
      JOIN homeworks h ON h.homework_id = hs.homework_id
-     WHERE hs.homework_id  = ?
-       AND hs.student_id   = ?
-       AND h.school_id     = ?
-       AND hs.is_active    = 1
-       AND hs.deleted_at   IS NULL`,
+     WHERE hs.homework_id = ?
+       AND hs.student_id  = ?
+       AND h.school_id    = ?
+       AND hs.is_active   = 1
+       AND hs.deleted_at  IS NULL`,
     [homework_id, student_id, school_id],
   );
   return rows[0] || null;
-}
-
-export async function submitHomework({ homework_id, student_id, attachment }) {
-  await db.query(
-    `UPDATE homework_students
-     SET submission_file = ?,
-         status          = 'submitted',
-         submitted_at    = NOW()
-     WHERE homework_id  = ?
-       AND student_id   = ?
-       AND is_active    = 1`,
-    [attachment, homework_id, student_id],
-  );
 }
 
 export async function getStudentsByClassSections(
@@ -3883,13 +3895,75 @@ export async function insertHomeworkStudents(values, connection) {
   if (!values.length) return;
 
   const placeholders = values.map(() => "(?, ?)").join(",");
-  const flatValues = values.flat();
+  const flatValues   = values.flat();
 
   await connection.query(
     `INSERT INTO homework_students (homework_id, student_id)
      VALUES ${placeholders}`,
     flatValues,
   );
+}
+
+export async function submitHomework({
+  homework_id,
+  student_id,
+  submission_pdf,
+  submission_photos,
+  remarks,
+  status,
+}) {
+  await db.query(
+    `UPDATE homework_students
+     SET submission_file   = ?,
+         submission_photos = ?,
+         remarks           = ?,
+         status            = ?,
+         submitted_at      = NOW()
+     WHERE homework_id = ?
+       AND student_id  = ?
+       AND is_active   = 1`,
+    [submission_pdf, submission_photos, remarks, status, homework_id, student_id],
+  );
+}
+
+export async function getStudentHomeworkSubjectWise(student_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT
+        sub.subject_id,
+        sub.subject_name,
+        h.homework_id,
+        h.description,
+        h.allow_submission,
+        h.attachment,
+        h.attachment_photos,
+        DATE_FORMAT(h.due_date, '%Y-%m-%d') AS due_date,
+
+        -- allow_submission=0 wale ke liye ye sab null aayenge kyunki homework_students mein entry hi nahi
+        hs.status,
+        hs.submitted_at,
+        hs.remarks,
+        hs.submission_file,
+        hs.submission_photos
+
+     FROM homeworks h
+     JOIN subjects sub ON sub.subject_id = h.subject_id
+     -- allow_submission=0 ke liye koi hs row nahi hogi, LEFT JOIN se NULL aayega
+     LEFT JOIN homework_students hs
+            ON hs.homework_id = h.homework_id
+           AND hs.student_id  = ?
+           AND hs.is_active   = 1
+           AND hs.deleted_at  IS NULL
+
+     WHERE h.school_id  = ?
+       AND h.class_id   = (SELECT class_id   FROM students WHERE student_id = ?)
+       AND h.section_id = (SELECT section_id FROM students WHERE student_id = ?)
+       AND h.deleted_at IS NULL
+       AND h.status     = 1
+
+     ORDER BY sub.subject_name, h.due_date DESC`,
+    [student_id, school_id, student_id, student_id],
+  );
+  return rows;
 }
 
 ////////////////////////////Co-scholastic api with marksheet generation api//////////////////////////////////////
@@ -5057,4 +5131,39 @@ export async function getAcademicYearsBySchool(school_id) {
     [school_id],
   );
   return rows;
+}
+
+export async function createSupportTicket(data) {
+
+  const {
+    school_id,
+    user_id,
+    raised_by_role,
+    title,
+    description
+  } = data;
+
+  const query = `
+    INSERT INTO support_tickets
+    (
+      school_id,
+      user_id,
+      raised_by_role,
+      title,
+      description
+    )
+    VALUES (?, ?, ?, ?, ?)
+  `;
+
+  const values = [
+    school_id,
+    user_id,
+    raised_by_role,
+    title,
+    description
+  ];
+
+  const [result] = await db.execute(query, values);
+
+  return result.insertId;
 }

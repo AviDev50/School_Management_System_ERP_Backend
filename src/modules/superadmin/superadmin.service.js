@@ -430,3 +430,46 @@ export async function getSchoolAdminByIdService(admin_id) {
     },
   };
 }
+
+export async function getAllSupportTicketsService(filters) {
+  const tickets = await superAdminModel.getAllSupportTickets(filters);
+
+  if (!tickets || tickets.length === 0) {
+    return {
+      total: 0,
+      tickets: []
+    };
+  }
+
+  const formattedTickets = tickets.map(ticket => ({
+    support_ticket_id: ticket.support_ticket_id,
+    title: ticket.title,
+    description: ticket.description,
+    status: ticket.status,
+    raised_by: {
+      user_id: ticket.user_id,
+      name: ticket.raised_by_name,
+      email: ticket.user_email,
+      role: ticket.raised_by_role
+    },
+    school: {
+      school_id: ticket.school_id,
+      school_name: ticket.school_name
+    },
+    raised_at: {
+      date: ticket.created_at
+        ? new Date(ticket.created_at).toLocaleDateString('en-IN')
+        : null,
+      time: ticket.created_at
+        ? new Date(ticket.created_at).toLocaleTimeString('en-IN')
+        : null,
+      full: ticket.created_at
+    },
+    updated_at: ticket.updated_at
+  }));
+
+  return {
+    total: formattedTickets.length,
+    tickets: formattedTickets
+  };
+}
