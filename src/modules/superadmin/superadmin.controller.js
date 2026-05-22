@@ -575,3 +575,52 @@ export async function getSchoolAdminProfile(req, res) {
     });
   }
 }
+
+export async function getSupportTickets(req, res) {
+  try {
+    // Query params se filters lenge
+    const { raised_by_role, status, date, school_id } = req.query;
+
+    // Role validate karo agar diya ho
+    const validRoles = ['school_admin', 'teacher', 'student', 'accountant', 'parent'];
+    if (raised_by_role && !validRoles.includes(raised_by_role)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid role. Valid roles: ${validRoles.join(', ')}`
+      });
+    }
+
+    // Status validate karo agar diya ho
+    const validStatuses = ['open', 'in_progress', 'closed'];
+    if (status && !validStatuses.includes(status)) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status. Valid statuses: ${validStatuses.join(', ')}`
+      });
+    }
+
+    // Date validate karo agar diya ho (YYYY-MM-DD)
+    if (date && isNaN(Date.parse(date))) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid date format. Use YYYY-MM-DD"
+      });
+    }
+
+    const filters = { raised_by_role, status, date, school_id };
+    const result = await superAdminService.getAllSupportTicketsService(filters);
+
+    return res.status(200).json({
+      success: true,
+      message: "Support tickets fetched successfully",
+      data: result
+    });
+
+  } catch (error) {
+    console.error("Get Support Tickets Error:", error.message);
+    return res.status(500).json({
+      success: false,
+      message: "Internal server error"
+    });
+  }
+}

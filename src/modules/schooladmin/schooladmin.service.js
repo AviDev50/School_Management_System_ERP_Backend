@@ -3187,6 +3187,7 @@ export async function collectFeePaymentService({
   transaction_ref,
   payment_gateway,
   remarks,
+  paid_amount
 }) {
   const connection = await db.getConnection();
 
@@ -3523,65 +3524,110 @@ export async function createHomework(req) {
   const connection = await db.getConnection();
 
   try {
-    const { class_id, section_id, subject_id, description, due_date } =
-      req.body;
+    const {
+      class_id,
+      section_id,
+      subject_id,
+      description,
+      due_date,
+      allow_submission,  
+    } = req.body;
     const { school_id, role, teacher_id, user_id } = req.user;
 
-    // 🔹 Required fields
-    if (!class_id || !section_id || !subject_id || !description || !due_date) {
+    // Required fields
+    if (!class_id || !section_id || !subject_id) {
       throw new Error("Required fields missing");
     }
 
-    // 🔹 Due date past check
-    const today = new Date().toISOString().split("T")[0];
-    if (due_date < today) {
-      throw new Error("Due date cannot be in the past");
+    // description — teacher ke liye required
+    if (!description || description.trim() === "") {
+      throw new Error("description is required");
     }
 
-    // 🔹 Role based teacher id
-    const finalTeacherId = role === "teacher" ? teacher_id : null;
+    // Due date past check
+    const today = new Date().toISOString().split("T")[0];
+    if (due_date < today) throw new Error("Due date cannot be in the past");
 
-    // 🔹 Single PDF — optional
-    const attachment = req.file ? req.file.path.replace(/\\/g, "/") : null;
+    // allow_submission parse — default 1
+ const allowSubmission = allow_submission === "1" || allow_submission === 1 ? 1 : 0;
+
+ if (allow_submission === undefined || allow_submission === null || allow_submission === "") {
+  throw new Error("allow_submission is required");
+}
+
+    // Files
+    const files      = req.files || {};
+    const pdfFiles   = files["submission_pdf"]    || [];
+    const photoFiles = files["submission_photos"] || [];
+
+    // MIME double-check
+    for (const f of pdfFiles) {
+      if (f.mimetype !== "application/pdf") {
+        throw new Error("Only PDF files allowed for submission_pdf");
+      }
+    }
+    for (const f of photoFiles) {
+      if (!["image/jpeg", "image/jpg", "image/png"].includes(f.mimetype)) {
+        throw new Error("Only image files allowed for submission_photos");
+      }
+    }
+
+    const attachmentPdf =
+      pdfFiles.length > 0 ? pdfFiles[0].path.replace(/\\/g, "/") : null;
+
+    const attachmentPhotos =
+      photoFiles.length > 0
+        ? photoFiles.map((f) => f.path.replace(/\\/g, "/")).join(",")
+        : null;
+
+    const finalTeacherId = role === "teacher" ? teacher_id : null;
 
     await connection.beginTransaction();
 
     const homeworkId = await schoolAdminModel.insertHomework(
       {
         school_id,
-        teacher_id: finalTeacherId,
+        teacher_id:        finalTeacherId,
         class_id,
         section_id,
         subject_id,
-        title: null, // title nahi denge
-        description,
-        attachment,
+        title:             null,
+        description:       description.trim(),
+        attachment:        attachmentPdf,
+        attachment_photos: attachmentPhotos,
         due_date,
-        created_by: user_id,
-        created_by_role: role,
+        allow_submission:  allowSubmission,
+        created_by:        user_id,
+        created_by_role:   role,
       },
       connection,
     );
 
-    const students = await schoolAdminModel.getStudentsByClassSections(
-      class_id,
-      section_id,
-      school_id,
-      connection,
-    );
+    // allow_submission = 1 tabhi students ki entries insert karo
+    let totalStudents = 0;
+    if (allowSubmission === 1) {
+      const students = await schoolAdminModel.getStudentsByClassSections(
+        class_id,
+        section_id,
+        school_id,
+        connection,
+      );
 
-    if (!students.length) {
-      throw new Error("No students found for this class & section");
+      if (!students.length) {
+        throw new Error("No students found for this class & section");
+      }
+
+      const values = students.map((s) => [homeworkId, s.student_id]);
+      await schoolAdminModel.insertHomeworkStudents(values, connection);
+      totalStudents = students.length;
     }
-
-    const values = students.map((s) => [homeworkId, s.student_id]);
-    await schoolAdminModel.insertHomeworkStudents(values, connection);
 
     await connection.commit();
 
     return {
-      homework_id: homeworkId,
-      total_students: students.length,
+      homework_id:      homeworkId,
+      allow_submission: allowSubmission,
+      total_students:   totalStudents,
     };
   } catch (err) {
     await connection.rollback();
@@ -3591,32 +3637,35 @@ export async function createHomework(req) {
   }
 }
 
-export async function getHomeworksService({
-  school_id,
-  role,
-  teacher_id,
-  baseUrl,
-}) {
+export async function getHomeworksService({ school_id, role, teacher_id, baseUrl }) {
   const rows = await schoolAdminModel.getHomeworks(school_id, role, teacher_id);
 
   return rows.map((hw) => ({
-    homework_id: hw.homework_id,
-    description: hw.description,
-    due_date: hw.due_date,
-    created_at: hw.created_at,
-    created_by_role: hw.created_by_role,
-    class_name: hw.class_name,
-    section_name: hw.section_name,
-    subject_name: hw.subject_name,
-    total_students: hw.total_students,
-    submitted_count: hw.submitted_count,
-    pending_count: hw.pending_count,
-    late_count: hw.late_count,
+    homework_id:      hw.homework_id,
+    description:      hw.description,
+    due_date:         hw.due_date,
+    created_at:       hw.created_at,
+    created_by_role:  hw.created_by_role,
+    allow_submission: hw.allow_submission,
+    class_name:       hw.class_name,
+    section_name:     hw.section_name,
+    subject_name:     hw.subject_name,
 
-    // Teacher PDF — optional
+    // Submission counts — sirf allow_submission = 1 wale homeworks pe meaningful
+    total_students:   hw.allow_submission ? hw.total_students   : null,
+    submitted_count:  hw.allow_submission ? hw.submitted_count  : null,
+    pending_count:    hw.allow_submission ? hw.pending_count    : null,
+    late_count:       hw.allow_submission ? hw.late_count       : null,
+
     attachment: hw.attachment
-      ? { type: "pdf", url: `${baseUrl}/${hw.attachment}` }
+      ? { type: "pdf",   url: `${baseUrl}/${hw.attachment}` }
       : null,
+
+    attachment_photos: hw.attachment_photos
+      ? hw.attachment_photos
+          .split(",")
+          .map((p) => ({ type: "image", url: `${baseUrl}/${p}` }))
+      : [],
   }));
 }
 
@@ -3627,58 +3676,69 @@ export async function getHomeworkByIdService({
   teacher_id,
   baseUrl,
 }) {
-  const homework = await schoolAdminModel.getHomeworkDetail(
-    homework_id,
-    school_id,
-  );
+  const homework = await schoolAdminModel.getHomeworkDetail(homework_id, school_id);
 
-  if (!homework) {
-    throw new Error("Homework not found");
-  }
+  if (!homework) throw new Error("Homework not found");
 
-  // 🔹 Teacher sirf apna homework dekh sake
   if (role === "teacher" && homework.teacher_id !== teacher_id) {
     throw new Error("Access denied");
   }
 
-  const students =
-    await schoolAdminModel.getHomeworkStudentSubmissions(homework_id);
+  // allow_submission = 0 → students list nahi aayegi
+  let studentList = [];
+  let summary     = null;
 
-  const studentList = students.map((s) => ({
-    student_id: s.student_id,
-    student_name: s.student_name,
-    roll_no: s.roll_no,
-    status: s.status,
-    submitted_at: s.submitted_at,
+  if (homework.allow_submission) {
+    const students = await schoolAdminModel.getHomeworkStudentSubmissions(homework_id);
 
-    // Student ki submitted PDF — optional
-    submitted_file: s.submission_file
-      ? { type: "pdf", url: `${baseUrl}/${s.submission_file}` }
-      : null,
-  }));
+    studentList = students.map((s) => ({
+      student_id:    s.student_id,
+      student_name:  s.student_name,
+      roll_no:       s.roll_no,
+      status:        s.status,
+      submitted_at:  s.submitted_at,
+      remarks:       s.remarks,
 
-  const summary = {
-    total: studentList.length,
-    submitted: studentList.filter((s) => s.status === "submitted").length,
-    checked: studentList.filter((s) => s.status === "checked").length,
-    assigned: studentList.filter((s) => s.status === "assigned").length,
-    late: studentList.filter((s) => s.status === "late").length,
-  };
+      submitted_file: s.submission_file
+        ? { type: "pdf", url: `${baseUrl}/${s.submission_file}` }
+        : null,
+
+      submitted_photos: s.submission_photos
+        ? s.submission_photos
+            .split(",")
+            .map((p) => ({ type: "image", url: `${baseUrl}/${p}` }))
+        : [],
+    }));
+
+    summary = {
+      total:     studentList.length,
+      submitted: studentList.filter((s) => s.status === "submitted").length,
+      checked:   studentList.filter((s) => s.status === "checked").length,
+      assigned:  studentList.filter((s) => s.status === "assigned").length,
+      late:      studentList.filter((s) => s.status === "late").length,
+    };
+  }
 
   return {
-    homework_id: homework.homework_id,
-    description: homework.description,
-    due_date: homework.due_date,
-    created_at: homework.created_at,
-    created_by_role: homework.created_by_role,
-    class_name: homework.class_name,
-    section_name: homework.section_name,
-    subject_name: homework.subject_name,
+    homework_id:      homework.homework_id,
+    description:      homework.description,
+    due_date:         homework.due_date,
+    created_at:       homework.created_at,
+    created_by_role:  homework.created_by_role,
+    allow_submission: homework.allow_submission,
+    class_name:       homework.class_name,
+    section_name:     homework.section_name,
+    subject_name:     homework.subject_name,
 
-    // Teacher PDF — optional
     attachment: homework.attachment
       ? { type: "pdf", url: `${baseUrl}/${homework.attachment}` }
       : null,
+
+    attachment_photos: homework.attachment_photos
+      ? homework.attachment_photos
+          .split(",")
+          .map((p) => ({ type: "image", url: `${baseUrl}/${p}` }))
+      : [],
 
     summary,
     students: studentList,
@@ -4799,4 +4859,45 @@ export async function getAcademicYearsService(school_id) {
   }
 
   return years;
+}
+
+// ===============================
+// supportTicket.validation.js
+// ===============================
+
+export function validateCreateSupportTicket(data) {
+
+  const { title, description } = data;
+
+  if (!title || !title.trim()) {
+    throw new Error("Title is required");
+  }
+
+  if (title.length > 200) {
+    throw new Error("Title cannot exceed 200 characters");
+  }
+
+  if (!description || !description.trim()) {
+    throw new Error("Description is required");
+  }
+
+}
+
+export async function createSupportTicketService(body, user) {
+
+  validateCreateSupportTicket(body);
+
+  const supportTicketId =
+    await schoolAdminModel.createSupportTicket({
+
+      school_id: user.school_id,
+      user_id: user.user_id,
+      raised_by_role: user.role,
+
+      title: body.title.trim(),
+      description: body.description.trim()
+
+    });
+
+  return supportTicketId;
 }

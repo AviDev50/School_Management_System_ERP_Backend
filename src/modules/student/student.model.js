@@ -68,31 +68,53 @@ export async function getStudentAttendanceByStudentId(
 }
 
 /////////////////////////homework/////////////////
+export async function getHomeworkById(homework_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT homework_id, due_date, allow_submission
+     FROM homeworks
+     WHERE homework_id = ?
+       AND school_id   = ?
+       AND deleted_at  IS NULL
+       AND status      = 1`,
+    [homework_id, school_id],
+  );
+  return rows[0] || null;
+}
+
 export async function getHomeworkStudent(homework_id, student_id, school_id) {
   const [rows] = await db.query(
     `SELECT hs.*
      FROM homework_students hs
      JOIN homeworks h ON h.homework_id = hs.homework_id
-     WHERE hs.homework_id  = ?
-       AND hs.student_id   = ?
-       AND h.school_id     = ?
-       AND hs.is_active    = 1
-       AND hs.deleted_at   IS NULL`,
+     WHERE hs.homework_id = ?
+       AND hs.student_id  = ?
+       AND h.school_id    = ?
+       AND hs.is_active   = 1
+       AND hs.deleted_at  IS NULL`,
     [homework_id, student_id, school_id],
   );
   return rows[0] || null;
 }
 
-export async function submitHomework({ homework_id, student_id, attachment }) {
+export async function submitHomework({
+  homework_id,
+  student_id,
+  submission_pdf,
+  submission_photos,
+  remarks,
+  status,
+}) {
   await db.query(
     `UPDATE homework_students
-     SET submission_file = ?,
-         status          = 'submitted',
-         submitted_at    = NOW()
-     WHERE homework_id  = ?
-       AND student_id   = ?
-       AND is_active    = 1`,
-    [attachment, homework_id, student_id],
+     SET submission_file   = ?,
+         submission_photos = ?,
+         remarks           = ?,
+         status            = ?,
+         submitted_at      = NOW()
+     WHERE homework_id = ?
+       AND student_id  = ?
+       AND is_active   = 1`,
+    [submission_pdf, submission_photos, remarks, status, homework_id, student_id],
   );
 }
 
@@ -103,25 +125,35 @@ export async function getStudentHomeworkSubjectWise(student_id, school_id) {
         sub.subject_name,
         h.homework_id,
         h.description,
-        h.due_date,
+        h.allow_submission,
         h.attachment,
+        h.attachment_photos,
+        DATE_FORMAT(h.due_date, '%Y-%m-%d') AS due_date,
+
+        -- allow_submission=0 wale ke liye ye sab null aayenge kyunki homework_students mein entry hi nahi
         hs.status,
         hs.submitted_at,
-        hs.submission_file
+        hs.remarks,
+        hs.submission_file,
+        hs.submission_photos
 
-     FROM homework_students hs
-     JOIN homeworks h  ON h.homework_id  = hs.homework_id
+     FROM homeworks h
      JOIN subjects sub ON sub.subject_id = h.subject_id
+     -- allow_submission=0 ke liye koi hs row nahi hogi, LEFT JOIN se NULL aayega
+     LEFT JOIN homework_students hs
+            ON hs.homework_id = h.homework_id
+           AND hs.student_id  = ?
+           AND hs.is_active   = 1
+           AND hs.deleted_at  IS NULL
 
-     WHERE hs.student_id  = ?
-       AND h.school_id    = ?
-       AND hs.is_active   = 1
-       AND hs.deleted_at  IS NULL
-       AND h.deleted_at   IS NULL
-       AND h.status       = 1
+     WHERE h.school_id  = ?
+       AND h.class_id   = (SELECT class_id   FROM students WHERE student_id = ?)
+       AND h.section_id = (SELECT section_id FROM students WHERE student_id = ?)
+       AND h.deleted_at IS NULL
+       AND h.status     = 1
 
      ORDER BY sub.subject_name, h.due_date DESC`,
-    [student_id, school_id],
+    [student_id, school_id, student_id, student_id],
   );
   return rows;
 }

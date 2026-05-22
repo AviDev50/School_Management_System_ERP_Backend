@@ -624,3 +624,61 @@ export async function getSchoolAdminById(admin_id) {
   );
   return rows[0] || null;
 }
+
+export async function getAllSupportTickets(filters = {}) {
+  let query = `
+    SELECT 
+      st.support_ticket_id,
+      st.title,
+      st.description,
+      st.status,
+      st.raised_by_role,
+      st.created_at,
+      st.updated_at,
+      
+      -- User Details
+      u.user_id,
+      u.name AS raised_by_name,
+      u.user_email,
+      
+      -- School Details
+      s.school_id,
+      s.school_name
+      
+    FROM support_tickets st
+    LEFT JOIN users u ON st.user_id = u.user_id
+    LEFT JOIN schools s ON st.school_id = s.school_id
+    WHERE st.deleted_at IS NULL
+  `;
+
+  const params = [];
+
+  // Filter by role
+  if (filters.raised_by_role) {
+    query += ` AND st.raised_by_role = ?`;
+    params.push(filters.raised_by_role);
+  }
+
+  // Filter by status
+  if (filters.status) {
+    query += ` AND st.status = ?`;
+    params.push(filters.status);
+  }
+
+  // Filter by date (specific din)
+  if (filters.date) {
+    query += ` AND DATE(st.created_at) = ?`;
+    params.push(filters.date);
+  }
+
+  // Filter by school
+  if (filters.school_id) {
+    query += ` AND st.school_id = ?`;
+    params.push(filters.school_id);
+  }
+
+  query += ` ORDER BY st.created_at DESC`;
+
+  const [rows] = await db.query(query, params);
+  return rows;
+}

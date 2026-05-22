@@ -2198,6 +2198,7 @@ export async function collectFeePayment(req, res) {
       transaction_ref,
       payment_gateway,
       remarks,
+      paid_amount
     } = req.body;
 
     if (!student_id) {
@@ -2267,25 +2268,30 @@ export async function collectFeePayment(req, res) {
 }
 
 ///////////////////////////homework///////////////////////////////////////
+// ── Teacher/Admin controllers ─────────────────────────────────────────────────
+
 export async function createTeacherHomework(req, res) {
   try {
     const result = await schoolAdminService.createHomework(req);
-    res.status(201).json({ success: true, data: result });
+    return res.status(201).json({ success: true, data: result });
   } catch (err) {
     console.error("createTeacherHomework error:", err.message);
 
-    if (
-      err.message === "Required fields missing" ||
-      err.message === "Due date cannot be in the past" ||
-      err.message === "No students found for this class & section" ||
-      err.message === "Only PDF files are allowed"
-    ) {
+    const clientErrors = [
+      "Required fields missing",
+      "allow_submission is required",
+      "description is required",
+      "Due date cannot be in the past",
+      "No students found for this class & section",
+      "Only PDF files allowed for submission_pdf",
+      "Only image files allowed for submission_photos",
+    ];
+
+    if (clientErrors.includes(err.message)) {
       return res.status(400).json({ success: false, message: err.message });
     }
 
-    return res
-      .status(500)
-      .json({ success: false, message: "Internal server error" });
+    return res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -2304,9 +2310,7 @@ export async function getHomeworks(req, res) {
     return res.json({ success: true, data });
   } catch (err) {
     console.error("getHomeworks error:", err.message);
-    return res
-      .status(500)
-      .json({ success: false, message: "Internal server error" });
+    return res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -2317,9 +2321,7 @@ export async function getHomeworkById(req, res) {
     const baseUrl = `${req.protocol}://${req.get("host")}`;
 
     if (!homework_id) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Homework ID required" });
+      return res.status(400).json({ success: false, message: "Homework ID required" });
     }
 
     const data = await schoolAdminService.getHomeworkByIdService({
@@ -2341,9 +2343,7 @@ export async function getHomeworkById(req, res) {
       return res.status(403).json({ success: false, message: err.message });
     }
 
-    return res
-      .status(500)
-      .json({ success: false, message: "Internal server error" });
+    return res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -2847,4 +2847,36 @@ export async function getAcademicYears(req, res) {
       message: "Internal server error",
     });
   }
+}
+
+//////////////////////////support ticket///////////////
+
+
+export async function createSupportTicket(req, res) {
+
+  try {
+
+    const supportTicketId =
+      await schoolAdminService.createSupportTicketService(
+        req.body,
+        req.user
+      );
+
+    return res.status(201).json({
+      success: true,
+      message: "Support ticket created successfully",
+      data: {
+        support_ticket_id: supportTicketId
+      }
+    });
+
+  } catch (error) {
+
+    return res.status(400).json({
+      success: false,
+      message: error.message
+    });
+
+  }
+
 }

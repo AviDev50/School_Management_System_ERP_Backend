@@ -14,7 +14,10 @@ import {
   getMyNotifications,
   markAllAsRead,
 } from "../inapp+pushnotification/pushnotification.controller.js";
-import { studentHomeworkUpload } from "../../middlewares/homework.multer.js";
+import { 
+  studentHomeworkUpload, 
+} from "../../middlewares/homeworkUpload.middleware.js";
+import { handleMulterError } from "../../middlewares/multerErrorHandler.middleware.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { studentUpload } from "../../middlewares/student.multer.js";
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
@@ -38,12 +41,11 @@ router.get(
 );
 
 ///////////////homework/////////////////////////////////////////////////////////////////
-// Student route:
 router.post(
   "/submitHomework",
   authMiddleware,
   checkPermission("submit_homework"),
-  studentHomeworkUpload.single("attachment"), // single PDF, optional
+  handleMulterError(studentHomeworkUpload),
   submitHomework,
 );
 

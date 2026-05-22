@@ -15,6 +15,7 @@ import {
   setCurrentAcademicYear,
   restoreSchool,
   getSchoolAdminProfile,
+  getSupportTickets,
 } from "./superadmin.controller.js";
 import { verifyToken } from "../authorization/authorization.controller.js";
 import {
@@ -84,6 +85,12 @@ router.get(
   "/getSchoolAdminProfile/:admin_id",
   superAdminMiddleware,
   getSchoolAdminProfile,
+);
+
+router.get(
+  "/getSupportTickets",
+  superAdminMiddleware,
+  getSupportTickets
 );
 
 export default router;

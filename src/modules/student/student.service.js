@@ -31,8 +31,15 @@ export async function submitHomework(req) {
   const { homework_id } = req.body;
   const { student_id, school_id } = req.user;
 
-  if (!homework_id) {
-    throw new Error("Homework ID required");
+  if (!homework_id) throw new Error("Homework ID required");
+
+  // homework exist karta hai aur allow_submission check
+  const homework = await studentModel.getHomeworkById(homework_id, school_id);
+  if (!homework) throw new Error("Homework not assigned to this student");
+
+  // allow_submission = 0 hai toh submit nahi kar sakte
+  if (!homework.allow_submission) {
+    throw new Error("Submission not allowed for this homework");
   }
 
   const mapping = await studentModel.getHomeworkStudent(
@@ -41,32 +48,55 @@ export async function submitHomework(req) {
     school_id,
   );
 
-  if (!mapping) {
-    throw new Error("Homework not assigned to this student");
-  }
+  if (!mapping) throw new Error("Homework not assigned to this student");
 
   if (mapping.status === "submitted" || mapping.status === "checked") {
     throw new Error("Homework already submitted");
   }
 
-  if (mapping.is_active !== 1) {
-    throw new Error("Homework not assigned to this student");
+  // Files
+  const files      = req.files || {};
+  const pdfFiles   = files["submission_pdf"]    || [];
+  const photoFiles = files["submission_photos"] || [];
+
+  // MIME double-check
+  for (const f of pdfFiles) {
+    if (f.mimetype !== "application/pdf") {
+      throw new Error("Only PDF files allowed for submission_pdf");
+    }
+  }
+  for (const f of photoFiles) {
+    if (!["image/jpeg", "image/jpg", "image/png"].includes(f.mimetype)) {
+      throw new Error("Only image files allowed for submission_photos");
+    }
   }
 
-  // 🔹 Single PDF — optional, null bhi allowed
-  const attachment = req.file
-    ? req.file.path.replace(/\\/g, "/")
-    : null;
+  const submissionPdf =
+    pdfFiles.length > 0 ? pdfFiles[0].path.replace(/\\/g, "/") : null;
+
+  const submissionPhotos =
+    photoFiles.length > 0
+      ? photoFiles.map((f) => f.path.replace(/\\/g, "/")).join(",")
+      : null;
+
+  const remarks = req.body.remarks ? req.body.remarks.trim() : null;
+
+  // Late check
+  const today     = new Date().toISOString().split("T")[0];
+  const newStatus = today > homework.due_date ? "late" : "submitted";
 
   await studentModel.submitHomework({
     homework_id,
     student_id,
-    attachment,
+    submission_pdf:    submissionPdf,
+    submission_photos: submissionPhotos,
+    remarks,
+    status:            newStatus,
   });
 
   return {
     homework_id,
-    submitted_file: attachment ? true : false,
+    status: newStatus,
   };
 }
 
@@ -75,32 +105,43 @@ export async function getStudentHomeworkSubjectWiseService({
   school_id,
   baseUrl,
 }) {
-  if (!student_id) throw new Error("Student ID missing");
-  if (!school_id)  throw new Error("School ID missing");
-
   const rows = await studentModel.getStudentHomeworkSubjectWise(
     student_id,
     school_id,
   );
 
   return rows.map((hw) => ({
-    subject_id:   hw.subject_id,
-    subject_name: hw.subject_name,
-    homework_id:  hw.homework_id,
-    description:  hw.description,
-    due_date:     hw.due_date,
-    status:       hw.status,
-    submitted_at: hw.submitted_at,
+    subject_id:       hw.subject_id,
+    subject_name:     hw.subject_name,
+    homework_id:      hw.homework_id,
+    description:      hw.description,
+    due_date:         hw.due_date,
+    allow_submission: hw.allow_submission,
 
-    // Teacher ki PDF — optional
+    // Submission fields — sirf allow_submission = 1 pe meaningful
+    status:       hw.allow_submission ? hw.status       : null,
+    submitted_at: hw.allow_submission ? hw.submitted_at : null,
+    remarks:      hw.allow_submission ? hw.remarks      : null,
+
     attachment: hw.attachment
       ? { type: "pdf", url: `${baseUrl}/${hw.attachment}` }
       : null,
 
-    // Student ki submitted PDF — optional
-    submitted_file: hw.submission_file
+    attachment_photos: hw.attachment_photos
+      ? hw.attachment_photos
+          .split(",")
+          .map((p) => ({ type: "image", url: `${baseUrl}/${p}` }))
+      : [],
+
+    submitted_file: hw.allow_submission && hw.submission_file
       ? { type: "pdf", url: `${baseUrl}/${hw.submission_file}` }
       : null,
+
+    submitted_photos: hw.allow_submission && hw.submission_photos
+      ? hw.submission_photos
+          .split(",")
+          .map((p) => ({ type: "image", url: `${baseUrl}/${p}` }))
+      : [],
   }));
 }
 

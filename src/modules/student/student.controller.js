@@ -65,6 +65,7 @@ export async function getStudentAttendanceForStudentSide(req, res) {
 
 ///////////////homework/////////////////////////////////////////////////////////////////
 
+
 export async function submitHomework(req, res) {
   try {
     const result = await studentService.submitHomework(req);
@@ -72,11 +73,15 @@ export async function submitHomework(req, res) {
   } catch (err) {
     console.error("submitHomework error:", err.message);
 
-    if (
-      err.message === "Homework ID required" ||
-      err.message === "Homework not assigned to this student" ||
-      err.message === "Only PDF files are allowed"
-    ) {
+    const clientErrors = [
+      "Homework ID required",
+      "Homework not assigned to this student",
+      "Submission not allowed for this homework",
+      "Only PDF files allowed for submission_pdf",
+      "Only image files allowed for submission_photos",
+    ];
+
+    if (clientErrors.includes(err.message)) {
       return res.status(400).json({ success: false, message: err.message });
     }
 
@@ -84,9 +89,7 @@ export async function submitHomework(req, res) {
       return res.status(409).json({ success: false, message: err.message });
     }
 
-    return res
-      .status(500)
-      .json({ success: false, message: "Internal server error" });
+    return res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
 
@@ -104,9 +107,7 @@ export async function getStudentHomeworkSubjectWise(req, res) {
     return res.json({ success: true, data });
   } catch (err) {
     console.error("getStudentHomeworkSubjectWise error:", err.message);
-    return res
-      .status(500)
-      .json({ success: false, message: "Internal server error" });
+    return res.status(500).json({ success: false, message: "Internal server error" });
   }
 }
 
