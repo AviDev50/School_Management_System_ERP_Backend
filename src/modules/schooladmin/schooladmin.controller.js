@@ -2185,52 +2185,146 @@ export async function getStudentDetailsById(req, res) {
 // CONTROLLER - paymentController.js final version
 // ============================================
 
-//new with transport
-export async function collectFeePayment(req, res) {
+// //new with transport
+// export async function collectFeePayment(req, res) {
+//   try {
+//     const school_id = req.user.school_id;
+
+//     const {
+//       student_id,
+//       installment_ids,
+//       transport_installment_ids,
+//       payment_mode,
+//       transaction_ref,
+//       payment_gateway,
+//       remarks,
+//       paid_amount
+//     } = req.body;
+
+//     if (!student_id) {
+//       return res
+//         .status(400)
+//         .json({ success: false, message: "Student ID is required" });
+//     }
+
+//     const hasNormal =
+//       Array.isArray(installment_ids) && installment_ids.length > 0;
+//     const hasTransport =
+//       Array.isArray(transport_installment_ids) &&
+//       transport_installment_ids.length > 0;
+
+//     if (!hasNormal && !hasTransport) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "At least one installment is required",
+//       });
+//     }
+
+//     if (!payment_mode) {
+//       return res
+//         .status(400)
+//         .json({ success: false, message: "Payment mode is required" });
+//     }
+
+//     const result = await schoolAdminService.collectFeePaymentService({
+//       school_id,
+//       student_id,
+//       installment_ids: installment_ids || [],
+//       transport_installment_ids: transport_installment_ids || [],
+//       payment_mode,
+//       transaction_ref,
+//       payment_gateway,
+//       remarks,
+//     });
+
+//     return res.status(200).json({
+//       success: true,
+//       message: "Payment collected successfully",
+//       data: result,
+//     });
+//   } catch (error) {
+//     console.error("Fee Payment Error:", error.message);
+
+//     const statusMap = {
+//       "Student not found in this school": 404,
+//       "No pending installments found": 404,
+//       "No pending transport installments found": 404,
+//       "Some installments are already paid or invalid": 400,
+//       "Some transport installments are already paid or invalid": 400,
+//       "Installments belong to multiple fee records": 400,
+//       "Transport installments belong to multiple fee records": 400,
+//       "Fee record not found": 404,
+//       "Transport fee record not found": 404,
+//       "At least one installment is required": 400,
+//     };
+
+//     const statusCode = statusMap[error.message] || 500;
+
+//     return res.status(statusCode).json({
+//       success: false,
+//       message: error.message || "Failed to collect payment",
+//     });
+//   }
+// }
+
+//new with lumpsum
+
+export async function collectLumpsumPayment(req, res) {
   try {
     const school_id = req.user.school_id;
 
     const {
       student_id,
-      installment_ids,
-      transport_installment_ids,
+      lumpsum_amount,
+      installments, // [{ id: 12, type: "normal" }, { id: 5, type: "transport" }]
       payment_mode,
       transaction_ref,
       payment_gateway,
       remarks,
-      paid_amount
     } = req.body;
 
+    // ── Validations ──────────────────────────────────────────
     if (!student_id) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Student ID is required" });
+      return res.status(400).json({
+        success: false,
+        message: "Student ID is required",
+      });
     }
 
-    const hasNormal =
-      Array.isArray(installment_ids) && installment_ids.length > 0;
-    const hasTransport =
-      Array.isArray(transport_installment_ids) &&
-      transport_installment_ids.length > 0;
+const parsedLumpsum = lumpsum_amount && Number(lumpsum_amount) > 0 
+  ? Number(lumpsum_amount) 
+  : null;  // null = full payment mode
 
-    if (!hasNormal && !hasTransport) {
+    if (!Array.isArray(installments) || installments.length === 0) {
       return res.status(400).json({
         success: false,
         message: "At least one installment is required",
       });
     }
 
-    if (!payment_mode) {
-      return res
-        .status(400)
-        .json({ success: false, message: "Payment mode is required" });
+    // Each installment must have id and valid type
+    const validTypes = ["normal", "transport"];
+    for (const inst of installments) {
+      if (!inst.id || !validTypes.includes(inst.type)) {
+        return res.status(400).json({
+          success: false,
+          message: `Each installment must have id and type ('normal' or 'transport')`,
+        });
+      }
     }
 
-    const result = await schoolAdminService.collectFeePaymentService({
+    if (!payment_mode) {
+      return res.status(400).json({
+        success: false,
+        message: "Payment mode is required",
+      });
+    }
+
+    const result = await schoolAdminService.collectLumpsumPaymentService({
       school_id,
       student_id,
-      installment_ids: installment_ids || [],
-      transport_installment_ids: transport_installment_ids || [],
+      lumpsum_amount: Number(lumpsum_amount),
+      installments,
       payment_mode,
       transaction_ref,
       payment_gateway,
@@ -2239,30 +2333,28 @@ export async function collectFeePayment(req, res) {
 
     return res.status(200).json({
       success: true,
-      message: "Payment collected successfully",
+      message: lumpsum_amount 
+      ? "Lumpsum payment collected successfully" 
+      : "Payment collected successfully",
       data: result,
     });
   } catch (error) {
-    console.error("Fee Payment Error:", error.message);
+    console.error("Lumpsum Payment Error:", error.message);
 
     const statusMap = {
       "Student not found in this school": 404,
-      "No pending installments found": 404,
-      "No pending transport installments found": 404,
-      "Some installments are already paid or invalid": 400,
-      "Some transport installments are already paid or invalid": 400,
-      "Installments belong to multiple fee records": 400,
-      "Transport installments belong to multiple fee records": 400,
+      "No installments found": 404,
+      "Installment not found or already paid": 400,
+      "lumpsum_amount exceeds total payable amount": 400,
       "Fee record not found": 404,
       "Transport fee record not found": 404,
-      "At least one installment is required": 400,
     };
 
     const statusCode = statusMap[error.message] || 500;
 
     return res.status(statusCode).json({
       success: false,
-      message: error.message || "Failed to collect payment",
+      message: error.message || "Failed to collect lumpsum payment",
     });
   }
 }

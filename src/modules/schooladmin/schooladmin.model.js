@@ -3359,62 +3359,62 @@ export async function getUserById(user_id, school_id) {
 // ============================================
 /**
  * Calculate fine for an installment based on fine rule
- * @param {Object} installment - Installment object with due_date and amount
- * @param {Object} fineRule - Fine rule object (can be null)
- * @returns {number} Calculated fine amount (0 if no rule or not overdue)
- */
-function calculateFine(installment, fineRule) {
-  // No fine if no rule exists
-  if (!fineRule || !installment.end_due_date) return 0;
+//  * @param {Object} installment - Installment object with due_date and amount
+//  * @param {Object} fineRule - Fine rule object (can be null)
+//  * @returns {number} Calculated fine amount (0 if no rule or not overdue)
+//  */
+// function calculateFine(installment, fineRule) {
+//   // No fine if no rule exists
+//   if (!fineRule || !installment.end_due_date) return 0;
 
-  const dueDate = new Date(installment.end_due_date);
-  const today = new Date();
+//   const dueDate = new Date(installment.end_due_date);
+//   const today = new Date();
 
-  // Set to midnight for accurate day calculation
-  dueDate.setHours(0, 0, 0, 0);
-  today.setHours(0, 0, 0, 0);
+//   // Set to midnight for accurate day calculation
+//   dueDate.setHours(0, 0, 0, 0);
+//   today.setHours(0, 0, 0, 0);
 
-  // Calculate days overdue
-  const daysOverdue = Math.floor((today - dueDate) / (1000 * 60 * 60 * 24));
+//   // Calculate days overdue
+//   const daysOverdue = Math.floor((today - dueDate) / (1000 * 60 * 60 * 24));
 
-  // No fine if not overdue or within grace period
-  const gracePeriod = parseInt(fineRule.grace_period_days) || 0;
-  if (daysOverdue <= gracePeriod) return 0;
+//   // No fine if not overdue or within grace period
+//   const gracePeriod = parseInt(fineRule.grace_period_days) || 0;
+//   if (daysOverdue <= gracePeriod) return 0;
 
-  const effectiveDaysOverdue = daysOverdue - gracePeriod;
-  const installmentAmount = parseFloat(installment.amount) || 0;
-  const fineAmount = parseFloat(fineRule.fine_amount) || 0;
-  const maxCap = parseFloat(fineRule.max_fine_cap) || 0;
+//   const effectiveDaysOverdue = daysOverdue - gracePeriod;
+//   const installmentAmount = parseFloat(installment.amount) || 0;
+//   const fineAmount = parseFloat(fineRule.fine_amount) || 0;
+//   const maxCap = parseFloat(fineRule.max_fine_cap) || 0;
 
-  let calculatedFine = 0;
+//   let calculatedFine = 0;
 
-  switch (fineRule.fine_type) {
-    case "per_day":
-      calculatedFine = effectiveDaysOverdue * fineAmount;
-      break;
+//   switch (fineRule.fine_type) {
+//     case "per_day":
+//       calculatedFine = effectiveDaysOverdue * fineAmount;
+//       break;
 
-    case "flat_monthly":
-      const monthsOverdue = Math.ceil(effectiveDaysOverdue / 30);
-      calculatedFine = monthsOverdue * fineAmount;
-      break;
+//     case "flat_monthly":
+//       const monthsOverdue = Math.ceil(effectiveDaysOverdue / 30);
+//       calculatedFine = monthsOverdue * fineAmount;
+//       break;
 
-    case "percentage":
-      calculatedFine = (installmentAmount * fineAmount) / 100;
-      break;
+//     case "percentage":
+//       calculatedFine = (installmentAmount * fineAmount) / 100;
+//       break;
 
-    default:
-      calculatedFine = 0;
-  }
+//     default:
+//       calculatedFine = 0;
+//   }
 
-  // Apply max cap if set
-  if (maxCap > 0 && calculatedFine > maxCap) {
-    calculatedFine = maxCap;
-  }
+//   // Apply max cap if set
+//   if (maxCap > 0 && calculatedFine > maxCap) {
+//     calculatedFine = maxCap;
+//   }
 
-  return parseFloat(calculatedFine.toFixed(2));
-}
+//   return parseFloat(calculatedFine.toFixed(2));
+// }
 
-// Get school info
+// // Get school info
 export async function getSchoolInfo(school_id) {
   const query = `
     SELECT 
@@ -3443,36 +3443,36 @@ export async function verifyStudent(connection, student_id, school_id) {
   return rows[0] || null;
 }
 
-export async function getPendingInstallments(connection, installment_ids) {
-  const [rows] = await connection.query(
-    `SELECT *
-     FROM student_fee_installments
-     WHERE id IN (?)
-     AND status = 'pending'
-     AND deleted_at IS NULL
-     ORDER BY installment_no`,
-    [installment_ids],
-  );
-  return rows;
-}
+// export async function getPendingInstallments(connection, installment_ids) {
+//   const [rows] = await connection.query(
+//     `SELECT *
+//      FROM student_fee_installments
+//      WHERE id IN (?)
+//      AND status = 'pending'
+//      AND deleted_at IS NULL
+//      ORDER BY installment_no`,
+//     [installment_ids],
+//   );
+//   return rows;
+// }
 
-export async function getStudentFeeRecord(
-  connection,
-  student_fee_id,
-  student_id,
-) {
-  const [rows] = await connection.query(
-    `SELECT sf.*, f.fee_id, f.fee_head_id, fh.head_name
-     FROM student_fees sf
-     JOIN fees f ON sf.fee_id = f.fee_id
-     JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
-     WHERE sf.id = ?
-     AND sf.student_id = ?
-     AND sf.deleted_at IS NULL`,
-    [student_fee_id, student_id],
-  );
-  return rows[0] || null;
-}
+// export async function getStudentFeeRecord(
+//   connection,
+//   student_fee_id,
+//   student_id,
+// ) {
+//   const [rows] = await connection.query(
+//     `SELECT sf.*, f.fee_id, f.fee_head_id, fh.head_name
+//      FROM student_fees sf
+//      JOIN fees f ON sf.fee_id = f.fee_id
+//      JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+//      WHERE sf.id = ?
+//      AND sf.student_id = ?
+//      AND sf.deleted_at IS NULL`,
+//     [student_fee_id, student_id],
+//   );
+//   return rows[0] || null;
+// }
 
 export async function getActiveFineRule(connection, school_id, fee_head_id) {
   // Priority: specific fee_head rule > all_fees rule
@@ -3507,65 +3507,65 @@ export async function getActiveFineRule(connection, school_id, fee_head_id) {
   return generalRows[0] || null;
 }
 
-export async function insertPayments(
-  connection,
-  installments,
-  {
-    school_id,
-    student_id,
-    feeRecord,
-    fineRule,
-    payment_mode,
-    transaction_ref,
-    payment_gateway,
-    remarks,
-  },
-) {
-  const [result] = await connection.query(
-    `INSERT INTO payments (
-      school_id,
-      student_id,
-      fee_id,
-      student_fee_installment_id,
-      amount,
-      fine_amount,
-      payment_mode,
-      status,
-      transaction_ref,
-      payment_gateway,
-      remarks,
-      paid_on
-    ) VALUES ?`,
-    [
-      installments.map((inst) => [
-        school_id,
-        student_id,
-        feeRecord.fee_id,
-        inst.id,
-        parseFloat(inst.amount),
-        calculateFine(inst, fineRule),
-        payment_mode,
-        "success",
-        transaction_ref || null,
-        payment_gateway || null,
-        remarks || null,
-        new Date(),
-      ]),
-    ],
-  );
-  return result;
-}
+// export async function insertPayments(
+//   connection,
+//   installments,
+//   {
+//     school_id,
+//     student_id,
+//     feeRecord,
+//     fineRule,
+//     payment_mode,
+//     transaction_ref,
+//     payment_gateway,
+//     remarks,
+//   },
+// ) {
+//   const [result] = await connection.query(
+//     `INSERT INTO payments (
+//       school_id,
+//       student_id,
+//       fee_id,
+//       student_fee_installment_id,
+//       amount,
+//       fine_amount,
+//       payment_mode,
+//       status,
+//       transaction_ref,
+//       payment_gateway,
+//       remarks,
+//       paid_on
+//     ) VALUES ?`,
+//     [
+//       installments.map((inst) => [
+//         school_id,
+//         student_id,
+//         feeRecord.fee_id,
+//         inst.id,
+//         parseFloat(inst.amount),
+//         calculateFine(inst, fineRule),
+//         payment_mode,
+//         "success",
+//         transaction_ref || null,
+//         payment_gateway || null,
+//         remarks || null,
+//         new Date(),
+//       ]),
+//     ],
+//   );
+//   return result;
+// }
 
-export async function markInstallmentsPaid(connection, installment_ids) {
-  await connection.query(
-    `UPDATE student_fee_installments
-     SET status = 'paid',
-         paid_on = NOW(),
-         updated_at = NOW()
-     WHERE id IN (?)`,
-    [installment_ids],
-  );
-}
+// export async function markInstallmentsPaid(connection, installment_ids) {
+//   await connection.query(
+//     `UPDATE student_fee_installments
+//      SET status = 'paid',
+//          paid_on = NOW(),
+//          updated_at = NOW()
+//      WHERE id IN (?)`,
+//     [installment_ids],
+//   );
+// }
 
 export async function updateStudentFeeSummary(
   connection,
@@ -3583,68 +3583,337 @@ export async function updateStudentFeeSummary(
   );
 }
 
-//////////////////////new functions in collect fee payment for transport fee///////////
-export async function getPendingTransportInstallments(
-  connection,
-  transport_installment_ids,
-) {
+// //////////////////////new functions in collect fee payment for transport fee///////////
+// export async function getPendingTransportInstallments(
+//   connection,
+//   transport_installment_ids,
+// ) {
+//   const [rows] = await connection.query(
+//     `SELECT *
+//      FROM student_transport_installments
+//      WHERE student_transport_installment_id IN (?)
+//      AND status = 'pending'
+//      AND deleted_at IS NULL
+//      ORDER BY installment_no`,
+//     [transport_installment_ids],
+//   );
+//   return rows;
+// }
+
+// export async function getStudentTransportFeeRecord(
+//   connection,
+//   student_transport_fee_id,
+//   student_id,
+// ) {
+//   const [rows] = await connection.query(
+//     `SELECT 
+//       stf.*,
+//       tf.transport_fee_id,
+//       tf.fee_head_id,
+//       fh.head_name,
+//       tr.route_name,
+//       trs.stop_name
+//      FROM student_transport_fees stf
+//      JOIN transport_fees tf ON stf.transport_fee_id = tf.transport_fee_id
+//      JOIN fee_heads fh ON tf.fee_head_id = fh.fee_head_id
+//      JOIN student_transport st ON stf.student_transport_id = st.student_transport_id
+//      JOIN transport_routes tr ON st.transport_route_id = tr.transport_route_id
+//      JOIN transport_route_stops trs ON st.transport_route_stop_id = trs.transport_route_stop_id
+//      WHERE stf.student_transport_fee_id = ?
+//      AND stf.student_id = ?
+//      AND stf.deleted_at IS NULL`,
+//     [student_transport_fee_id, student_id],
+//   );
+//   return rows[0] || null;
+// }
+
+// export async function insertTransportPayment(
+//   connection,
+//   transportInstallments,
+//   {
+//     school_id,
+//     student_id,
+//     transportFeeRecord,
+//     payment_mode,
+//     transaction_ref,
+//     payment_gateway,
+//     remarks,
+//   },
+// ) {
+//   const [result] = await connection.query(
+//     `INSERT INTO payments (
+//       school_id,
+//       student_id,
+//       fee_id,
+//       transport_fee_id,
+//       student_transport_installment_id,
+//       amount,
+//       fine_amount,
+//       payment_mode,
+//       status,
+//       transaction_ref,
+//       payment_gateway,
+//       remarks,
+//       paid_on
+//     ) VALUES ?`,
+//     [
+//       transportInstallments.map((inst) => [
+//         school_id,
+//         student_id,
+//         null,
+//         transportFeeRecord.transport_fee_id,
+//         inst.student_transport_installment_id,
+//         parseFloat(inst.amount),
+//         0,
+//         payment_mode,
+//         "success",
+//         transaction_ref || null,
+//         payment_gateway || null,
+//         remarks || null,
+//         new Date(),
+//       ]),
+//     ],
+//   );
+//   return result;
+// }
+
+// export async function markTransportInstallmentsPaid(
+//   connection,
+//   transport_installment_ids,
+// ) {
+//   await connection.query(
+//     `UPDATE student_transport_installments
+//      SET status = 'paid',
+//          paid_on = NOW(),
+//          updated_at = NOW()
+//      WHERE student_transport_installment_id IN (?)`,
+//     [transport_installment_ids],
+//   );
+// }
+
+// export async function updateStudentTransportFeeSummary(
+//   connection,
+//   student_transport_fee_id,
+//   newPaidAmount,
+//   newStatus,
+// ) {
+//   await connection.query(
+//     `UPDATE student_transport_fees
+//      SET paid_amount = ?,
+//          status = ?,
+//          updated_at = NOW()
+//      WHERE student_transport_fee_id = ?`,
+//     [newPaidAmount, newStatus, student_transport_fee_id],
+//   );
+// }
+
+////////////////new with lumpsum
+
+/* =====================================================
+   Normal Fee Installments — pending OR partial
+====================================================== */
+export async function getPendingOrPartialInstallments(connection, installment_ids, student_id) {
   const [rows] = await connection.query(
-    `SELECT *
-     FROM student_transport_installments
-     WHERE student_transport_installment_id IN (?)
-     AND status = 'pending'
-     AND deleted_at IS NULL
-     ORDER BY installment_no`,
-    [transport_installment_ids],
+    `SELECT 
+      sfi.id,
+      sfi.student_fee_id,
+      sfi.installment_no,
+      sfi.amount,
+      sfi.paid_amount,
+      sfi.status,
+      sfi.start_due_date,
+      sfi.end_due_date,
+      sf.fee_id,
+      f.fee_head_id
+     FROM student_fee_installments sfi
+     JOIN student_fees sf ON sfi.student_fee_id = sf.id
+     JOIN fees f ON sf.fee_id = f.fee_id
+     WHERE sfi.id IN (?)
+     AND sf.student_id = ?
+     AND sfi.status IN ('pending', 'partial')
+     AND sfi.deleted_at IS NULL
+     ORDER BY FIELD(sfi.id, ?)`,
+    [installment_ids, student_id, installment_ids]
+  );
+  return rows;
+}
+/* =====================================================
+   Transport Installments — pending OR partial
+====================================================== */
+export async function getPendingOrPartialTransportInstallments(connection, transport_installment_ids, student_id) {
+  const [rows] = await connection.query(
+    `SELECT 
+      sti.student_transport_installment_id,
+      sti.student_transport_fee_id,
+      sti.installment_no,
+      sti.amount,
+      COALESCE(sti.amount, 0) AS paid_amount,
+      sti.status,
+      sti.start_due_date,
+      sti.end_due_date,
+      stf.transport_fee_id
+     FROM student_transport_installments sti
+     JOIN student_transport_fees stf ON sti.student_transport_fee_id = stf.student_transport_fee_id
+     WHERE sti.student_transport_installment_id IN (?)
+     AND stf.student_id = ?
+     AND sti.status IN ('pending', 'partial')
+     AND sti.deleted_at IS NULL
+     ORDER BY FIELD(sti.student_transport_installment_id, ?)`,
+    [transport_installment_ids, student_id, transport_installment_ids]
   );
   return rows;
 }
 
-export async function getStudentTransportFeeRecord(
-  connection,
-  student_transport_fee_id,
-  student_id,
-) {
+/* =====================================================
+   Get student_fees record by installment's student_fee_id
+====================================================== */
+export async function getStudentFeeRecordByInstallmentId(connection, student_fee_id) {
   const [rows] = await connection.query(
     `SELECT 
-      stf.*,
-      tf.transport_fee_id,
-      tf.fee_head_id,
-      fh.head_name,
-      tr.route_name,
-      trs.stop_name
-     FROM student_transport_fees stf
-     JOIN transport_fees tf ON stf.transport_fee_id = tf.transport_fee_id
-     JOIN fee_heads fh ON tf.fee_head_id = fh.fee_head_id
-     JOIN student_transport st ON stf.student_transport_id = st.student_transport_id
-     JOIN transport_routes tr ON st.transport_route_id = tr.transport_route_id
-     JOIN transport_route_stops trs ON st.transport_route_stop_id = trs.transport_route_stop_id
-     WHERE stf.student_transport_fee_id = ?
-     AND stf.student_id = ?
-     AND stf.deleted_at IS NULL`,
-    [student_transport_fee_id, student_id],
+      sf.id,
+      sf.fee_id,
+      sf.paid_amount,
+      sf.assigned_amount,
+      sf.status,
+      f.fee_head_id
+     FROM student_fees sf
+     JOIN fees f ON sf.fee_id = f.fee_id
+     WHERE sf.id = ?
+     AND sf.deleted_at IS NULL`,
+    [student_fee_id]
   );
   return rows[0] || null;
 }
 
-export async function insertTransportPayment(
+/* =====================================================
+   Get student_transport_fees record
+====================================================== */
+export async function getStudentTransportFeeRecordByInstallmentId(connection, student_transport_fee_id) {
+  const [rows] = await connection.query(
+    `SELECT 
+      student_transport_fee_id,
+      transport_fee_id,
+      paid_amount,
+      assigned_amount,
+      status
+     FROM student_transport_fees
+     WHERE student_transport_fee_id = ?
+     AND deleted_at IS NULL`,
+    [student_transport_fee_id]
+  );
+  return rows[0] || null;
+}
+
+/* =====================================================
+   Update normal installment — partial or full
+====================================================== */
+export async function updateInstallmentPartialPayment(
   connection,
-  transportInstallments,
+  installment_id,
+  newPaidAmount,
+  newStatus
+) {
+  await connection.query(
+    `UPDATE student_fee_installments
+     SET paid_amount = ?,
+         status      = ?,
+         paid_on     = CASE WHEN ? = 'paid' THEN NOW() ELSE paid_on END,
+         updated_at  = NOW()
+     WHERE id = ?`,
+    [newPaidAmount, newStatus, newStatus, installment_id]
+  );
+}
+
+/* =====================================================
+   Update transport installment — partial or full
+====================================================== */
+export async function updateTransportInstallmentPartialPayment(
+  connection,
+  transport_installment_id,
+  newPaidAmount,
+  newStatus
+) {
+  await connection.query(
+    `UPDATE student_transport_installments
+     SET paid_amount = ?,
+         status      = ?,
+         paid_on     = CASE WHEN ? = 'paid' THEN NOW() ELSE paid_on END,
+         updated_at  = NOW()
+     WHERE student_transport_installment_id = ?`,
+    [newPaidAmount, newStatus, newStatus, transport_installment_id]
+  );
+}
+
+/* =====================================================
+   Insert payment record — Normal Fee
+====================================================== */
+export async function insertNormalPayment(
+  connection,
   {
     school_id,
     student_id,
-    transportFeeRecord,
+    fee_id,
+    student_fee_installment_id,
+    amount,
+    fine_amount,
     payment_mode,
     transaction_ref,
     payment_gateway,
     remarks,
-  },
+  }
 ) {
   const [result] = await connection.query(
     `INSERT INTO payments (
       school_id,
       student_id,
       fee_id,
+      student_fee_installment_id,
+      amount,
+      fine_amount,
+      payment_mode,
+      status,
+      transaction_ref,
+      payment_gateway,
+      remarks,
+      paid_on
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, 'success', ?, ?, ?, NOW())`,
+    [
+      school_id,
+      student_id,
+      fee_id,
+      student_fee_installment_id,
+      amount,
+      fine_amount || 0,
+      payment_mode,
+      transaction_ref || null,
+      payment_gateway || null,
+      remarks || null,
+    ]
+  );
+  return result;
+}
+
+/* =====================================================
+   Insert payment record — Transport Fee
+====================================================== */
+export async function insertTransportPayment(
+  connection,
+  {
+    school_id,
+    student_id,
+    transport_fee_id,
+    student_transport_installment_id,
+    amount,
+    payment_mode,
+    transaction_ref,
+    payment_gateway,
+    remarks,
+  }
+) {
+  const [result] = await connection.query(
+    `INSERT INTO payments (
+      school_id,
+      student_id,
       transport_fee_id,
       student_transport_installment_id,
       amount,
@@ -3655,57 +3924,22 @@ export async function insertTransportPayment(
       payment_gateway,
       remarks,
       paid_on
-    ) VALUES ?`,
+    ) VALUES (?, ?, ?, ?, ?, 0, ?, 'success', ?, ?, ?, NOW())`,
     [
-      transportInstallments.map((inst) => [
-        school_id,
-        student_id,
-        null,
-        transportFeeRecord.transport_fee_id,
-        inst.student_transport_installment_id,
-        parseFloat(inst.amount),
-        0,
-        payment_mode,
-        "success",
-        transaction_ref || null,
-        payment_gateway || null,
-        remarks || null,
-        new Date(),
-      ]),
-    ],
+      school_id,
+      student_id,
+      transport_fee_id,
+      student_transport_installment_id,
+      amount,
+      payment_mode,
+      transaction_ref || null,
+      payment_gateway || null,
+      remarks || null,
+    ]
   );
   return result;
 }
 
-export async function markTransportInstallmentsPaid(
-  connection,
-  transport_installment_ids,
-) {
-  await connection.query(
-    `UPDATE student_transport_installments
-     SET status = 'paid',
-         paid_on = NOW(),
-         updated_at = NOW()
-     WHERE student_transport_installment_id IN (?)`,
-    [transport_installment_ids],
-  );
-}
-
-export async function updateStudentTransportFeeSummary(
-  connection,
-  student_transport_fee_id,
-  newPaidAmount,
-  newStatus,
-) {
-  await connection.query(
-    `UPDATE student_transport_fees
-     SET paid_amount = ?,
-         status = ?,
-         updated_at = NOW()
-     WHERE student_transport_fee_id = ?`,
-    [newPaidAmount, newStatus, student_transport_fee_id],
-  );
-}
 
 ///////////////////////////homework///////////////////////////////////////
 // insertHomework — allow_submission + attachment_photos add kiya
