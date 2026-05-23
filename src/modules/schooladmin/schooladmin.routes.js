@@ -62,7 +62,8 @@ import {
   getAllFees,
   deleteFee,
   getStudentFees,
-  collectFeePayment,
+  // collectFeePayment,
+  collectLumpsumPayment,
   getExamTypes,
   updateExamType,
   createExamType,
@@ -685,11 +686,19 @@ router.get(
   getStudentDetailsById,
 );
 
+// router.post(
+//   "/collectFeePayment",
+//   authMiddleware,
+//   checkPermission("manage_fees"),
+//   collectFeePayment,
+// );
+
+//new with lumpsum
 router.post(
-  "/collectFeePayment",
+  "/collectLumpsumPayment",
   authMiddleware,
-  checkPermission("manage_fees"),
-  collectFeePayment,
+  checkPermission("manage_fees"),   // same permission as existing collect
+  collectLumpsumPayment
 );
 
 router.post(

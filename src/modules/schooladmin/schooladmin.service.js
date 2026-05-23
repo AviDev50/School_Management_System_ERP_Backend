@@ -3177,24 +3177,293 @@ export async function getSchoolAdminProfileService(schoolId) {
 // SERVICE - paymentService.js
 // ============================================
 
-//new with transport
-export async function collectFeePaymentService({
+// //new with transport
+// export async function collectFeePaymentService({
+//   school_id,
+//   student_id,
+//   installment_ids,
+//   transport_installment_ids,
+//   payment_mode,
+//   transaction_ref,
+//   payment_gateway,
+//   remarks,
+//   paid_amount
+// })
+//  {
+//   const connection = await db.getConnection();
+
+//   try {
+//     await connection.beginTransaction();
+//     let feeRecord = null;
+//     let transportFeeRecord = null;
+
+//     /* =====================================================
+//        1. Verify student
+//     ====================================================== */
+//     const student = await schoolAdminModel.verifyStudent(
+//       connection,
+//       student_id,
+//       school_id,
+//     );
+//     if (!student) throw new Error("Student not found in this school");
+
+//     const studentInfo = await schoolAdminModel.getStudentInfo(
+//       student_id,
+//       school_id,
+//     );
+//     const schoolInfo = await schoolAdminModel.getSchoolInfo(school_id);
+
+//     let totalAmount = 0;
+//     let totalFine = 0;
+//     const allInstallmentDetails = [];
+//     let paymentResult = null;
+
+//     /* =====================================================
+//        2. Normal Fee Flow — existing untouched
+//     ====================================================== */
+//     if (installment_ids && installment_ids.length > 0) {
+//       const installments = await schoolAdminModel.getPendingInstallments(
+//         connection,
+//         installment_ids,
+//       );
+
+//       if (installments.length === 0)
+//         throw new Error("No pending installments found");
+//       if (installments.length !== installment_ids.length)
+//         throw new Error("Some installments are already paid or invalid");
+
+//       const uniqueStudentFeeIds = [
+//         ...new Set(installments.map((i) => i.student_fee_id)),
+//       ];
+//       if (uniqueStudentFeeIds.length !== 1)
+//         throw new Error("Installments belong to multiple fee records");
+
+//       const student_fee_id = uniqueStudentFeeIds[0];
+
+//       const feeRecord = await schoolAdminModel.getStudentFeeRecord(
+//         connection,
+//         student_fee_id,
+//         student_id,
+//       );
+//       if (!feeRecord) throw new Error("Fee record not found");
+
+//       const fineRule = await schoolAdminModel.getActiveFineRule(
+//         connection,
+//         school_id,
+//         feeRecord.fee_head_id,
+//       );
+
+//       let normalTotal = 0;
+//       let normalFine = 0;
+
+//       for (const inst of installments) {
+//         const amount = parseFloat(inst.amount);
+//         const fine = calculateFine(inst, fineRule);
+//         normalTotal += amount;
+//         normalFine += fine;
+//         allInstallmentDetails.push({
+//           installment_id: inst.id,
+//           installment_no: inst.installment_no,
+//           type: "normal",
+//           amount,
+//           fine,
+//           start_due_date: inst.start_due_date,
+//           end_due_date: inst.end_due_date,
+//         });
+//       }
+
+//       totalAmount += normalTotal;
+//       totalFine += normalFine;
+
+//       paymentResult = await schoolAdminModel.insertPayments(
+//         connection,
+//         installments,
+//         {
+//           school_id,
+//           student_id,
+//           feeRecord,
+//           fineRule,
+//           payment_mode,
+//           transaction_ref,
+//           payment_gateway,
+//           remarks,
+//         },
+//       );
+
+//       await schoolAdminModel.markInstallmentsPaid(connection, installment_ids);
+
+//       const newPaidAmount = parseFloat(feeRecord.paid_amount) + normalTotal;
+//       const newStatus =
+//         newPaidAmount >= parseFloat(feeRecord.assigned_amount)
+//           ? "paid"
+//           : newPaidAmount > 0
+//             ? "partial"
+//             : "pending";
+
+//       await schoolAdminModel.updateStudentFeeSummary(
+//         connection,
+//         student_fee_id,
+//         newPaidAmount,
+//         newStatus,
+//       );
+//     }
+
+//     /* =====================================================
+//        3. Transport Fee Flow — naya
+//     ====================================================== */
+//     if (transport_installment_ids && transport_installment_ids.length > 0) {
+//       const transportInstallments =
+//         await schoolAdminModel.getPendingTransportInstallments(
+//           connection,
+//           transport_installment_ids,
+//         );
+
+//       if (transportInstallments.length === 0)
+//         throw new Error("No pending transport installments found");
+//       if (transportInstallments.length !== transport_installment_ids.length)
+//         throw new Error(
+//           "Some transport installments are already paid or invalid",
+//         );
+
+//       const uniqueTransportFeeIds = [
+//         ...new Set(
+//           transportInstallments.map((i) => i.student_transport_fee_id),
+//         ),
+//       ];
+//       if (uniqueTransportFeeIds.length !== 1)
+//         throw new Error(
+//           "Transport installments belong to multiple fee records",
+//         );
+
+//       const student_transport_fee_id = uniqueTransportFeeIds[0];
+
+//       const transportFeeRecord =
+//         await schoolAdminModel.getStudentTransportFeeRecord(
+//           connection,
+//           student_transport_fee_id,
+//           student_id,
+//         );
+//       if (!transportFeeRecord)
+//         throw new Error("Transport fee record not found");
+
+//       let transportTotal = 0;
+
+//       for (const inst of transportInstallments) {
+//         const amount = parseFloat(inst.amount);
+//         transportTotal += amount;
+//         allInstallmentDetails.push({
+//           installment_id: inst.student_transport_installment_id,
+//           installment_no: inst.installment_no,
+//           type: "transport",
+//           amount,
+//           fine: 0,
+//           start_due_date: inst.start_due_date,
+//           end_due_date: inst.end_due_date,
+//         });
+//       }
+
+//       totalAmount += transportTotal;
+
+//       paymentResult = await schoolAdminModel.insertTransportPayment(
+//         connection,
+//         transportInstallments,
+//         {
+//           school_id,
+//           student_id,
+//           transportFeeRecord,
+//           payment_mode,
+//           transaction_ref,
+//           payment_gateway,
+//           remarks,
+//         },
+//       );
+
+//       await schoolAdminModel.markTransportInstallmentsPaid(
+//         connection,
+//         transport_installment_ids,
+//       );
+
+//       const newPaidAmount =
+//         parseFloat(transportFeeRecord.paid_amount) + transportTotal;
+//       const newStatus =
+//         newPaidAmount >= parseFloat(transportFeeRecord.assigned_amount)
+//           ? "paid"
+//           : newPaidAmount > 0
+//             ? "partial"
+//             : "pending";
+
+//       await schoolAdminModel.updateStudentTransportFeeSummary(
+//         connection,
+//         student_transport_fee_id,
+//         newPaidAmount,
+//         newStatus,
+//       );
+//     }
+
+//     /* =====================================================
+//        4. Validation — kuch toh hona chahiye
+//     ====================================================== */
+//     if (
+//       (!installment_ids || installment_ids.length === 0) &&
+//       (!transport_installment_ids || transport_installment_ids.length === 0)
+//     ) {
+//       throw new Error("At least one installment is required");
+//     }
+
+//     await connection.commit();
+
+//     /* =====================================================
+//        5. Return response
+//     ====================================================== */
+//     const grandTotal = totalAmount + totalFine;
+
+//     return {
+//       receipt_no: `RCP/${new Date().getFullYear()}/${String(paymentResult.insertId).padStart(6, "0")}`,
+//       student_name: studentInfo.name,
+//       admission_no: studentInfo.admission_no,
+//       class_name: studentInfo.class_name,
+//       section_name: studentInfo.section_name,
+//       academic_year:
+//         feeRecord?.academic_year || transportFeeRecord?.academic_year || null,
+//       installments_paid: allInstallmentDetails,
+//       amount: totalAmount,
+//       fine_amount: totalFine,
+//       total_amount: grandTotal,
+//       payment_mode,
+//       payment_gateway,
+//       transaction_ref,
+//       status: "success",
+//       paid_on: new Date(),
+//       remarks,
+//       school_name: schoolInfo.school_name,
+//       school_address: schoolInfo.address,
+//       school_phone: schoolInfo.phone,
+//       school_email: schoolInfo.email,
+//     };
+//   } catch (error) {
+//     await connection.rollback();
+//     throw error;
+//   } finally {
+//     connection.release();
+//   }
+// }
+
+//new with lumpsum
+
+export async function collectLumpsumPaymentService({
   school_id,
   student_id,
-  installment_ids,
-  transport_installment_ids,
+  lumpsum_amount,
+  installments, // ordered array: [{ id, type }]
   payment_mode,
   transaction_ref,
   payment_gateway,
   remarks,
-  paid_amount
 }) {
   const connection = await db.getConnection();
 
   try {
     await connection.beginTransaction();
-    let feeRecord = null;
-    let transportFeeRecord = null;
 
     /* =====================================================
        1. Verify student
@@ -3202,243 +3471,263 @@ export async function collectFeePaymentService({
     const student = await schoolAdminModel.verifyStudent(
       connection,
       student_id,
-      school_id,
+      school_id
     );
     if (!student) throw new Error("Student not found in this school");
 
-    const studentInfo = await schoolAdminModel.getStudentInfo(
-      student_id,
-      school_id,
+    const studentInfo = await schoolAdminModel.getStudentInfo(student_id, school_id);
+    const schoolInfo  = await schoolAdminModel.getSchoolInfo(school_id);
+
+    /* =====================================================
+       2. Separate ids by type — order preserved
+    ====================================================== */
+    const normalIds    = installments.filter((i) => i.type === "normal").map((i) => i.id);
+    const transportIds = installments.filter((i) => i.type === "transport").map((i) => i.id);
+
+    /* =====================================================
+       3. Fetch installment rows (pending OR partial)
+    ====================================================== */
+    const normalRows    = normalIds.length > 0
+      ? await schoolAdminModel.getPendingOrPartialInstallments(connection, normalIds, student_id)
+      : [];
+
+    const transportRows = transportIds.length > 0
+      ? await schoolAdminModel.getPendingOrPartialTransportInstallments(connection, transportIds, student_id)
+      : [];
+
+    if (normalRows.length === 0 && transportRows.length === 0) {
+      throw new Error("No installments found");
+    }
+
+    // Ownership check — count match nahi toh kisi aur ka installment hai
+if (normalRows.length !== normalIds.length) {
+  throw new Error("Some installments not found or do not belong to this student");
+}
+if (transportRows.length !== transportIds.length) {
+  throw new Error("Some transport installments not found or do not belong to this student");
+}
+
+    // Build a map for quick lookup: id → row
+    const normalMap    = new Map(normalRows.map((r) => [r.id, r]));
+    const transportMap = new Map(
+      transportRows.map((r) => [r.student_transport_installment_id, r])
     );
-    const schoolInfo = await schoolAdminModel.getSchoolInfo(school_id);
-
-    let totalAmount = 0;
-    let totalFine = 0;
-    const allInstallmentDetails = [];
-    let paymentResult = null;
 
     /* =====================================================
-       2. Normal Fee Flow — existing untouched
+       4. Calculate total payable (remaining across all)
     ====================================================== */
-    if (installment_ids && installment_ids.length > 0) {
-      const installments = await schoolAdminModel.getPendingInstallments(
-        connection,
-        installment_ids,
-      );
+    let totalPayable = 0;
+    for (const inst of installments) {
+      const row =
+        inst.type === "normal"
+          ? normalMap.get(inst.id)
+          : transportMap.get(inst.id);
 
-      if (installments.length === 0)
-        throw new Error("No pending installments found");
-      if (installments.length !== installment_ids.length)
-        throw new Error("Some installments are already paid or invalid");
+      if (!row) throw new Error("Installment not found or already paid");
 
-      const uniqueStudentFeeIds = [
-        ...new Set(installments.map((i) => i.student_fee_id)),
-      ];
-      if (uniqueStudentFeeIds.length !== 1)
-        throw new Error("Installments belong to multiple fee records");
+      const remaining =
+        parseFloat(inst.type === "normal" ? row.amount : row.amount) -
+        parseFloat(inst.type === "normal" ? row.paid_amount : (row.paid_amount || 0));
 
-      const student_fee_id = uniqueStudentFeeIds[0];
+      totalPayable += remaining;
+    }
 
-      const feeRecord = await schoolAdminModel.getStudentFeeRecord(
-        connection,
-        student_fee_id,
-        student_id,
-      );
-      if (!feeRecord) throw new Error("Fee record not found");
+    if (lumpsum_amount > totalPayable) {
+      throw new Error("lumpsum_amount exceeds total payable amount");
+    }
 
-      const fineRule = await schoolAdminModel.getActiveFineRule(
-        connection,
-        school_id,
-        feeRecord.fee_head_id,
-      );
+    /* =====================================================
+       5. Distribute — A2 Priority Based (frontend order)
+    ====================================================== */
+    let incoming = lumpsum_amount ?? totalPayable;
+    const distributionLog  = []; // for response
+    const paymentInserts   = []; // for payments table
 
-      let normalTotal = 0;
-      let normalFine = 0;
+    for (const inst of installments) {
+      if (incoming <= 0) break;
 
-      for (const inst of installments) {
-        const amount = parseFloat(inst.amount);
-        const fine = calculateFine(inst, fineRule);
-        normalTotal += amount;
-        normalFine += fine;
-        allInstallmentDetails.push({
-          installment_id: inst.id,
-          installment_no: inst.installment_no,
-          type: "normal",
-          amount,
-          fine,
-          start_due_date: inst.start_due_date,
-          end_due_date: inst.end_due_date,
-        });
+      const isNormal = inst.type === "normal";
+      const row      = isNormal ? normalMap.get(inst.id) : transportMap.get(inst.id);
+
+      const instAmount   = parseFloat(row.amount);
+      const alreadyPaid  = parseFloat(isNormal ? row.paid_amount : (row.paid_amount || 0));
+      const remaining    = instAmount - alreadyPaid;
+
+      const payNow       = Math.min(incoming, remaining);
+      const newPaidTotal = alreadyPaid + payNow;
+      const newStatus    = newPaidTotal >= instAmount ? "paid" : "partial";
+
+      incoming = parseFloat((incoming - payNow).toFixed(2));
+
+      // ── Fine (only for normal fee) ──
+      let fine = 0;
+      if (isNormal) {
+        const feeRecord = await schoolAdminModel.getStudentFeeRecordByInstallmentId(
+          connection,
+          row.student_fee_id
+        );
+        const fineRule = await schoolAdminModel.getActiveFineRule(
+          connection,
+          school_id,
+          feeRecord.fee_head_id
+        );
+        fine = calculateFine(row, fineRule);
       }
 
-      totalAmount += normalTotal;
-      totalFine += normalFine;
+      // Collect payment row to insert
+      paymentInserts.push({
+        type: inst.type,
+        installment_id: inst.id,
+        row,
+        payNow,
+        fine,
+        newPaidTotal,
+        newStatus,
+      });
 
-      paymentResult = await schoolAdminModel.insertPayments(
-        connection,
-        installments,
-        {
+      distributionLog.push({
+        installment_id:   inst.id,
+        type:             inst.type,
+        installment_no:   row.installment_no,
+        total_amount:     instAmount,
+        previously_paid:  alreadyPaid,
+        paid_now:         payNow,
+        total_paid:       newPaidTotal,
+        remaining_after:  parseFloat((instAmount - newPaidTotal).toFixed(2)),
+        fine,
+        status:           newStatus,
+      });
+    }
+
+    /* =====================================================
+       6. DB Writes inside transaction
+    ====================================================== */
+    let lastInsertId = null;
+
+    for (const entry of paymentInserts) {
+      const { type, row, payNow, fine, newPaidTotal, newStatus } = entry;
+
+      if (type === "normal") {
+        // Insert payment record
+        const result = await schoolAdminModel.insertNormalPayment(connection, {
           school_id,
           student_id,
-          feeRecord,
-          fineRule,
+          fee_id:                    row.fee_id,
+          student_fee_installment_id: entry.installment_id,
+          amount:                    payNow,
+          fine_amount:               fine,
           payment_mode,
           transaction_ref,
           payment_gateway,
           remarks,
-        },
-      );
+        });
+        lastInsertId = result.insertId;
 
-      await schoolAdminModel.markInstallmentsPaid(connection, installment_ids);
+        // Update installment paid_amount + status
+        await schoolAdminModel.updateInstallmentPartialPayment(
+          connection,
+          entry.installment_id,
+          newPaidTotal,
+          newStatus
+        );
 
-      const newPaidAmount = parseFloat(feeRecord.paid_amount) + normalTotal;
-      const newStatus =
-        newPaidAmount >= parseFloat(feeRecord.assigned_amount)
-          ? "paid"
-          : newPaidAmount > 0
+        // Update student_fees summary
+        const feeRecord = await schoolAdminModel.getStudentFeeRecordByInstallmentId(
+          connection,
+          row.student_fee_id
+        );
+        const newFeePaid   = parseFloat(feeRecord.paid_amount) + payNow;
+        const newFeeStatus =
+          newFeePaid >= parseFloat(feeRecord.assigned_amount)
+            ? "paid"
+            : newFeePaid > 0
             ? "partial"
             : "pending";
 
-      await schoolAdminModel.updateStudentFeeSummary(
-        connection,
-        student_fee_id,
-        newPaidAmount,
-        newStatus,
-      );
-    }
-
-    /* =====================================================
-       3. Transport Fee Flow — naya
-    ====================================================== */
-    if (transport_installment_ids && transport_installment_ids.length > 0) {
-      const transportInstallments =
-        await schoolAdminModel.getPendingTransportInstallments(
+        await schoolAdminModel.updateStudentFeeSummary(
           connection,
-          transport_installment_ids,
+          row.student_fee_id,
+          newFeePaid,
+          newFeeStatus
         );
 
-      if (transportInstallments.length === 0)
-        throw new Error("No pending transport installments found");
-      if (transportInstallments.length !== transport_installment_ids.length)
-        throw new Error(
-          "Some transport installments are already paid or invalid",
-        );
-
-      const uniqueTransportFeeIds = [
-        ...new Set(
-          transportInstallments.map((i) => i.student_transport_fee_id),
-        ),
-      ];
-      if (uniqueTransportFeeIds.length !== 1)
-        throw new Error(
-          "Transport installments belong to multiple fee records",
-        );
-
-      const student_transport_fee_id = uniqueTransportFeeIds[0];
-
-      const transportFeeRecord =
-        await schoolAdminModel.getStudentTransportFeeRecord(
-          connection,
-          student_transport_fee_id,
-          student_id,
-        );
-      if (!transportFeeRecord)
-        throw new Error("Transport fee record not found");
-
-      let transportTotal = 0;
-
-      for (const inst of transportInstallments) {
-        const amount = parseFloat(inst.amount);
-        transportTotal += amount;
-        allInstallmentDetails.push({
-          installment_id: inst.student_transport_installment_id,
-          installment_no: inst.installment_no,
-          type: "transport",
-          amount,
-          fine: 0,
-          start_due_date: inst.start_due_date,
-          end_due_date: inst.end_due_date,
-        });
-      }
-
-      totalAmount += transportTotal;
-
-      paymentResult = await schoolAdminModel.insertTransportPayment(
-        connection,
-        transportInstallments,
-        {
+      } else {
+        // Transport
+        const result = await schoolAdminModel.insertTransportPayment(connection, {
           school_id,
           student_id,
-          transportFeeRecord,
+          transport_fee_id:                  row.transport_fee_id,
+          student_transport_installment_id:  entry.installment_id,
+          amount:                            payNow,
           payment_mode,
           transaction_ref,
           payment_gateway,
           remarks,
-        },
-      );
+        });
+        lastInsertId = result.insertId;
 
-      await schoolAdminModel.markTransportInstallmentsPaid(
-        connection,
-        transport_installment_ids,
-      );
+        // Update transport installment
+        await schoolAdminModel.updateTransportInstallmentPartialPayment(
+          connection,
+          entry.installment_id,
+          newPaidTotal,
+          newStatus
+        );
 
-      const newPaidAmount =
-        parseFloat(transportFeeRecord.paid_amount) + transportTotal;
-      const newStatus =
-        newPaidAmount >= parseFloat(transportFeeRecord.assigned_amount)
-          ? "paid"
-          : newPaidAmount > 0
+        // Update student_transport_fees summary
+        const transportFeeRecord = await schoolAdminModel.getStudentTransportFeeRecordByInstallmentId(
+          connection,
+          row.student_transport_fee_id
+        );
+        const newTFPaid   = parseFloat(transportFeeRecord.paid_amount) + payNow;
+        const newTFStatus =
+          newTFPaid >= parseFloat(transportFeeRecord.assigned_amount)
+            ? "paid"
+            : newTFPaid > 0
             ? "partial"
             : "pending";
 
-      await schoolAdminModel.updateStudentTransportFeeSummary(
-        connection,
-        student_transport_fee_id,
-        newPaidAmount,
-        newStatus,
-      );
-    }
-
-    /* =====================================================
-       4. Validation — kuch toh hona chahiye
-    ====================================================== */
-    if (
-      (!installment_ids || installment_ids.length === 0) &&
-      (!transport_installment_ids || transport_installment_ids.length === 0)
-    ) {
-      throw new Error("At least one installment is required");
+        await schoolAdminModel.updateStudentTransportFeeSummary(
+          connection,
+          row.student_transport_fee_id,
+          newTFPaid,
+          newTFStatus
+        );
+      }
     }
 
     await connection.commit();
 
     /* =====================================================
-       5. Return response
+       7. Response
     ====================================================== */
-    const grandTotal = totalAmount + totalFine;
+    const totalPaid      = distributionLog.reduce((sum, d) => sum + d.paid_now, 0);
+    const totalFine      = distributionLog.reduce((sum, d) => sum + d.fine, 0);
 
     return {
-      receipt_no: `RCP/${new Date().getFullYear()}/${String(paymentResult.insertId).padStart(6, "0")}`,
-      student_name: studentInfo.name,
-      admission_no: studentInfo.admission_no,
-      class_name: studentInfo.class_name,
-      section_name: studentInfo.section_name,
-      academic_year:
-        feeRecord?.academic_year || transportFeeRecord?.academic_year || null,
-      installments_paid: allInstallmentDetails,
-      amount: totalAmount,
-      fine_amount: totalFine,
-      total_amount: grandTotal,
+      receipt_no:        `RCP/${new Date().getFullYear()}/${String(lastInsertId).padStart(6, "0")}`,
+      student_name:      studentInfo.name,
+      admission_no:      studentInfo.admission_no,
+      class_name:        studentInfo.class_name,
+      section_name:      studentInfo.section_name,
+      lumpsum_amount,
+      amount_distributed: totalPaid,
+      fine_amount:       totalFine,
+      grand_total:       totalPaid + totalFine,
+      unallocated:       parseFloat(incoming.toFixed(2)), // should be 0 always
+      distribution:      distributionLog,
       payment_mode,
-      payment_gateway,
       transaction_ref,
-      status: "success",
-      paid_on: new Date(),
+      payment_gateway,
       remarks,
-      school_name: schoolInfo.school_name,
-      school_address: schoolInfo.address,
-      school_phone: schoolInfo.phone,
-      school_email: schoolInfo.email,
+      status:            "success",
+      paid_on:           new Date(),
+      school_name:       schoolInfo.school_name,
+      school_address:    schoolInfo.address,
+      school_phone:      schoolInfo.phone,
+      school_email:      schoolInfo.email,
     };
+
   } catch (error) {
     await connection.rollback();
     throw error;
@@ -3446,6 +3735,42 @@ export async function collectFeePaymentService({
     connection.release();
   }
 }
+
+/* =====================================================
+   Fine Calculator — same logic as existing code
+====================================================== */
+// function calculateFine(installment, fineRule) {
+//   if (!fineRule) return 0;
+
+//   const today   = new Date();
+//   const dueDate = new Date(installment.end_due_date);
+
+//   if (today <= dueDate) return 0;
+
+//   const daysLate = Math.floor((today - dueDate) / (1000 * 60 * 60 * 24));
+//   const graceDays = fineRule.grace_period_days || 0;
+
+//   if (daysLate <= graceDays) return 0;
+
+//   const effectiveDays = daysLate - graceDays;
+//   const amount        = parseFloat(installment.amount);
+//   let fine            = 0;
+
+//   if (fineRule.fine_type === "per_day") {
+//     fine = effectiveDays * parseFloat(fineRule.fine_amount);
+//   } else if (fineRule.fine_type === "flat_monthly") {
+//     const monthsLate = Math.ceil(effectiveDays / 30);
+//     fine = monthsLate * parseFloat(fineRule.fine_amount);
+//   } else if (fineRule.fine_type === "percentage") {
+//     fine = (amount * parseFloat(fineRule.fine_amount)) / 100;
+//   }
+
+//   if (fineRule.max_fine_cap && fine > parseFloat(fineRule.max_fine_cap)) {
+//     fine = parseFloat(fineRule.max_fine_cap);
+//   }
+
+//   return parseFloat(fine.toFixed(2));
+// }
 
 export async function getStudentMonthlyFees(payload) {
   const { school_id, student_id, class_id, section_id, academic_year } =
