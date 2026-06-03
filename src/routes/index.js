@@ -7,6 +7,7 @@ import accountant from "../modules/accountant/accountant.routes.js";
 import { authMiddleware } from "../middlewares/auth.middleware.js";
 import studentImport from "../modules/StudentImport/studentImport.routes.js";
 import notification from "../modules/inapp+pushnotification/pushnotification.routes.js";
+import cms from "../modules/cms/cms.routes.js";
 const router = Router();
 
 // router.use("/schooladmin", schooladmin);
@@ -24,6 +25,7 @@ router.use("/teacher", teacher);
 router.use("/accountant", accountant);
 router.use("/studentImport", studentImport);
 router.use("/notification", notification);
+router.use("/cms", cms);
 //  router.use("/accountant",authMiddleware,checkRole(["accountant"]), accountant);
 
 export default router;
