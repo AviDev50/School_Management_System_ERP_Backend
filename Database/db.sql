@@ -1260,3 +1260,60 @@ CREATE TABLE school_grade_rules (
     FOREIGN KEY (school_id) REFERENCES schools(school_id)
 );
 
+CREATE TABLE `cms_pages` (
+  `cms_page_id` INT NOT NULL AUTO_INCREMENT,  -- table name se match
+  `page_type` ENUM('privacy_policy', 'terms_conditions', 'about_us') NOT NULL,
+  `title` VARCHAR(200) NOT NULL,
+  `content` LONGTEXT NOT NULL,
+  `status` TINYINT(1) DEFAULT 1,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`cms_page_id`),
+  UNIQUE KEY `unique_page_type` (`page_type`)
+)
+
+CREATE TABLE `certificate_templates` (
+  `certificate_template_id` INT NOT NULL AUTO_INCREMENT,
+  `school_id` INT NOT NULL,
+  `template_name` VARCHAR(200) NOT NULL,
+  `certificate_type` VARCHAR(100) NOT NULL,
+  `template_body` LONGTEXT NOT NULL,
+  `header_text` VARCHAR(500) DEFAULT NULL,
+  `footer_text` VARCHAR(500) DEFAULT NULL,
+  `signature_label` VARCHAR(100) DEFAULT NULL,
+  `page_size` ENUM('A4','A5','Letter') DEFAULT 'A4',
+  `is_active` TINYINT DEFAULT 1,
+  `created_by` INT NOT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`certificate_template_id`),
+  KEY `idx_school` (`school_id`),
+  CONSTRAINT `fk_ct_school` FOREIGN KEY (`school_id`) REFERENCES `schools`(`school_id`),
+  CONSTRAINT `fk_ct_user` FOREIGN KEY (`created_by`) REFERENCES `users`(`user_id`)
+)
+
+
+CREATE TABLE `student_certificates` (
+  `student_certificate_id` INT NOT NULL AUTO_INCREMENT,
+  `school_id` INT NOT NULL,
+  `student_id` INT NOT NULL,
+  `certificate_template_id` INT NOT NULL,
+  `certificate_no` VARCHAR(100) NOT NULL,
+  `issued_date` DATE NOT NULL,
+  `generated_by` INT NOT NULL,
+  `remarks` TEXT DEFAULT NULL,
+  `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  `deleted_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`student_certificate_id`),
+  UNIQUE KEY `unique_cert_no` (`school_id`, `certificate_no`),
+  KEY `idx_student` (`student_id`),
+  KEY `idx_template` (`certificate_template_id`),
+  CONSTRAINT `fk_sc_school` FOREIGN KEY (`school_id`) REFERENCES `schools`(`school_id`),
+  CONSTRAINT `fk_sc_student` FOREIGN KEY (`student_id`) REFERENCES `students`(`student_id`),
+  CONSTRAINT `fk_sc_template` FOREIGN KEY (`certificate_template_id`) REFERENCES `certificate_templates`(`certificate_template_id`),
+  CONSTRAINT `fk_sc_user` FOREIGN KEY (`generated_by`) REFERENCES `users`(`user_id`)
+)
+

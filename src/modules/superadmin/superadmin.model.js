@@ -135,6 +135,8 @@ const DEFAULT_ROLE_PERMISSIONS = {
     "manage_permissions",
     "mark_teacher_attendance",
     "view_all_teacher_attendance",
+    "view_certificate",
+    "manage_certificate"
   ],
 
   teacher: [
@@ -158,6 +160,8 @@ const DEFAULT_ROLE_PERMISSIONS = {
     "view_one_teacher_profile",
     "view_hw_from_student",
     "mark_teacher_attendance",
+    "view_certificate",
+    "manage_certificate"
   ],
 
   student: [
@@ -168,6 +172,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     "submit_homework",
     "notification_view",
     "view_one_student_profile",
+    "view_certificate",
   ],
 
   accountant: [
@@ -217,6 +222,8 @@ const DEFAULT_ROLE_PERMISSIONS = {
     "view_one_teacher_attendance",
     "mark_teacher_attendance",
     "view_all_teacher_attendance",
+    "view_certificate",
+    "manage_certificate"
   ],
 };
 
