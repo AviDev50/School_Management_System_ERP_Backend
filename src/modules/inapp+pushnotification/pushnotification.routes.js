@@ -1,11 +1,20 @@
 import express from "express";
-import {createNotification,getMyNotifications,getUnreadCount,getNotificationById,markAsRead,markAllAsRead,
-    updateNotification,deleteNotification,getNotificationRecipients,getSentNotifications,saveDeviceToken,
-    subscribeUserToTopics
-} from "./pushnotification.controller.js"
+import {
+  createNotification,
+  getMyNotifications,
+  getUnreadCount,
+  getNotificationById,
+  markAsRead,
+  markAllAsRead,
+  updateNotification,
+  deleteNotification,
+  getNotificationRecipients,
+  getSentNotifications,
+  saveDeviceToken,
+  subscribeUserToTopics,
+} from "./pushnotification.controller.js";
 import { authMiddleware } from "../../middlewares/auth.middleware.js";
 import { checkPermission } from "../../middlewares/permission.middleware.js";
-
 
 const router = express.Router();
 
@@ -91,16 +100,8 @@ router.get(
 );
 
 ///////////////////////////push notification//////////////////////////////////////////
-router.post(
-  "/saveDeviceToken",
-  authMiddleware,
-  saveDeviceToken,
-);
+router.post("/saveDeviceToken", authMiddleware, saveDeviceToken);
 
-router.post(
-  "/subscribeUserToTopics",
-  authMiddleware,
-  subscribeUserToTopics,
-);
+router.post("/subscribeUserToTopics", authMiddleware, subscribeUserToTopics);
 
 export default router;

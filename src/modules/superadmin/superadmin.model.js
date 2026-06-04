@@ -136,7 +136,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     "mark_teacher_attendance",
     "view_all_teacher_attendance",
     "view_certificate",
-    "manage_certificate"
+    "manage_certificate",
   ],
 
   teacher: [
@@ -161,7 +161,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     "view_hw_from_student",
     "mark_teacher_attendance",
     "view_certificate",
-    "manage_certificate"
+    "manage_certificate",
   ],
 
   student: [
@@ -223,7 +223,7 @@ const DEFAULT_ROLE_PERMISSIONS = {
     "mark_teacher_attendance",
     "view_all_teacher_attendance",
     "view_certificate",
-    "manage_certificate"
+    "manage_certificate",
   ],
 };
 

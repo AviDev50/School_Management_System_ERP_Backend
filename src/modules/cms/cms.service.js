@@ -1,6 +1,6 @@
 import * as cmsModel from "./cms.model.js";
 
-const validPageTypes = ['privacy_policy', 'terms_conditions', 'about_us'];
+const validPageTypes = ["privacy_policy", "terms_conditions", "about_us"];
 
 export async function getCmsPageService(page_type) {
   if (!validPageTypes.includes(page_type)) {
@@ -20,7 +20,7 @@ export async function getAllCmsPagesService() {
   const pages = await cmsModel.getAllCmsPages();
   return {
     total: pages.length,
-    pages
+    pages,
   };
 }
 

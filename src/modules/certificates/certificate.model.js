@@ -5,7 +5,7 @@ import db from "../../config/db.js";
 // ==================== TEMPLATE QUERIES ====================
 
 export async function createTemplate(templateData, connection = null) {
-  const conn = connection || await db.getConnection();
+  const conn = connection || (await db.getConnection());
   try {
     const {
       school_id,
@@ -16,7 +16,7 @@ export async function createTemplate(templateData, connection = null) {
       footer_text,
       signature_label,
       page_size,
-      created_by
+      created_by,
     } = templateData;
 
     const [result] = await conn.query(
@@ -24,8 +24,17 @@ export async function createTemplate(templateData, connection = null) {
         (school_id, template_name, certificate_type, template_body, 
          header_text, footer_text, signature_label, page_size, created_by)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [school_id, template_name, certificate_type, template_body,
-       header_text, footer_text, signature_label, page_size, created_by]
+      [
+        school_id,
+        template_name,
+        certificate_type,
+        template_body,
+        header_text,
+        footer_text,
+        signature_label,
+        page_size,
+        created_by,
+      ],
     );
     return result;
   } finally {
@@ -34,7 +43,7 @@ export async function createTemplate(templateData, connection = null) {
 }
 
 export async function getAllTemplates(school_id, connection = null) {
-  const conn = connection || await db.getConnection();
+  const conn = connection || (await db.getConnection());
   try {
     const [rows] = await conn.query(
       `SELECT 
@@ -55,7 +64,7 @@ export async function getAllTemplates(school_id, connection = null) {
        JOIN users u ON ct.created_by = u.user_id
        WHERE ct.school_id = ? AND ct.deleted_at IS NULL
        ORDER BY ct.created_at DESC`,
-      [school_id]
+      [school_id],
     );
     return rows;
   } finally {
@@ -63,8 +72,12 @@ export async function getAllTemplates(school_id, connection = null) {
   }
 }
 
-export async function getTemplateById(certificate_template_id, school_id, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function getTemplateById(
+  certificate_template_id,
+  school_id,
+  connection = null,
+) {
+  const conn = connection || (await db.getConnection());
   try {
     const [rows] = await conn.query(
       `SELECT 
@@ -86,7 +99,7 @@ export async function getTemplateById(certificate_template_id, school_id, connec
        WHERE ct.certificate_template_id = ? 
          AND ct.school_id = ? 
          AND ct.deleted_at IS NULL`,
-      [certificate_template_id, school_id]
+      [certificate_template_id, school_id],
     );
     return rows[0] || null;
   } finally {
@@ -94,8 +107,13 @@ export async function getTemplateById(certificate_template_id, school_id, connec
   }
 }
 
-export async function updateTemplate(certificate_template_id, school_id, templateData, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function updateTemplate(
+  certificate_template_id,
+  school_id,
+  templateData,
+  connection = null,
+) {
+  const conn = connection || (await db.getConnection());
   try {
     const {
       template_name,
@@ -105,7 +123,7 @@ export async function updateTemplate(certificate_template_id, school_id, templat
       footer_text,
       signature_label,
       page_size,
-      is_active
+      is_active,
     } = templateData;
 
     const [result] = await conn.query(
@@ -123,10 +141,18 @@ export async function updateTemplate(certificate_template_id, school_id, templat
        WHERE certificate_template_id = ? 
          AND school_id = ? 
          AND deleted_at IS NULL`,
-      [template_name, certificate_type, template_body,
-       header_text, footer_text, signature_label,
-       page_size, is_active,
-       certificate_template_id, school_id]
+      [
+        template_name,
+        certificate_type,
+        template_body,
+        header_text,
+        footer_text,
+        signature_label,
+        page_size,
+        is_active,
+        certificate_template_id,
+        school_id,
+      ],
     );
     return result;
   } finally {
@@ -134,8 +160,12 @@ export async function updateTemplate(certificate_template_id, school_id, templat
   }
 }
 
-export async function softDeleteTemplate(certificate_template_id, school_id, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function softDeleteTemplate(
+  certificate_template_id,
+  school_id,
+  connection = null,
+) {
+  const conn = connection || (await db.getConnection());
   try {
     const [result] = await conn.query(
       `UPDATE certificate_templates
@@ -143,7 +173,7 @@ export async function softDeleteTemplate(certificate_template_id, school_id, con
        WHERE certificate_template_id = ? 
          AND school_id = ? 
          AND deleted_at IS NULL`,
-      [certificate_template_id, school_id]
+      [certificate_template_id, school_id],
     );
     return result;
   } finally {
@@ -154,7 +184,7 @@ export async function softDeleteTemplate(certificate_template_id, school_id, con
 // ==================== STUDENT CERTIFICATE QUERIES ====================
 
 export async function getLastCertificateNo(school_id, connection = null) {
-  const conn = connection || await db.getConnection();
+  const conn = connection || (await db.getConnection());
   try {
     const [rows] = await conn.query(
       `SELECT certificate_no 
@@ -163,7 +193,7 @@ export async function getLastCertificateNo(school_id, connection = null) {
          AND deleted_at IS NULL
        ORDER BY student_certificate_id DESC
        LIMIT 1`,
-      [school_id]
+      [school_id],
     );
     return rows[0] || null;
   } finally {
@@ -171,8 +201,11 @@ export async function getLastCertificateNo(school_id, connection = null) {
   }
 }
 
-export async function createStudentCertificate(certificateData, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function createStudentCertificate(
+  certificateData,
+  connection = null,
+) {
+  const conn = connection || (await db.getConnection());
   try {
     const {
       school_id,
@@ -181,7 +214,7 @@ export async function createStudentCertificate(certificateData, connection = nul
       certificate_no,
       issued_date,
       generated_by,
-      remarks
+      remarks,
     } = certificateData;
 
     const [result] = await conn.query(
@@ -189,8 +222,15 @@ export async function createStudentCertificate(certificateData, connection = nul
         (school_id, student_id, certificate_template_id, 
          certificate_no, issued_date, generated_by, remarks)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
-      [school_id, student_id, certificate_template_id,
-       certificate_no, issued_date, generated_by, remarks]
+      [
+        school_id,
+        student_id,
+        certificate_template_id,
+        certificate_no,
+        issued_date,
+        generated_by,
+        remarks,
+      ],
     );
     return result;
   } finally {
@@ -198,8 +238,12 @@ export async function createStudentCertificate(certificateData, connection = nul
   }
 }
 
-export async function getStudentCertificates(student_id, school_id, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function getStudentCertificates(
+  student_id,
+  school_id,
+  connection = null,
+) {
+  const conn = connection || (await db.getConnection());
   try {
     const [rows] = await conn.query(
       `SELECT 
@@ -218,7 +262,7 @@ export async function getStudentCertificates(student_id, school_id, connection =
          AND sc.school_id = ?
          AND sc.deleted_at IS NULL
        ORDER BY sc.created_at DESC`,
-      [student_id, school_id]
+      [student_id, school_id],
     );
     return rows;
   } finally {
@@ -226,8 +270,12 @@ export async function getStudentCertificates(student_id, school_id, connection =
   }
 }
 
-export async function getStudentCertificateById(student_certificate_id, school_id, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function getStudentCertificateById(
+  student_certificate_id,
+  school_id,
+  connection = null,
+) {
+  const conn = connection || (await db.getConnection());
   try {
     const [rows] = await conn.query(
       `SELECT 
@@ -250,7 +298,7 @@ export async function getStudentCertificateById(student_certificate_id, school_i
        WHERE sc.student_certificate_id = ? 
          AND sc.school_id = ?
          AND sc.deleted_at IS NULL`,
-      [student_certificate_id, school_id]
+      [student_certificate_id, school_id],
     );
     return rows[0] || null;
   } finally {
@@ -260,8 +308,12 @@ export async function getStudentCertificateById(student_certificate_id, school_i
 
 // ==================== STUDENT DATA FOR PLACEHOLDERS ====================
 
-export async function getStudentDataForCertificate(student_id, school_id, connection = null) {
-  const conn = connection || await db.getConnection();
+export async function getStudentDataForCertificate(
+  student_id,
+  school_id,
+  connection = null,
+) {
+  const conn = connection || (await db.getConnection());
   try {
     const [rows] = await conn.query(
       `SELECT 
@@ -291,7 +343,7 @@ export async function getStudentDataForCertificate(student_id, school_id, connec
          AND s.school_id = ?
          AND s.deleted_at IS NULL
          AND s.status = 1`,
-      [student_id, school_id]
+      [student_id, school_id],
     );
     return rows[0] || null;
   } finally {
