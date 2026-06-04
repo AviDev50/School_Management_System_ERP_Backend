@@ -3,20 +3,20 @@ import db from "../../config/db.js";
 //////////////////////role-permissions////////////////////////////////////////////
 // Get all permissions
 export async function getAllPermissions() {
-    const query = `
+  const query = `
         SELECT permission_id, section, \`key\`, description 
         FROM permissions 
         ORDER BY section, permission_id
     `;
 
-    const [rows] = await db.query(query);
-    return rows;
+  const [rows] = await db.query(query);
+  return rows;
 }
 
 // Get permissions for a specific role and school
 export async function getRolePermissions(role, school_id) {
-  console.log(role,school_id)
-    const query = `
+  console.log(role, school_id);
+  const query = `
         SELECT 
             p.permission_id,
             p.section,
@@ -28,56 +28,60 @@ export async function getRolePermissions(role, school_id) {
         ORDER BY p.section, p.permission_id
     `;
 
-    const [rows] = await db.query(query, [role, school_id]);
-    return rows;
+  const [rows] = await db.query(query, [role, school_id]);
+  return rows;
 }
 
 // Validate if permission IDs exist
 export async function validatePermissionIds(permissionIds) {
-    const placeholders = permissionIds.map(() => '?').join(',');
-    const query = `
+  const placeholders = permissionIds.map(() => "?").join(",");
+  const query = `
         SELECT permission_id 
         FROM permissions 
         WHERE permission_id IN (${placeholders})
     `;
 
-    const [rows] = await db.query(query, permissionIds);
-    return rows;
+  const [rows] = await db.query(query, permissionIds);
+  return rows;
 }
 
 // Delete ALL permissions for a role and school (used in assign)
 export async function deleteAllRolePermissions(role, school_id) {
-    const query = `
+  const query = `
         DELETE FROM role_permissions 
         WHERE role = ? AND school_id = ?
     `;
 
-    const [result] = await db.query(query, [role, school_id]);
-    return result;
+  const [result] = await db.query(query, [role, school_id]);
+  return result;
 }
 
 // Delete SPECIFIC permissions for a role and school (used in remove)
-export async function deleteSpecificRolePermissions(role, permissionIds, school_id) {
-    const placeholders = permissionIds.map(() => '?').join(',');
-    const query = `
+export async function deleteSpecificRolePermissions(
+  role,
+  permissionIds,
+  school_id,
+) {
+  const placeholders = permissionIds.map(() => "?").join(",");
+  const query = `
         DELETE FROM role_permissions 
         WHERE role = ? AND school_id = ? AND permission_id IN (${placeholders})
     `;
 
-    const [result] = await db.query(query, [role, school_id, ...permissionIds]);
-    return result;
+  const [result] = await db.query(query, [role, school_id, ...permissionIds]);
+  return result;
 }
 
 // Insert multiple permissions for a role and school
 export async function insertRolePermissions(role, permissionIds, school_id) {
-    const values = permissionIds.map(id => [school_id, role, id]);
-    const query = `
+  const values = permissionIds.map((id) => [school_id, role, id]);
+  const query = `
         INSERT IGNORE INTO role_permissions (school_id, role, permission_id) 
         VALUES ?
     `;
-    
-    const [result] = await db.query(query, [values]);
-    return result;
+
+  const [result] = await db.query(query, [values]);
+  return result;
 }
 
 // Get user overrides from user_permissions
@@ -86,7 +90,7 @@ export async function getUserOverrides(user_id, school_id) {
     `SELECT permission_id, is_allowed 
      FROM user_permissions 
      WHERE user_id = ? AND school_id = ?`,
-    [user_id, school_id]
+    [user_id, school_id],
   );
   return rows;
 }
@@ -101,11 +105,22 @@ export async function deleteUserPermission(user_id, permission_id, school_id) {
 }
 
 // Insert or Update user permission
-export async function upsertUserPermission(user_id, permission_id, is_allowed, school_id) {
+export async function upsertUserPermission(
+  user_id,
+  permission_id,
+  is_allowed,
+  school_id,
+) {
   const query = `
     INSERT INTO user_permissions (user_id, permission_id, is_allowed, school_id)
     VALUES (?, ?, ?, ?)
     ON DUPLICATE KEY UPDATE is_allowed = ?
   `;
-  await db.query(query, [user_id, permission_id, is_allowed, school_id, is_allowed]);
+  await db.query(query, [
+    user_id,
+    permission_id,
+    is_allowed,
+    school_id,
+    is_allowed,
+  ]);
 }

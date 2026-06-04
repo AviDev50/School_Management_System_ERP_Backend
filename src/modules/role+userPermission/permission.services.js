@@ -1,57 +1,69 @@
-import * as permissionModel from "./permission.models.js"
-import {clearUserPermissionCache,clearPermissionCache} from '../../middlewares/permission.middleware.js';
+import * as permissionModel from "./permission.models.js";
+import {
+  clearUserPermissionCache,
+  clearPermissionCache,
+} from "../../middlewares/permission.middleware.js";
 
 //////////////////////role-permissions////////////////////////////////////////////
 // Get all permissions grouped by section
 export async function getAllPermissions() {
-    const permissions = await permissionModel.getAllPermissions();
+  const permissions = await permissionModel.getAllPermissions();
 
-    const grouped = permissions.reduce((acc, perm) => {
-        if (!acc[perm.section]) {
-            acc[perm.section] = [];
-        }
-        acc[perm.section].push({
-            permission_id: perm.permission_id,
-            key: perm.key,
-            description: perm.description
-        });
-        return acc;
-    }, {});
+  const grouped = permissions.reduce((acc, perm) => {
+    if (!acc[perm.section]) {
+      acc[perm.section] = [];
+    }
+    acc[perm.section].push({
+      permission_id: perm.permission_id,
+      key: perm.key,
+      description: perm.description,
+    });
+    return acc;
+  }, {});
 
-    return grouped;
+  return grouped;
 }
 
 // Get permissions assigned to a specific role
 export async function getRolePermissions(role, school_id) {
-    const permissions = await permissionModel.getRolePermissions(role, school_id);
-    return permissions;
+  const permissions = await permissionModel.getRolePermissions(role, school_id);
+  return permissions;
 }
 
 // Assign multiple permissions to a role
 export async function assignRolePermissions(role, permissionIds, school_id) {
-    const validPermissions = await permissionModel.validatePermissionIds(permissionIds);
-    
-    if (validPermissions.length !== permissionIds.length) {
-        throw new Error('Some permission IDs are invalid');
-    }
+  const validPermissions =
+    await permissionModel.validatePermissionIds(permissionIds);
 
-    // DELETE mat karo - ye purani permissions delete kar deta hai
-    // await permissionModel.deleteAllRolePermissions(role, school_id);
-    
-    // Sirf INSERT karo with IGNORE (duplicates skip ho jayenge)
-    const result = await permissionModel.insertRolePermissions(role, permissionIds, school_id);
-    
-    return {
-        role: role,
-        assigned_count: result.affectedRows,
-        permission_ids: permissionIds
-    };
+  if (validPermissions.length !== permissionIds.length) {
+    throw new Error("Some permission IDs are invalid");
+  }
+
+  // DELETE mat karo - ye purani permissions delete kar deta hai
+  // await permissionModel.deleteAllRolePermissions(role, school_id);
+
+  // Sirf INSERT karo with IGNORE (duplicates skip ho jayenge)
+  const result = await permissionModel.insertRolePermissions(
+    role,
+    permissionIds,
+    school_id,
+  );
+
+  return {
+    role: role,
+    assigned_count: result.affectedRows,
+    permission_ids: permissionIds,
+  };
 }
 
 // Remove single or multiple permissions from a role
 export async function removeRolePermissions(role, permissionIds, school_id) {
-    const result = await permissionModel.deleteSpecificRolePermissions(role, permissionIds, school_id);
-    return result;
+  const result = await permissionModel.deleteSpecificRolePermissions(
+    role,
+    permissionIds,
+    school_id,
+  );
+  return result;
 }
 
 ///////////////////user_permissions/////////////////////////////////
@@ -89,7 +101,7 @@ export async function getUsersByRole(role, school_id) {
 export async function getUserById(user_id, school_id) {
   const [rows] = await db.query(
     `SELECT user_id, name, role FROM users WHERE user_id = ? AND school_id = ? AND status = 1`,
-    [user_id, school_id]
+    [user_id, school_id],
   );
   return rows[0] || null;
 }
@@ -105,13 +117,13 @@ export async function getUserPermissions(user_id, school_id) {
   // Step 2: Role level permissions fetch karo
   const rolePermissions = await permissionModel.getRolePermissions(
     user.role,
-    school_id
+    school_id,
   );
 
   // Step 3: User level overrides fetch karo
   const userOverrides = await permissionModel.getUserOverrides(
     user_id,
-    school_id
+    school_id,
   );
 
   // Step 4: Override map banao — key: permission_id, value: is_allowed
@@ -135,7 +147,7 @@ export async function getUserPermissions(user_id, school_id) {
     }
 
     const isRoleDefault = rolePermissions.some(
-      (rp) => rp.permission_id === perm.permission_id
+      (rp) => rp.permission_id === perm.permission_id,
     );
 
     acc[perm.section].push({
@@ -161,15 +173,22 @@ export async function getUserPermissions(user_id, school_id) {
 export async function saveUserPermissions(user_id, permissions, school_id) {
   // Loop through each permission
   for (const perm of permissions) {
-    
-    if (perm.state === 'default') {
+    if (perm.state === "default") {
       // Delete specific permission override
-      await permissionModel.deleteUserPermission(user_id, perm.permission_id, school_id);
-    }
-    else {
+      await permissionModel.deleteUserPermission(
+        user_id,
+        perm.permission_id,
+        school_id,
+      );
+    } else {
       // Insert or Update permission
-      const is_allowed = perm.state === 'allowed' ? 1 : 0;
-      await permissionModel.upsertUserPermission(user_id, perm.permission_id, is_allowed, school_id);
+      const is_allowed = perm.state === "allowed" ? 1 : 0;
+      await permissionModel.upsertUserPermission(
+        user_id,
+        perm.permission_id,
+        is_allowed,
+        school_id,
+      );
     }
   }
 
@@ -177,6 +196,6 @@ export async function saveUserPermissions(user_id, permissions, school_id) {
 
   return {
     user_id,
-    updated_permissions: permissions.length
+    updated_permissions: permissions.length,
   };
 }

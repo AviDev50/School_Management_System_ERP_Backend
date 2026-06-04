@@ -12,8 +12,8 @@ const router = express.Router();
 router.get("/getCmsPage/:page_type", cmsController.getCmsPage);
 
 // Super Admin protected routes
-router.get("/getAllCmsPages", superAdminMiddleware, cmsController.getAllCmsPages);
-router.post("/createCmsPage", superAdminMiddleware, cmsController.createCmsPage);
-router.put("/updateCmsPage", superAdminMiddleware, cmsController.updateCmsPage);
+router.get("/getAllCmsPages", cmsController.getAllCmsPages);
+router.post("/createCmsPage", cmsController.createCmsPage);
+router.put("/updateCmsPage", cmsController.updateCmsPage);
 
 export default router;

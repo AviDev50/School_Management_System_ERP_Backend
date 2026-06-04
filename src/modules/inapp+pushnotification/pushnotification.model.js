@@ -27,7 +27,6 @@ export const createNotification = async (
   return result.insertId;
 };
 
-
 /**
  * Create notification targets
  */
@@ -116,7 +115,6 @@ export const getIndividualRecipients = async (
   return rows.map((row) => row.user_id);
 };
 
-
 /**
  * Get recipients by class and section
  */
@@ -194,7 +192,6 @@ export const getSchoolWideRecipients = async (connection, { school_id }) => {
   const [rows] = await connection.query(query, [school_id]);
   return rows.map((row) => row.user_id);
 };
-
 
 // ===================================================================
 // GET NOTIFICATIONS FOR USER
@@ -274,7 +271,6 @@ export const getMyNotificationsCount = async ({
   return rows[0].total;
 };
 
-
 /**
  * Get unread notification count
  */
@@ -293,7 +289,6 @@ export const getUnreadCount = async ({ recipient_id, school_id }) => {
   const [rows] = await db.query(query, [recipient_id, school_id]);
   return rows[0].unread_count;
 };
-
 
 /**
  * Get single notification by ID for user
@@ -393,7 +388,6 @@ export const getNotificationBySender = async ({
   return rows[0] || null;
 };
 
-
 /**
  * Update notification
  */
@@ -418,7 +412,10 @@ export const updateNotification = async ({ notification_id, updateData }) => {
 /**
  * Soft delete all notifications by sender
  */
-export const deleteAllNotificationsBySender = async ({ school_id, sender_id }) => {
+export const deleteAllNotificationsBySender = async ({
+  school_id,
+  sender_id,
+}) => {
   const query = `
     UPDATE notifications
     SET deleted_at = CURRENT_TIMESTAMP
@@ -430,7 +427,6 @@ export const deleteAllNotificationsBySender = async ({ school_id, sender_id }) =
   const [result] = await db.query(query, [school_id, sender_id]);
   return result;
 };
-
 
 /**
  * Soft delete notification
@@ -445,8 +441,6 @@ export const deleteNotification = async ({ notification_id }) => {
   const [result] = await db.query(query, [notification_id]);
   return result;
 };
-
-
 
 // ===================================================================
 // GET NOTIFICATION RECIPIENTS (ADMIN VIEW)
@@ -517,7 +511,6 @@ export const getNotificationRecipientsCount = async ({
   return rows[0].total;
 };
 
-
 // ===================================================================
 // GET SENT NOTIFICATIONS
 // ===================================================================
@@ -567,7 +560,6 @@ export const getSentNotificationsCount = async ({ sender_id, school_id }) => {
   return rows[0].total;
 };
 
-
 /**
  * Get read count for a notification
  */
@@ -582,7 +574,6 @@ export const getReadCount = async (connection, notification_id) => {
   const [rows] = await conn.query(query, [notification_id]);
   return rows[0].count;
 };
-
 
 ////////////////////////push-notification/////////////////////////////
 
@@ -624,7 +615,7 @@ export async function getUsersByClassSection(school_id, class_id, section_id) {
     WHERE u.school_id = ? AND s.class_id = ? AND s.section_id = ? AND u.status = 1 AND s.status = 1
   `;
   const [rows] = await db.query(query, [school_id, class_id, section_id]);
-  return rows.map(r => r.user_id);
+  return rows.map((r) => r.user_id);
 }
 
 // Get users by class
@@ -636,34 +627,37 @@ export async function getUsersByClass(school_id, class_id) {
     WHERE u.school_id = ? AND s.class_id = ? AND u.status = 1 AND s.status = 1
   `;
   const [rows] = await db.query(query, [school_id, class_id]);
-  return rows.map(r => r.user_id);
+  return rows.map((r) => r.user_id);
 }
 
 // Get users by role
 export async function getUsersByRole(school_id, role) {
-  const query = "SELECT user_id, name FROM users WHERE role = ? AND school_id = ? AND status = 1";
+  const query =
+    "SELECT user_id, name FROM users WHERE role = ? AND school_id = ? AND status = 1";
   const [rows] = await db.query(query, [school_id, role]);
-  return rows.map(r => r.user_id);
+  return rows.map((r) => r.user_id);
 }
 
 // Get all users by school
 export async function getUsersBySchool(school_id) {
-  const query = 'SELECT user_id FROM users WHERE school_id = ? AND status = 1';
+  const query = "SELECT user_id FROM users WHERE school_id = ? AND status = 1";
   const [rows] = await db.query(query, [school_id]);
-  return rows.map(r => r.user_id);
+  return rows.map((r) => r.user_id);
 }
 
 // Get user device tokens
 export async function getUserDeviceTokens(user_id) {
-  const query = 'SELECT device_token FROM device_tokens WHERE user_id = ? AND is_active = 1';
+  const query =
+    "SELECT device_token FROM device_tokens WHERE user_id = ? AND is_active = 1";
   const [rows] = await db.query(query, [user_id]);
-  return rows.map(r => r.device_token);
+  return rows.map((r) => r.device_token);
 }
 
 // Deactivate device tokens
 export async function deactivateDeviceTokens(tokens) {
   if (tokens.length === 0) return;
-  const query = 'UPDATE device_tokens SET is_active = 0 WHERE device_token IN (?)';
+  const query =
+    "UPDATE device_tokens SET is_active = 0 WHERE device_token IN (?)";
   const [result] = await db.query(query, [tokens]);
   return result;
 }

@@ -2947,7 +2947,6 @@ export async function getAcademicYears(req, res) {
 export async function createSupportTicket(req, res) {
 
   try {
-
     const supportTicketId =
       await schoolAdminService.createSupportTicketService(
         req.body,

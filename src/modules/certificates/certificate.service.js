@@ -13,11 +13,13 @@ export async function createTemplateService(school_id, created_by, body) {
     header_text,
     footer_text,
     signature_label,
-    page_size
+    page_size,
   } = body;
 
   if (!template_name || !certificate_type || !template_body) {
-    throw new Error("template_name, certificate_type aur template_body required hain");
+    throw new Error(
+      "template_name, certificate_type and template_body are required",
+    );
   }
 
   const result = await certificateModel.createTemplate({
@@ -29,7 +31,7 @@ export async function createTemplateService(school_id, created_by, body) {
     footer_text: footer_text || null,
     signature_label: signature_label || null,
     page_size: page_size || "A4",
-    created_by
+    created_by,
   });
 
   return { certificate_template_id: result.insertId };
@@ -40,17 +42,27 @@ export async function getAllTemplatesService(school_id) {
   return templates;
 }
 
-export async function getTemplateByIdService(certificate_template_id, school_id) {
-  const template = await certificateModel.getTemplateById(certificate_template_id, school_id);
+export async function getTemplateByIdService(
+  certificate_template_id,
+  school_id,
+) {
+  const template = await certificateModel.getTemplateById(
+    certificate_template_id,
+    school_id,
+  );
 
   if (!template) {
-    throw new Error("Template nahi mila");
+    throw new Error("Template not found");
   }
 
   return template;
 }
 
-export async function updateTemplateService(certificate_template_id, school_id, body) {
+export async function updateTemplateService(
+  certificate_template_id,
+  school_id,
+  body,
+) {
   const {
     template_name,
     certificate_type,
@@ -59,17 +71,21 @@ export async function updateTemplateService(certificate_template_id, school_id, 
     footer_text,
     signature_label,
     page_size,
-    is_active
+    is_active,
   } = body;
 
   if (!template_name || !certificate_type || !template_body) {
-    throw new Error("template_name, certificate_type aur template_body required hain");
+    throw new Error(
+      "template_name, certificate_type and template_body are required",
+    );
   }
 
-  // Check template exists
-  const existing = await certificateModel.getTemplateById(certificate_template_id, school_id);
+  const existing = await certificateModel.getTemplateById(
+    certificate_template_id,
+    school_id,
+  );
   if (!existing) {
-    throw new Error("Template nahi mila");
+    throw new Error("Template not found");
   }
 
   const result = await certificateModel.updateTemplate(
@@ -83,30 +99,39 @@ export async function updateTemplateService(certificate_template_id, school_id, 
       footer_text: footer_text || null,
       signature_label: signature_label || null,
       page_size: page_size || "A4",
-      is_active: is_active !== undefined ? is_active : existing.is_active
-    }
+      is_active: is_active !== undefined ? is_active : existing.is_active,
+    },
   );
 
   if (result.affectedRows === 0) {
-    throw new Error("Template update nahi hua");
+    throw new Error("Template could not be updated");
   }
 
-  return { message: "Template update ho gaya" };
+  return { message: "Template updated successfully" };
 }
 
-export async function softDeleteTemplateService(certificate_template_id, school_id) {
-  const existing = await certificateModel.getTemplateById(certificate_template_id, school_id);
+export async function softDeleteTemplateService(
+  certificate_template_id,
+  school_id,
+) {
+  const existing = await certificateModel.getTemplateById(
+    certificate_template_id,
+    school_id,
+  );
   if (!existing) {
-    throw new Error("Template nahi mila");
+    throw new Error("Template not found");
   }
 
-  const result = await certificateModel.softDeleteTemplate(certificate_template_id, school_id);
+  const result = await certificateModel.softDeleteTemplate(
+    certificate_template_id,
+    school_id,
+  );
 
   if (result.affectedRows === 0) {
-    throw new Error("Template delete nahi hua");
+    throw new Error("Template could not be deleted");
   }
 
-  return { message: "Template delete ho gaya" };
+  return { message: "Template deleted successfully" };
 }
 
 // ==================== CERTIFICATE NUMBER GENERATOR ====================
@@ -114,23 +139,24 @@ export async function softDeleteTemplateService(certificate_template_id, school_
 async function generateCertificateNo(school_id, school_code, certificate_type) {
   const lastCert = await certificateModel.getLastCertificateNo(school_id);
 
-  // Type se short code banao - pehle 2-3 letters uppercase
+  // Generate short code from type - first letter of each word uppercase
   // e.g. "Transfer Certificate" → "TC", "Character Certificate" → "CC"
   const typeCode = certificate_type
     .split(" ")
-    .map(word => word[0].toUpperCase())
+    .map((word) => word[0].toUpperCase())
     .join("");
 
   // Current academic year
   const now = dayjs();
-  const year = now.month() >= 3
-    ? `${now.year()}-${String(now.year() + 1).slice(-2)}`
-    : `${now.year() - 1}-${String(now.year()).slice(-2)}`;
+  const year =
+    now.month() >= 3
+      ? `${now.year()}-${String(now.year() + 1).slice(-2)}`
+      : `${now.year() - 1}-${String(now.year()).slice(-2)}`;
 
   let nextSeq = 1;
 
   if (lastCert) {
-    // Last certificate no se sequence nikaalo
+    // Extract sequence from last certificate number
     // Format: SCHOOLCODE/TYPECODE/YEAR/SEQ
     const parts = lastCert.certificate_no.split("/");
     const lastSeq = parseInt(parts[parts.length - 1]);
@@ -145,7 +171,12 @@ async function generateCertificateNo(school_id, school_code, certificate_type) {
 
 // ==================== PLACEHOLDER REPLACER ====================
 
-function replacePlaceholders(template_body, studentData, issuedDate, certificateNo) {
+function replacePlaceholders(
+  template_body,
+  studentData,
+  issuedDate,
+  certificateNo,
+) {
   const formatDate = (date) => {
     if (!date) return "";
     return dayjs(date).format("DD/MM/YYYY");
@@ -168,7 +199,7 @@ function replacePlaceholders(template_body, studentData, issuedDate, certificate
     "{{city}}": studentData.city || "",
     "{{state}}": studentData.state || "",
     "{{issue_date}}": formatDate(issuedDate),
-    "{{certificate_no}}": certificateNo || ""
+    "{{certificate_no}}": certificateNo || "",
   };
 
   let body = template_body;
@@ -181,37 +212,45 @@ function replacePlaceholders(template_body, studentData, issuedDate, certificate
 
 // ==================== STUDENT CERTIFICATE SERVICES ====================
 
-export async function generateCertificateService(school_id, generated_by, body) {
+export async function generateCertificateService(
+  school_id,
+  generated_by,
+  body,
+) {
   const { student_id, certificate_template_id, issued_date, remarks } = body;
 
   if (!student_id || !certificate_template_id || !issued_date) {
-    throw new Error("student_id, certificate_template_id aur issued_date required hain");
+    throw new Error(
+      "student_id, certificate_template_id and issued_date are required",
+    );
   }
 
-  // Template check
-  const template = await certificateModel.getTemplateById(certificate_template_id, school_id);
+  const template = await certificateModel.getTemplateById(
+    certificate_template_id,
+    school_id,
+  );
   if (!template) {
-    throw new Error("Template nahi mila");
+    throw new Error("Template not found");
   }
 
   if (!template.is_active) {
-    throw new Error("Ye template active nahi hai");
+    throw new Error("This template is not active");
   }
 
-  // Student data fetch
-  const studentData = await certificateModel.getStudentDataForCertificate(student_id, school_id);
+  const studentData = await certificateModel.getStudentDataForCertificate(
+    student_id,
+    school_id,
+  );
   if (!studentData) {
-    throw new Error("Student nahi mila");
+    throw new Error("Student not found");
   }
 
-  // Certificate number generate
   const certificate_no = await generateCertificateNo(
     school_id,
     studentData.school_code,
-    template.certificate_type
+    template.certificate_type,
   );
 
-  // Certificate save
   const result = await certificateModel.createStudentCertificate({
     school_id,
     student_id,
@@ -219,47 +258,50 @@ export async function generateCertificateService(school_id, generated_by, body) 
     certificate_no,
     issued_date,
     generated_by,
-    remarks: remarks || null
+    remarks: remarks || null,
   });
 
   return {
     student_certificate_id: result.insertId,
-    certificate_no
+    certificate_no,
   };
 }
 
 export async function getStudentCertificatesService(student_id, school_id) {
-  const certificates = await certificateModel.getStudentCertificates(student_id, school_id);
+  const certificates = await certificateModel.getStudentCertificates(
+    student_id,
+    school_id,
+  );
   return certificates;
 }
 
-export async function getCertificatePreviewService(student_certificate_id, school_id) {
-  // Certificate fetch with template
+export async function getCertificatePreviewService(
+  student_certificate_id,
+  school_id,
+) {
   const certificate = await certificateModel.getStudentCertificateById(
     student_certificate_id,
-    school_id
+    school_id,
   );
 
   if (!certificate) {
-    throw new Error("Certificate nahi mila");
+    throw new Error("Certificate not found");
   }
 
-  // Student data fetch
   const studentData = await certificateModel.getStudentDataForCertificate(
     certificate.student_id,
-    school_id
+    school_id,
   );
 
   if (!studentData) {
-    throw new Error("Student data nahi mila");
+    throw new Error("Student data not found");
   }
 
-  // Placeholders replace karo
   const filledBody = replacePlaceholders(
     certificate.template_body,
     studentData,
     certificate.issued_date,
-    certificate.certificate_no
+    certificate.certificate_no,
   );
 
   return {
@@ -273,7 +315,7 @@ export async function getCertificatePreviewService(student_certificate_id, schoo
     signature_label: certificate.signature_label,
     page_size: certificate.page_size,
     generated_by_name: certificate.generated_by_name,
-    filled_body: filledBody,   // frontend isko render karega print ke liye
-    student: studentData
+    filled_body: filledBody,
+    student: studentData,
   };
 }
