@@ -4,6 +4,7 @@ import {
   clearUserPermissionCache,
   clearPermissionCache,
 } from "../../middlewares/permission.middleware.js";
+import db from "../../config/db.js";
 
 export async function registerTeacher(req, res) {
   try {

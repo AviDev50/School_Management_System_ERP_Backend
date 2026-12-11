@@ -4,17 +4,25 @@ import * as studentImportModel from './studentImport.model.js';
 import { getCurrentAcademicYear } from "../../utils/academicYear.utils.js";
 
 // Required fields
+// const REQUIRED_FIELDS = [
+//   'roll_no', 'name', 'email', 'password', 'gender', 'dob',
+//   'mobile_number', 'father_name', 'mother_name', 'address',
+//   'city', 'state', 'pincode', 'religion', 'blood_group',
+//   'category', 'aadhar_number', 'father_mobile', 'father_occupation',
+//   'mother_mobile', 'mother_occupation', 'guardian_name',
+//   'emergency_contact_number', 'class_name', 'section_name'
+// ];
+
 const REQUIRED_FIELDS = [
-  'roll_no', 'name', 'email', 'password', 'gender', 'dob',
-  'mobile_number', 'father_name', 'mother_name', 'address',
-  'city', 'state', 'pincode', 'religion', 'blood_group',
-  'category', 'aadhar_number', 'father_mobile', 'father_occupation',
-  'mother_mobile', 'mother_occupation', 'guardian_name',
-  'emergency_contact_number', 'class_name', 'section_name'
+  'roll_no', 'name','gender', 'dob',
+  'mobile_number', 'father_name', 'mother_name',
+  'city', 'state','religion', 'blood_group',
+  'category', 'aadhar_number', 'father_mobile', 'father_occupation', 'mother_occupation', 'guardian_name', 'class_name', 'section_name'
 ];
 
+
 const VALID_GENDERS = ['male', 'female', 'other'];
-const VALID_CATEGORIES = ['General', 'OBC', 'SC/ST'];
+//const VALID_CATEGORIES = ['General', 'OBC', 'SC/ST'];
 const VALID_BLOOD_GROUPS = ['A+', 'A-', 'B+', 'B-', 'O+', 'O-', 'AB+', 'AB-'];
 
 // Excel numeric date → DD-MM-YYYY
@@ -68,6 +76,9 @@ export async function importStudentsService(fileBuffer, school_id) {
   const classes = await studentImportModel.getClassesBySchool(school_id);
   const sections = await studentImportModel.getSectionsBySchool(school_id);
 
+  console.log("Classes:", classes);
+  console.log("Sections:", sections);
+
   // classMap: { 'class 1': 64, 'class 2': 65 }
   const classMap = {};
   classes.forEach(c => {
@@ -80,6 +91,9 @@ export async function importStudentsService(fileBuffer, school_id) {
     const key = `${s.class_id}_${s.section_name.toLowerCase().trim()}`;
     sectionMap[key] = s.section_id;
   });
+
+  console.log("classMap:", classMap);
+  console.log("sectionMap:", sectionMap);
 
   // Step 6: Existing emails fetch
   const existingEmails = await studentImportModel.getAllEmails();
@@ -112,9 +126,9 @@ export async function importStudentsService(fileBuffer, school_id) {
     }
 
     // Category validate
-    if (!VALID_CATEGORIES.includes(row.category.toString().trim())) {
-      errors.push(`category must be General, OBC or SC/ST`);
-    }
+    // if (!VALID_CATEGORIES.includes(row.category.toString().trim())) {
+    //   errors.push(`category must be General, OBC or SC/ST`);
+    // }
 
     // Blood group validate
     if (!VALID_BLOOD_GROUPS.includes(row.blood_group.toString().trim())) {
@@ -129,13 +143,13 @@ export async function importStudentsService(fileBuffer, school_id) {
     }
 
     // Email validate
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    const emailClean = row.email.toString().toLowerCase().trim();
-    if (!emailRegex.test(emailClean)) {
-      errors.push(`email format invalid`);
-    } else if (emailSet.has(emailClean)) {
-      errors.push(`email already exists: ${emailClean}`);
-    }
+    // const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    // const emailClean = row.email.toString().toLowerCase().trim();
+    // if (!emailRegex.test(emailClean)) {
+    //   errors.push(`email format invalid`);
+    // } else if (emailSet.has(emailClean)) {
+    //   errors.push(`email already exists: ${emailClean}`);
+    // }
 
     // Class validate — classMap se lookup
     const classKey = row.class_name.toString().toLowerCase().trim();
@@ -147,6 +161,12 @@ export async function importStudentsService(fileBuffer, school_id) {
     // Section validate — class_id resolve hone ke baad hi
     let section_id = null;
     if (class_id) {
+      console.log({
+  excelClass: row.class_name,
+  excelSection: row.section_name,
+  class_id,
+  searchingKey: `${class_id}_${row.section_name.toString().toLowerCase().trim()}`
+});
       const sectionKey = `${class_id}_${row.section_name.toString().toLowerCase().trim()}`;
       section_id = sectionMap[sectionKey];
       if (!section_id) {

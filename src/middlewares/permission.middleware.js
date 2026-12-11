@@ -1,6 +1,7 @@
 import db from "../config/db.js";
 
 const permissionCache = new Map();
+const CACHE_TTL_MS = 5 * 60 * 1000;
 
 export const checkPermission = (permissionKey) => {
   return async (req, res, next) => {
@@ -13,8 +14,9 @@ export const checkPermission = (permissionKey) => {
       const cacheKey = `${userId}:${schoolId}:${permissionKey}`;
       
       // Check cache
-      if (permissionCache.has(cacheKey)) {
-        const hasPermission = permissionCache.get(cacheKey);
+      const cached = permissionCache.get(cacheKey);
+      if (cached && cached.expiresAt > Date.now()) {
+        const hasPermission = cached.hasPermission;
         if (!hasPermission) {
           return res.status(403).json({ 
             success: false,
@@ -36,7 +38,7 @@ export const checkPermission = (permissionKey) => {
       // Agar user level pe entry mili
       if (userPermRows.length > 0) {
         const hasPermission = userPermRows[0].is_allowed === 1;
-        permissionCache.set(cacheKey, hasPermission);
+        permissionCache.set(cacheKey, { hasPermission, expiresAt: Date.now() + CACHE_TTL_MS });
         
         if (!hasPermission) {
           return res.status(403).json({ 
@@ -57,7 +59,7 @@ export const checkPermission = (permissionKey) => {
       `, [userRole, schoolId, permissionKey]);
       
       const hasPermission = rolePermRows.length > 0;
-      permissionCache.set(cacheKey, hasPermission);
+      permissionCache.set(cacheKey, { hasPermission, expiresAt: Date.now() + CACHE_TTL_MS });
       
       if (!hasPermission) {
         return res.status(403).json({ 

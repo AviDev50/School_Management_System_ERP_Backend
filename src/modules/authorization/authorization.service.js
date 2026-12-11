@@ -2,6 +2,8 @@ import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import * as authModel from './authorization.model.js';
 import * as schoolAdminModel from "./../schooladmin/schooladmin.model.js";
+import db from "../../config/db.js";
+import admin from "../../config/firebase.js";
 
 //new login service with device_token
 export async function loginService(user_email, password, device_token = null, device_type = null) {

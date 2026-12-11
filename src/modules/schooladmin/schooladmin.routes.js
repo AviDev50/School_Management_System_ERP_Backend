@@ -124,21 +124,21 @@ const router = express.Router();
 router.post('/registerStudent', 
   authMiddleware, 
   checkPermission('add_student'),
-  studentUpload, 
+  handleMulterError(studentUpload), 
   registerStudent
 );
 
 router.post("/registerTeacher",
   authMiddleware,
  checkPermission('add_teacher'),
-  teacherUpload,
+  handleMulterError(teacherUpload),
   registerTeacher
 );
 
 router.post("/registerAccountant",
   authMiddleware,
  checkPermission('add_accountant'),
-  accountantUpload,
+  handleMulterError(accountantUpload),
   registerAccountant
 );
 
@@ -279,7 +279,7 @@ router.put(
   "/updateStudent",
   authMiddleware,
   checkPermission("edit_student"),
-  studentUpload,
+  handleMulterError(studentUpload),
   updateStudent
 );
 
@@ -287,7 +287,7 @@ router.put(
   "/updateTeacher",
   authMiddleware,
   checkPermission("edit_teacher"),
-  teacherUpload,
+  handleMulterError(teacherUpload),
   updateTeacher
 );
 
@@ -295,7 +295,7 @@ router.put(
   "/updateAccountant",
   authMiddleware,
   checkPermission("edit_accountants"),
-  accountantUpload,
+  handleMulterError(accountantUpload),
   updateAccountant
 );
 

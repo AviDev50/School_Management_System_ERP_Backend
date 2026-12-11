@@ -1,3 +1,4 @@
+import db from "../../config/db.js";
 import * as permissionModel from "./permission.models.js";
 import {
   clearUserPermissionCache,
@@ -96,14 +97,6 @@ export async function getUsersByRole(role, school_id) {
 
   const [rows] = await db.query(query, [role, school_id]);
   return rows;
-}
-
-export async function getUserById(user_id, school_id) {
-  const [rows] = await db.query(
-    `SELECT user_id, name, role FROM users WHERE user_id = ? AND school_id = ? AND status = 1`,
-    [user_id, school_id],
-  );
-  return rows[0] || null;
 }
 
 // Get user permissions with role default + overrides

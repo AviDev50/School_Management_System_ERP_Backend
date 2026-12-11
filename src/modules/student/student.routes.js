@@ -18,7 +18,7 @@ import {
   studentHomeworkUpload, 
 } from "../../middlewares/homeworkUpload.middleware.js";
 import { handleMulterError } from "../../middlewares/multerErrorHandler.middleware.js";
-import { authMiddleware } from "../../middlewares/auth.middleware.js";
+import { authMiddleware, requireRole } from "../../middlewares/auth.middleware.js";
 import { studentUpload } from "../../middlewares/student.multer.js";
 import { teacherUpload } from "../../middlewares/teacher.multer.js";
 import { accountantUpload } from "../../middlewares/accountant.multer.js";
@@ -29,6 +29,7 @@ const router = express.Router();
 router.get(
   "/getStudentDetailsByIdStudentSide",
   authMiddleware,
+  requireRole("student"),
   checkPermission("view_one_student_profile"),
   getStudentDetailsByIdStudentSide,
 );
@@ -36,6 +37,7 @@ router.get(
 router.get(
   "/getStudentAttendanceForStudentSide",
   authMiddleware,
+  requireRole("student"),
   checkPermission("view_one_student_attendance"),
   getStudentAttendanceForStudentSide,
 );
@@ -44,6 +46,7 @@ router.get(
 router.post(
   "/submitHomework",
   authMiddleware,
+  requireRole("student"),
   checkPermission("submit_homework"),
   handleMulterError(studentHomeworkUpload),
   submitHomework,
@@ -52,6 +55,7 @@ router.post(
 router.get(
   "/getStudentHomeworkSubjectWise",
   authMiddleware,
+  requireRole("student"),
   checkPermission("submit_homework"),
   getStudentHomeworkSubjectWise,
 );
@@ -59,7 +63,7 @@ router.get(
 router.get(
   "/getMyNotifications",
   authMiddleware,
-  checkPermission("notification.view"),
+  checkPermission("notification_view"),
   getMyNotifications,
 );
 
@@ -75,7 +79,7 @@ router.get(
 router.put(
   "/markAllAsRead",
   authMiddleware,
-  checkPermission("notification.send"),
+  checkPermission("notification_view"),
   markAllAsRead,
 );
 
@@ -90,6 +94,7 @@ router.put(
 router.post(
   '/createFeeOrder',
   authMiddleware,
+  requireRole("student"),
   //checkPermission('student.payment.create'),
  createFeeOrder
 );
@@ -99,6 +104,7 @@ router.post(
 router.post(
   '/verifyFeePayment',
   authMiddleware,
+  requireRole("student"),
   //checkPermission('student.payment.create'),
   verifyFeePayment
 );
@@ -110,6 +116,7 @@ router.post(
 router.post(
   '/createTransportOrder',
   authMiddleware,
+  requireRole("student"),
   checkPermission('student.payment.create'),
   createTransportOrder
 );
@@ -119,6 +126,7 @@ router.post(
 router.post(
   '/verifyTransportPayment',
   authMiddleware,
+  requireRole("student"),
   checkPermission('student.payment.create'),
   verifyTransportPayment
 );

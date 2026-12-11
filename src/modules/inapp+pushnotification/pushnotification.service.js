@@ -1,8 +1,6 @@
 import db from "../../config/db.js";
-import bcrypt from "bcrypt";
 import * as pushNotificationModel from "./pushnotification.model.js";
 import pushNotificationService from "../helper/pushNotificationService.js";
-import e from "cors";
 
 ///////////////////in-app notifications////////////////////////////
 
@@ -76,6 +74,7 @@ export const createNotification = async ({
         title,
         description,
         targets,
+        sender_id, //- new friday
       );
     } catch (pushError) {
       console.error("Push notification error:", pushError);
@@ -480,8 +479,9 @@ async function sendPushNotifications(
   title,
   description,
   targets,
+  sender_id, //- new friday
 ) {
-  const notification = { notification_id, title, description };
+  const notification = { notification_id, title, description,sender_id: String(sender_id) };
 
   for (const target of targets) {
     if (target.target_type === "individual") {

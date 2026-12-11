@@ -95,6 +95,17 @@ export async function getUserOverrides(user_id, school_id) {
   return rows;
 }
 
+// Get an active user within the current school
+export async function getUserById(user_id, school_id) {
+  const [rows] = await db.query(
+    `SELECT user_id, name, role
+     FROM users
+     WHERE user_id = ? AND school_id = ? AND status = 1`,
+    [user_id, school_id],
+  );
+  return rows[0] || null;
+}
+
 // Delete specific user permission
 export async function deleteUserPermission(user_id, permission_id, school_id) {
   const query = `

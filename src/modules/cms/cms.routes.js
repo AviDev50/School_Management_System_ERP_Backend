@@ -1,10 +1,6 @@
 import express from "express";
 import * as cmsController from "./cms.controller.js";
-import { verifyToken } from "../authorization/authorization.controller.js";
-import {
-  superAdminMiddleware,
-  validateSuperAdminSecret,
-} from "../../middlewares/superadmin.middleware.js";
+import { superAdminMiddleware } from "../../middlewares/superadmin.middleware.js";
 
 const router = express.Router();
 
@@ -12,8 +8,8 @@ const router = express.Router();
 router.get("/getCmsPage/:page_type", cmsController.getCmsPage);
 
 // Super Admin protected routes
-router.get("/getAllCmsPages", cmsController.getAllCmsPages);
-router.post("/createCmsPage", cmsController.createCmsPage);
-router.put("/updateCmsPage", cmsController.updateCmsPage);
+router.get("/getAllCmsPages", superAdminMiddleware, cmsController.getAllCmsPages);
+router.post("/createCmsPage", superAdminMiddleware, cmsController.createCmsPage);
+router.put("/updateCmsPage", superAdminMiddleware, cmsController.updateCmsPage);
 
 export default router;
