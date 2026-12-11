@@ -14,7 +14,7 @@ import {
   buildUpdateQuery,
   deleteOldFileIfReplaced,
 } from "../../utils/updateBuilder.js";
-import { getFullUrl } from "../../utils/baseUrl.js";
+import { getFullUrl } from "../../utils/baseurl.js";
 import { clearPermissionCache } from "../../middlewares/permission.middleware.js";
 import dayjs from "dayjs";
 import { getCurrentAcademicYear } from "../../utils/academicYear.utils.js";
