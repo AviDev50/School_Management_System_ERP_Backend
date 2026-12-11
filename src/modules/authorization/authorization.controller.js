@@ -1,5 +1,6 @@
 import * as authService from './authorization.service.js';
 import * as authModel from "./authorization.model.js";
+import jwt from "jsonwebtoken";
 
 //new with token
 export async function login(req, res) {

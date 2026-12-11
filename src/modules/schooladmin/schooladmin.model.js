@@ -2177,7 +2177,27 @@ export async function feeExists(
 }
 
 //here we Get all fees for a school
-export async function findFeesBySchool(school_id, filters = {}) {
+//export async function findFeesBySchool(school_id, filters = {}) {
+  // let query = `
+  //   SELECT 
+  //     f.fee_id,
+  //     f.school_id,
+  //     f.class_id,
+  //     f.fee_head_id,
+  //     fh.head_name as fee_head_name,
+  //     c.class_name,
+  //     f.base_amount,
+  //     f.fee_frequency,
+  //     f.total_amount,
+  //     f.academic_year,
+  //     f.status,
+  //     f.created_at
+  //   FROM fees f
+  //   JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
+  //   JOIN classes c ON f.class_id = c.class_id
+  //   WHERE f.school_id = ? AND f.deleted_at IS NULL
+  // `;
+  export async function findFeesBySchool(school_id, filters = {}) {
   let query = `
     SELECT 
       f.fee_id,
@@ -2191,12 +2211,18 @@ export async function findFeesBySchool(school_id, filters = {}) {
       f.total_amount,
       f.academic_year,
       f.status,
-      f.created_at
+      f.created_at,
+      fi.start_due_date,
+      fi.end_due_date
     FROM fees f
     JOIN fee_heads fh ON f.fee_head_id = fh.fee_head_id
     JOIN classes c ON f.class_id = c.class_id
+    LEFT JOIN fee_installments fi ON fi.fee_id = f.fee_id 
+      AND fi.installment_no = 1 
+      AND fi.deleted_at IS NULL
     WHERE f.school_id = ? AND f.deleted_at IS NULL
   `;
+   
 
   const params = [school_id];
 

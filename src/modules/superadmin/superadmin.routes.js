@@ -53,7 +53,7 @@ router.post(
 
 router.post("/superAdminLogin", superAdminLogin);
 
-router.post("/addGradeRules/:school_id", addGradeRules);
+router.post("/addGradeRules/:school_id", superAdminMiddleware, addGradeRules);
 
 router.get(
   "/getCurrentAcademicYear",

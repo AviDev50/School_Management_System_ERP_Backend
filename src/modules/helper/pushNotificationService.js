@@ -1,13 +1,13 @@
 // services/pushNotificationService.js
 import admin from "../../config/firebase.js"
-import * as schoolAdminModel from "../schooladmin/schooladmin.model.js";
+import * as pushNotificationModel from "../inapp+pushnotification/pushnotification.model.js";
 
 
 class PushNotificationService {
   
   // Send to individual user (Token-based)
   async sendToUser(userId, notification) {
-    const tokens = await schoolAdminModel.getUserDeviceTokens(userId);
+    const tokens = await pushNotificationModel.getUserDeviceTokens(userId);
     
     if (tokens.length === 0) {
       console.log(`No active tokens for user ${userId}`);
@@ -61,7 +61,7 @@ class PushNotificationService {
   
   // Subscribe user to topics
   async subscribeToTopics(userId, topics) {
-    const tokens = await schoolAdminModel.getUserDeviceTokens(userId);
+    const tokens = await pushNotificationModel.getUserDeviceTokens(userId);
     
     if (tokens.length === 0) {
       console.log(`No active tokens for user ${userId} to subscribe`);
@@ -88,7 +88,7 @@ class PushNotificationService {
     });
     
     if (failedTokens.length > 0) {
-      await schoolAdminModel.deactivateDeviceTokens(failedTokens);
+      await pushNotificationModel.deactivateDeviceTokens(failedTokens);
       console.log(`Deactivated ${failedTokens.length} failed tokens`);
     }
   }

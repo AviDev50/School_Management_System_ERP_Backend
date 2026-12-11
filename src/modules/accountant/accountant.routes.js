@@ -3,10 +3,7 @@ import {
   getAccountantByIdAccountantSide,
   getAccountantAttendanceForAccountantSide
 } from "./accountant.controller.js";
-import { authMiddleware } from '../../middlewares/auth.middleware.js';
-import {studentUpload} from "../../middlewares/student.multer.js";
-import { teacherUpload } from "../../middlewares/teacher.multer.js";
-import { accountantUpload } from "../../middlewares/accountant.multer.js";
+import { authMiddleware, requireRole } from '../../middlewares/auth.middleware.js';
 import { checkPermission } from "../../middlewares/permission.middleware.js";
 const router = express.Router();
 import { getAllClasses,createSection,updateSection,getAllSections,deleteSection } from "../schooladmin/schooladmin.controller.js";
@@ -50,14 +47,14 @@ router.delete(
 router.get(
   "/getAccountantByIdAccountantSide",
   authMiddleware,
-  checkPermission("manage_sections"),
+  requireRole("accountant"),
   getAccountantByIdAccountantSide,
 );
 
 router.get(
   "/getAccountantAttendanceForAccountantSide",
   authMiddleware,
- checkPermission("manage_sections"),
+  requireRole("accountant"),
   getAccountantAttendanceForAccountantSide
 );
 

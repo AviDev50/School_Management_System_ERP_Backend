@@ -1,4 +1,5 @@
 import * as teacherService from './teacher.service.js';
+import * as pushNotificationService from "../inapp+pushnotification/pushnotification.service.js";
 
 export async function updateTeacher(req, res) {
   try {
@@ -55,8 +56,13 @@ export async function createClassNotification(req, res) {
 
 export async function getMyNotifications(req, res) {
   try {
-    const notifications =
-      await notificationService.fetchStudentNotifications(req.user);
+    const notifications = await pushNotificationService.getMyNotifications({
+      recipient_id: req.user.user_id,
+      school_id: req.user.school_id,
+      page: 1,
+      limit: 20,
+      is_read: undefined,
+    });
 
     res.json({
       success: true,

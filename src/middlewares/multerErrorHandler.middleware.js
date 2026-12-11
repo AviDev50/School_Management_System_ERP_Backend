@@ -7,7 +7,7 @@ export const handleMulterError = (uploadMiddleware) => {
         if (err.code === "LIMIT_FILE_SIZE") {
           return res.status(400).json({
             success: false,
-            message: "File size limit exceeded. Max 1MB per file allowed.",
+            message: "File size limit exceeded.",
           });
         }
         if (err.code === "LIMIT_FILE_COUNT") {
